@@ -12,10 +12,6 @@ public struct FastPathFailure: Error, LocalizedError {
 /// (VireoEngine `FastPath`, which also forms the self-test verdict identity) before a model loads; vendored code never
 /// reads the environment for them. Defaults are the shipping path.
 public enum VireoModelSwitches {
-    /// Streaming codec decode adds the transposed-conv bias once at chunk boundaries (false: upstream, lab A/B).
-    nonisolated(unsafe) public static var streamBiasFix = true
-    /// Qwen3-TTS keeps the speaker embedding in fp32 (lab A/B of the old path).
-    nonisolated(unsafe) public static var qwenF32Speaker = false
     /// Codec frames per streamed Breeze decode (lab); nil keeps the streaming interval's frame count.
     nonisolated(unsafe) public static var breezeStreamFrames: Int?
 }

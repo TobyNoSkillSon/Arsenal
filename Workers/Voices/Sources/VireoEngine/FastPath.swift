@@ -3,11 +3,12 @@ import MLXAudioTTS
 import VireoCore
 
 /// The model-path configuration: every `VIREO_*` switch that changes what a model computes (fast-path choices, the
-/// stock/fast selection, the codec bias fix, dtypes, shaders, seeds), in one typed value. Engines select their path
+/// stock/fast selection, dtypes, shaders), in one typed value. Engines select their path
 /// from it and `KernelGate` forms the self-test verdict identity from the same value, so a verdict reached under one
 /// configuration never serves another. Only names `DiagnosticSwitches.affectsModelPath` accepts can be read here
-/// (anything else traps), and engine code reads no other `VIREO_*` variable except `_PROFILE` timing switches
-/// (contract test `testEngineReadsSwitchesOnlyThroughTheConfiguration`).
+/// (anything else traps), and engine code reads no other `VIREO_*` variable except `_PROFILE` timing switches.
+/// Arsenal launches workers with a scrubbed environment (RunnerEnvironment.scrub), so in the app every switch is
+/// unset except the cell's own overrides.
 ///
 /// Each gated optimisation has its own switch, on by default; "0" turns it off for an A/B without a rebuild.
 /// `VIREO_FORCE_STOCK=1` (or `VIREO_KERNELS=off`) turns every one off. No switch serves a path without its self-test.
@@ -46,21 +47,11 @@ public struct FastPath: Sendable, Equatable {
     public func optIn(_ name: String) -> Bool { !forceStock && value(name) == "1" }
 
     // Lab switches read by the vendored models (installed there by `applyToVendorModels`).
-    /// Streaming codec decode adds the transposed-conv bias once (the fix); "0" restores upstream (lab A/B).
-    public var streamBiasFix: Bool { value("VIREO_STREAM_BIAS_FIX") != "0" }
-    /// Qwen3-TTS speaker embedding kept in fp32 (the old path; lab A/B).
-    public var qwenF32Speaker: Bool { value("VIREO_QWEN_F32_SPEAKER") == "1" }
     /// Codec frames per streamed Breeze decode (lab), nil for the default.
     public var breezeStreamFrames: Int? { value("VIREO_BREEZE_STREAM_FRAMES").flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil } }
-    /// Qwen3-TTS reference conditioning cache (default on; "0" recomputes per request).
-    public var qwenReferenceCache: Bool { value("VIREO_QWEN_REF_CACHE") != "0" }
-    /// Lab parity seed for speech requests without their own seed.
-    public var speechSeed: UInt64? { value("VIREO_SPEECH_SEED").flatMap { UInt64($0) } }
 
     /// The vendored models take their lab switches from this configuration, never from the environment.
     public func applyToVendorModels() {
-        VireoModelSwitches.streamBiasFix = streamBiasFix
-        VireoModelSwitches.qwenF32Speaker = qwenF32Speaker
         VireoModelSwitches.breezeStreamFrames = breezeStreamFrames
     }
 

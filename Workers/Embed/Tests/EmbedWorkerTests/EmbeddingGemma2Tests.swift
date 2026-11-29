@@ -246,7 +246,7 @@ private func tinyVision() throws -> EmbeddingGemma2VisionTower {
     }
 }
 
-/// Review fix (2 Nov 2026): an out-of-range `dimensions` (1e300) trapped in Int(Double) before the enum check.
+/// Regression: an out-of-range `dimensions` (1e300) trapped in Int(Double) before the enum check.
 @Test func eg2OptionsRefuseBadValuesWithoutTrapping() throws {
     #expect(try EmbeddingGemma2Adapter.options(["dimensions": .number(256)], width: 768).dimension == 256)
     for bad: JSONValue in [.number(1e300), .number(-1e300), .number(300), .number(256.5), .number(.nan)] {
@@ -258,7 +258,7 @@ private func tinyVision() throws -> EmbeddingGemma2VisionTower {
     #expect(titled.prefix == "title: Aurora | text: " && titled.normalize && !titled.truncate)
 }
 
-/// Review fix (2 Nov 2026): 5.1 audio failed because AVAudioFormat has no plain 6-channel PCM target; it is now the mean of
+/// Regression: 5.1 audio failed because AVAudioFormat has no plain 6-channel PCM target; it is now the mean of
 /// its channels, as librosa's mono load gives.
 @Test func eg2SurroundAudioIsTheMeanOfItsChannels() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("eg2-surround-\(UUID().uuidString)")
@@ -283,8 +283,8 @@ private func tinyVision() throws -> EmbeddingGemma2VisionTower {
     }
 }
 
-/// Review fix (2 Nov 2026): PDF pages were drawn from the media box without /Rotate, so rotated scans came out sideways and
-/// crop-box margins were kept. Review fix (M1): the page was then drawn at 1× in the middle of its 2× canvas, because
+/// Regression: PDF pages were drawn from the media box without /Rotate, so rotated scans came out sideways and
+/// crop-box margins were kept. A later fix: the page was then drawn at 1× in the middle of its 2× canvas, because
 /// `getDrawingTransform` never scales up; the ink must now reach the canvas edges.
 @Test func eg2RotatedPDFPagesRenderUpright() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("eg2-pdf-\(UUID().uuidString)")

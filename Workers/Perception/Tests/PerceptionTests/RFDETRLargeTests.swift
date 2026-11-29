@@ -60,33 +60,31 @@ struct RFDETRLargeTests {
         #expect(Transformer.batchedTopK(Array(scores[4...]), batches: 1, k: 2) == [0, 1])
     }
 
-    /// Weight-free checks on a tiny random keypoint transformer: an injected selection reaches the keypoint branch,
-    /// and a batch of two images selects and decodes each image as it would alone. Heavy only because the deformable
-    /// attention is a Metal kernel (GPU only); 16 positions and 4 queries.
-    @Test(.heavy) func keypointBranchUsesTheInjectedSelectionAndBatchesMatchSingleImages() throws {
+    /// Weight-free checks on a tiny random transformer: an injected selection reaches the decoder's reference points,
+    /// and a batch of two images selects each image as it would alone. Heavy only because the deformable attention is
+    /// a Metal kernel (GPU only); 16 positions and 4 queries.
+    @Test(.heavy) func injectedSelectionIsUsedAndBatchesMatchSingleImages() throws {
         if let path = ProcessInfo.processInfo.environment["ARSENAL_TEST_METALLIB"] { setTestMetallib(URL(fileURLWithPath: path)) }
         do {
             MLXRandom.seed(7)
             let config = RFDETRConfig(
-                hiddenDim: 32, decLayers: 1, saNheads: 2, caNheads: 2, dimFeedforward: 64, numQueries: 4, groupDetr: 1, numClasses: 3,
-                useGroupposeKeypoints: true, numKeypointsPerClass: [2, 2, 2])
+                hiddenDim: 32, decLayers: 1, saNheads: 2, caNheads: 2, dimFeedforward: 64, numQueries: 4, groupDetr: 1, numClasses: 3)
             let transformer = Transformer(config: config)
             let bbox = DecoderMLP(inputDim: 32, hiddenDim: 32, outputDim: 4, numLayers: 3)
-            let memory = MLXRandom.normal([2, 16, 32]), keypoints = MLXRandom.normal([2, 16, 32])
+            let memory = MLXRandom.normal([2, 16, 32])
             let queryFeat = MLXRandom.normal([4, 32]) * 0.1, refpoint = MLXRandom.normal([4, 4]) * 0.1
-            func run(_ memory: MLXArray, _ keypoints: MLXArray, _ selection: MLXArray?) -> MLXArray {
-                transformer.callWithKeypoints(
-                    memory, keypointMemory: keypoints, spatialShapes: [(4, 4)], queryFeat: queryFeat, refpointEmbed: refpoint,
-                    bboxEmbed: bbox, selection: selection
+            func run(_ memory: MLXArray, _ selection: MLXArray?) -> MLXArray {
+                transformer(
+                    memory, spatialShapes: [(4, 4)], queryFeat: queryFeat, refpointEmbed: refpoint, bboxEmbed: bbox, selection: selection
                 ).1.asType(.float32)
             }
-            let computed = run(memory, keypoints, nil)
+            let computed = run(memory, nil)
             let scores = transformer.encOutClassEmbed[0](transformer.encOutputNorm[0](transformer.encOutput[0](memory))).max(axis: -1)
             let host = Transformer.batchedTopK(scores.asType(.float32).asArray(Float.self), batches: 2, k: 4)
-            #expect(allClose(run(memory, keypoints, MLXArray(host, [2, 4])), computed).item(Bool.self))
+            #expect(allClose(run(memory, MLXArray(host, [2, 4])), computed).item(Bool.self))
             let other = MLXArray(host.map { (Int32(15) - $0) }, [2, 4])
-            #expect(!allClose(run(memory, keypoints, other), computed).item(Bool.self), "keypoint branch ignored the injected selection")
-            let alone = run(memory[1..<2], keypoints[1..<2], nil)
+            #expect(!allClose(run(memory, other), computed).item(Bool.self), "the transformer ignored the injected selection")
+            let alone = run(memory[1..<2], nil)
             #expect(allClose(alone, computed[1..<2], atol: 1e-5).item(Bool.self), "second image differs inside the batch")
         }
     }
@@ -189,7 +187,7 @@ struct RFDETRLargeTests {
         #expect(memories.count == 1 && memories[0].shape == [1, 44, 44, 256])
         report["projector"] = relL2(memories[0], try nhwc("projector"))
         let makerTopK = try #require(reference["enc.topk"])
-        let heads = model.detect(memories: [try nhwc("projector")], features: [], imageSize: (704, 704), selection: makerTopK)
+        let heads = model.detect(memories: [try nhwc("projector")], selection: makerTopK)
         let logits = try #require(heads["pred_logits"]), boxes = try #require(heads["pred_boxes"])
         #expect(logits.shape == [1, 300, 91] && boxes.shape == [1, 300, 4])
         report["decoder.logits"] = relL2(logits, try #require(reference["logits"]))

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proofread: judge whether a text reads as native in its language",
+  "description": "Language only (calques, collocations, word order, grammar, punctuation), never content quality. Long texts are judged in chunks at line breaks.",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60000,
+      "description": "Plain text, one block per line. HTML is not stripped."
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 8,
+      "default": "pl",
+      "enum": ["pl"],
+      "x-arsenal-control": "language",
+      "description": "ISO code of the text's language; the model must declare it."
+    },
+    "max_flags": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "default": 12,
+      "description": "Most flags returned per chunk, most serious first."
+    }
+  },
+  "required": ["text"],
+  "additionalProperties": false
+}

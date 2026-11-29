@@ -186,29 +186,19 @@ func draftBlockMaskAndProbs(
 /// `scoreBudgetBytes` (MLX takes the unfused path at head-dim 128, so scores are materialised: one head at
 /// 1920×1152 would be ~10 GB in one shot). Per-row arithmetic is unchanged by the grouping. On large grids each head
 /// is evaluated before the next is built. Empty query blocks → 0.
-/// Which attention implementation `blockForward` uses (FLASHVSR_ATTN=auto|dense|kernel|gathered):
+/// Which attention implementation `blockForward` uses:
 ///   • `.auto` — the GPU default: per call, the block-sparse kernel when the EXPECTED kept fraction of key blocks is
 ///     ≤ `kernelDensityThreshold` (0.45), dense otherwise. The fraction follows from upstream's top-k rule and the geometry
 ///     alone — (topk + 1) / (spatial blocks per slice × key blocks), an upper bound once the local window bites — so the
-///     choice needs no GPU sync. Measured on an idle M5 Max (bf16, 12 heads, per attention call; PORTING-SPEC "Speed"):
+///     choice needs no GPU sync. Measured on an idle M5 Max (bf16, 12 heads, per attention call):
 ///     the kernel costs ~11 µs per SELECTED block pair at every shape, dense 5–10 µs per pair of ALL blocks, so the
 ///     crossover sits between 47 % and 57 %: 1280×768 chunk 0 (67 % kept) dense 162 vs kernel 233 ms; later chunks (50 %)
 ///     dense 92 vs kernel 81 ms; 1920×1152 later chunks (22 %) dense 709 vs kernel 179 ms.
-///   • `.kernel` — always the block-sparse Metal kernel (`SparseAttention.swift`); exact (fp32 rel ≤ 7e-7 vs dense).
+///   • `.kernel` — the block-sparse Metal kernel (`SparseAttention.swift`); exact (fp32 rel ≤ 7e-7 vs dense).
 ///   • `.dense` — dense SDPA under the expanded block mask: the reference, and the only CPU path.
-///   • `.gathered` — per query block, selected K/V gathered into MLX's fused kernel. Exact, but the gather replicates
-///     K/V per query block: 2–4× SLOWER than dense. Kept for study.
 public enum FlashVSRAttention: String, Sendable {
-    case auto, dense, gathered, kernel
-    public static var current: FlashVSRAttention {
-        let gpu = Device.defaultDevice().deviceType == .gpu
-        if let e = ProcessInfo.processInfo.environment["FLASHVSR_ATTN"], let v = FlashVSRAttention(rawValue: e),
-            v == .dense || gpu
-        {
-            return v
-        }
-        return gpu ? .auto : .dense
-    }
+    case auto, dense, kernel
+    public static var current: FlashVSRAttention { Device.defaultDevice().deviceType == .gpu ? .auto : .dense }
 }
 
 /// The `.auto` crossover (expected kept fraction of key blocks) — see `FlashVSRAttention`. 0.45, below the measured
@@ -218,76 +208,8 @@ public enum FlashVSRAttention: String, Sendable {
 /// 22 % → 2.17× the whole run).
 let kernelDensityThreshold = 0.45
 
-/// Block-sparse attention that does only the selected work — the role of upstream's CUDA `block_sparse_attn_func`.
-/// All 128 queries of a query block share one key selection, so per head the query blocks become a BATCH: each
-/// gathers its selected key/value blocks (padded to the group's largest selection), and MLX's fused flash kernel runs
-/// over them with a per-key padding mask that broadcasts over the queries. No score matrix is materialised and the
-/// work scales with the selection density (~22 % at 1920×1152, where dense attention is ~84 % of the DiT's FLOPs).
-/// Query blocks are grouped so the gathered K+V stay near `gatherBudgetBytes`. Empty query blocks → 0. GPU only (the
-/// fused kernel is Metal).
-func gatheredBlockAttention(
-    q: MLXArray, k: MLXArray, v: MLXArray, blockMask: MLXArray, heads: Int,
-    gatherBudgetBytes: Int = 1 << 30
-) -> MLXArray {
-    let (b, lq, d) = (q.dim(0), q.dim(1), q.dim(2))
-    precondition(b == 1, "gathered attention: batch 1 (upstream asserts the same)")
-    let lk = k.dim(1), hd = d / heads
-    let nq = blockMask.dim(1), nk = blockMask.dim(2)
-    let scale = 1 / Float(hd).squareRoot()
-    let sel = blockMask .> 0.5 // (H, Nq, Nk)
-    let counts = sel.asType(.int32).sum(axis: -1) // (H, Nq)
-    // selected key-block indices first (order within a row is irrelevant to the softmax)
-    let order = argSort((.!sel).asType(.int32), axis: -1) // (H, Nq, Nk)
-    let countsHost = counts.asArray(Int32.self)
-    var outs: [MLXArray] = []
-    for h in 0..<heads {
-        let qh = q[0, 0..., (h * hd)..<((h + 1) * hd)].reshaped([nq, 1, 128, hd])
-        let kb = k[0, 0..., (h * hd)..<((h + 1) * hd)].reshaped([nk, 128, hd])
-        let vb = v[0, 0..., (h * hd)..<((h + 1) * hd)].reshaped([nk, 128, hd])
-        let ch = Array(countsHost[(h * nq)..<((h + 1) * nq)])
-        var parts: [MLXArray] = []
-        var g0 = 0
-        while g0 < nq {
-            // grow the group while the padded gather fits the budget
-            var g1 = g0, maxC = 0
-            while g1 < nq {
-                let m = max(maxC, Int(ch[g1]))
-                if g1 > g0, (g1 + 1 - g0) * max(m, 1) * 128 * hd * k.itemSize * 2 > gatherBudgetBytes { break }
-                maxC = m; g1 += 1
-            }
-            let n = g1 - g0
-            if maxC == 0 {
-                parts.append(MLXArray.zeros([n, 1, 128, hd], dtype: q.dtype))
-                g0 = g1; continue
-            }
-            let idx = order[h, g0..<g1, 0..<maxC] // (n, maxC)
-            let kg = kb[idx.flattened()].reshaped([n, 1, maxC * 128, hd])
-            let vg = vb[idx.flattened()].reshaped([n, 1, maxC * 128, hd])
-            let cnt = counts[h, g0..<g1].reshaped([n, 1])
-            let valid = MLXArray(0..<Int32(maxC)).reshaped([1, maxC]) .< cnt // (n, maxC)
-            let keyMask = broadcast(valid.reshaped([n, maxC, 1]), to: [n, maxC, 128])
-                .reshaped([n, 1, 1, maxC * 128])
-            // the plain array-mask overload: `forceFused:` exists only from mlx-swift 0.32, and this package must build on
-            // 0.31.x (SeedVR2 caps hosts like ForgeCore at < 0.32). The 2–4× A/B below was measured with fused forced.
-            var o = MLXFast.scaledDotProductAttention(
-                queries: qh[g0..<g1], keys: kg, values: vg, scale: scale,
-                mask: keyMask)
-            o = MLX.where(cnt.reshaped([n, 1, 1, 1]) .> 0, o, MLXArray(Float(0)).asType(o.dtype))
-            parts.append(o)
-            g0 = g1
-        }
-        var o = parts.count == 1 ? parts[0] : concatenated(parts, axis: 0) // (Nq, 1, 128, hd)
-        o = o.reshaped([1, lq, hd])
-        if lq * lk >= 1 << 24 { eval(o) }
-        outs.append(o)
-    }
-    return concatenated(outs, axis: -1)
-}
-
-/// FLASHVSR_ATTN_BUDGET_MB overrides the per-group score budget (the gates set it small to exercise the grouping).
-let attentionScoreBudget: Int =
-    ProcessInfo.processInfo.environment["FLASHVSR_ATTN_BUDGET_MB"]
-    .flatMap(Int.init).map { $0 << 20 } ?? 512 << 20
+/// The per-group score budget of `blockMaskedAttention`.
+let attentionScoreBudget = 512 << 20
 
 func blockMaskedAttention(
     q: MLXArray, k: MLXArray, v: MLXArray, blockMask: MLXArray, heads: Int,
@@ -315,7 +237,7 @@ func blockMaskedAttention(
                 keys: kh, values: vh, scale: scale, mask: tok)
             // MLX fills a boolean mask's holes with finfo.min (finite), so a query block that selected nothing comes
             // out as the plain average of every value instead of NaN — zero those rows explicitly (upstream's
-            // convention) (AB-L-0198)
+            // convention)
             let live = broadcast(bmg.any(axis: -1).reshaped([n, 1, 1]), to: [n, 128, 1]).reshaped([1, 1, n * 128, 1])
             o = MLX.where(live, o, MLXArray(Float(0)).asType(o.dtype))
             parts.append(o)
@@ -414,10 +336,9 @@ final class Head: Module {
     }
 }
 
-/// Per-chunk inputs/outputs of the streaming step, plus optional taps for the parity gates.
+/// Per-chunk output of the streaming step.
 public struct DiTChunkResult {
     public let pred: MLXArray // (B, f, H, W, 16) noise prediction (unpatchified, channels-last)
-    public var taps: [String: MLXArray] = [:]
 }
 
 public final class FlashVSRDiT: Module {
@@ -507,12 +428,10 @@ public final class FlashVSRDiT: Module {
 
     /// One DiT block — upstream `DiTBlock.forward(..., is_stream=True)`. Updates the block's window K/V cache in place.
     func blockForward(
-        _ i: Int, _ x: MLXArray, _ g: StepGeometry, cacheK: inout MLXArray?, cacheV: inout MLXArray?,
-        taps: inout [String: MLXArray]?, maskOverride: MLXArray? = nil
+        _ i: Int, _ x: MLXArray, _ g: StepGeometry, cacheK: inout MLXArray?, cacheV: inout MLXArray?
     ) -> MLXArray {
         let c = config, blk = blocks[i]
         var tok = x
-        taps?["b\(i).in"] = tok
         let mod = blk.modulation.asType(g.tMod.dtype) + g.tMod // (1, 6, dim)
         let shiftMSA = mod[0..., 0..<1], scaleMSA = mod[0..., 1..<2], gateMSA = mod[0..., 2..<3]
         let shiftMLP = mod[0..., 3..<4], scaleMLP = mod[0..., 4..<5], gateMLP = mod[0..., 5..<6]
@@ -532,11 +451,10 @@ public final class FlashVSRDiT: Module {
             kW = concatenated([ck, kW], axis: 0)
             vW = concatenated([cv, vW], axis: 0)
         }
-        let (mask, probs) = draftBlockMaskAndProbs(
+        let (bm, _) = draftBlockMaskAndProbs(
             qW: qW, kW: kW, heads: c.numHeads, qSlices: g.seqlen,
             spatialBlocks: g.s, local: g.local, topk: g.topk)
         let rq = qW.reshaped([b, -1, c.dim]), rk = kW.reshaped([b, -1, c.dim]), rv = vW.reshaped([b, -1, c.dim])
-        let bm = maskOverride ?? mask
         let attn: MLXArray
         var mode = FlashVSRAttention.current
         if mode == .auto {
@@ -546,12 +464,7 @@ public final class FlashVSRDiT: Module {
         }
         switch mode {
         case .dense, .auto: attn = blockMaskedAttention(q: rq, k: rk, v: rv, blockMask: bm, heads: c.numHeads)
-        case .gathered: attn = gatheredBlockAttention(q: rq, k: rk, v: rv, blockMask: bm, heads: c.numHeads)
         case .kernel: attn = kernelBlockAttention(q: rq, k: rk, v: rv, blockMask: bm, heads: c.numHeads)
-        }
-        if taps != nil {
-            taps?["b\(i).sa_in"] = inX; taps?["b\(i).q"] = rq; taps?["b\(i).k"] = rk; taps?["b\(i).v"] = rv
-            taps?["b\(i).mask"] = mask; taps?["b\(i).probs"] = probs; taps?["b\(i).attn"] = attn
         }
         if kW.dim(0) / oneLen > g.kvLen {
             cacheK = kW[oneLen...]
@@ -561,18 +474,15 @@ public final class FlashVSRDiT: Module {
             cacheV = vW
         }
         let saOut = sa.o(windowReverse(attn.reshaped([-1, 128, c.dim]), b: b, f: f, h: h, w: w))
-        taps?["b\(i).sa_out"] = saOut
         // swiftlint:disable:next shorthand_operator
         tok = tok + gateMSA * saOut
         let caIn = blk.norm3(tok)
         let caOut = blk.crossAttn(caIn)
-        taps?["b\(i).ca_in"] = caIn; taps?["b\(i).ca_out"] = caOut
         // swiftlint:disable:next shorthand_operator
         tok = tok + caOut
         let inF = blk.norm2(tok) * (1 + scaleMLP) + shiftMLP
         // swiftlint:disable:next shorthand_operator
         tok = tok + gateMLP * seq(blk.ffn, inF)
-        taps?["b\(i).out"] = tok
         return tok
     }
 
@@ -582,8 +492,7 @@ public final class FlashVSRDiT: Module {
     /// 4 + 2·chunk). `topk = int(S²·topkRatio) − 1` with S the spatial blocks per temporal slice.
     public func step(
         _ x: MLXArray, lq: [MLXArray], cacheK: inout [MLXArray?], cacheV: inout [MLXArray?],
-        t0: Int, topkRatio: Double, kvLen: Int, localRange: Int,
-        tapBlocks: Set<Int> = []
+        t0: Int, topkRatio: Double, kvLen: Int, localRange: Int
     ) -> DiTChunkResult {
         let c = config
         let pe = patchEmbedding(x.asType(patchEmbedding.weight.dtype)) // (B, f, h, w, dim)
@@ -592,40 +501,16 @@ public final class FlashVSRDiT: Module {
         let g = geometry(
             b: b, f: f, h: h, w: w, dtype: tok.dtype, t0: t0, topkRatio: topkRatio, kvLen: kvLen,
             localRange: localRange)
-        var all: [String: MLXArray] = [:]
         for i in blocks.indices {
             // swiftlint:disable:next shorthand_operator
             if i < lq.count { tok = tok + lq[i].asType(tok.dtype) }
-            var taps: [String: MLXArray]? = tapBlocks.contains(i) ? [:] : nil
-            tok = blockForward(i, tok, g, cacheK: &cacheK[i], cacheV: &cacheV[i], taps: &taps)
-            if let taps { all.merge(taps) { $1 } }
+            tok = blockForward(i, tok, g, cacheK: &cacheK[i], cacheV: &cacheV[i])
             eval(tok, cacheK[i]!, cacheV[i]!) // bound the graph to one block (the family's large-seqLen rule)
         }
         let out = head(tok, t: t!.asType(tok.dtype)) // (B, L, 64)
         // unpatchify 'b (f h w) (x y z c) -> b c (f x) (h y) (w z)', x=1 y=2 z=2 c=16 → channels-last
         let pred = out.reshaped([b, f, h, w, 2, 2, c.outDim]).transposed(0, 1, 2, 4, 3, 5, 6)
             .reshaped([b, f, h * 2, w * 2, c.outDim])
-        return DiTChunkResult(pred: pred, taps: all)
+        return DiTChunkResult(pred: pred)
     }
-
-    // swiftlint:disable function_parameter_count
-    /// Gate entry: run block `i` alone on a given token input (B, f·h·w, dim) for an (f, h, w) patch grid, with an
-    /// optional incoming window cache. Returns the block's taps (incl. `b<i>.probs`, the draft block probabilities).
-    /// `maskOverride` (heads, Nq, Nk) replaces the block's own draft mask in the attention (the mask itself is still
-    /// computed and tapped) — isolates the attention kernel from the selection rule.
-    public func isolatedBlock(
-        _ i: Int, input: MLXArray, f: Int, h: Int, w: Int, t0: Int, topkRatio: Double,
-        kvLen: Int, localRange: Int, cacheK: MLXArray?, cacheV: MLXArray?,
-        maskOverride: MLXArray? = nil
-    ) -> [String: MLXArray] {
-        let g = geometry(
-            b: input.dim(0), f: f, h: h, w: w, dtype: input.dtype, t0: t0, topkRatio: topkRatio,
-            kvLen: kvLen, localRange: localRange)
-        var ck = cacheK, cv = cacheV
-        var taps: [String: MLXArray]? = [:]
-        _ = blockForward(i, input, g, cacheK: &ck, cacheV: &cv, taps: &taps, maskOverride: maskOverride)
-        taps?["b\(i).cache_k"] = ck; taps?["b\(i).cache_v"] = cv
-        return taps!
-    }
-    // swiftlint:enable function_parameter_count
 }

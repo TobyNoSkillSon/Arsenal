@@ -102,15 +102,6 @@ func typedChatMeasurements() throws -> [String: Data] {
     await f.service.shutdown()
 }
 
-@Test func v3DtypeRecommendationCannotCompareDifferentSuites() {
-    var base = v3MeasuredResult(chip: "m5", speed: 40), int4 = v3MeasuredResult(chip: "m5", dtype: "int4", speed: 60)
-    #expect(DtypeRecommendation.best([base, int4], kind: "chat") == "int4")
-    base.suite = .init(id: "new-suite", sha256: String(repeating: "c", count: 64)); base.date = "2026-10-07T00:00:00Z"
-    #expect(DtypeRecommendation.best([base, int4], kind: "chat") == "bf16")
-    int4.gate_passed = false
-    #expect(DtypeRecommendation.best([int4], kind: "chat") == nil)
-}
-
 @Test func v3AddPreservesExplicitDtypeAndAutomaticallyRetiresExactAcrossRemoveAndReadd() async throws {
     let result = v3MeasuredResult(chip: HostChip.current, dtype: "int4", speed: 60)
     let f = try await makeLocalCatalogFixture(kinds: ["chat"], extraFiles: ["results/measured.json": try JSONEncoder().encode(result)])
@@ -154,13 +145,11 @@ func resultSelectorsCompareParsedInstants(newest: String) throws {
     #expect(ReferenceFigures.best([old, new], chip: "m5-max", dtype: "bf16", mode: "fast")?.date == new.date)
     var sameDtype = old; sameDtype.precision = "bf16"
     #expect(ReferenceFigures.best([sameDtype, new], chip: "m5-max", dtype: "bf16", mode: "fast")?.date == new.date)
-    #expect(DtypeRecommendation.best([old, new], kind: "chat") == "bf16")
     var invalid = new; invalid.date = "invalid-date"
     #expect(invalid.recordedAt == nil && !invalid.eligibleMeasurement)
     #expect(ReferenceFigures.best([invalid], chip: "m5-max", dtype: "bf16", mode: "fast") == nil)
     invalid.profile = "quick"; invalid.conditions.measurement_lock = false
     #expect(ReferenceFigures.best([invalid], chip: "m5-max", dtype: "bf16", mode: "fast") == nil)
-    #expect(DtypeRecommendation.best([invalid], kind: "chat") == nil)
 }
 
 @Test(arguments: [

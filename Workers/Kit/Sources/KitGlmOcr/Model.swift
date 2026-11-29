@@ -128,7 +128,6 @@ final class Model {
                                embeds[0..., (start + nImage)..., 0...]], axis: 1)
         var cache: [(MLXArray, MLXArray)?] = Array(repeating: nil, count: lm.layers.count)
         var logits = net.logits(lm(embeds, positions: positions, cache: &cache))
-        let firstLogits = logits
         var tokens: [Int] = []
         while tokens.count < maxNewTokens {
             try params.checkCancelled()
@@ -138,12 +137,6 @@ final class Model {
             let p = Int32(ids.count + tokens.count - 1 + delta)
             let pos = broadcast(MLXArray([p]).reshaped([1, 1, 1]), to: [3, 1, 1])
             logits = net.logits(lm(lm.embedTokens(MLXArray([Int32(token)]).reshaped([1, 1])), positions: pos, cache: &cache))
-        }
-        if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-            try save(arrays: ["pixel_values": pixelValues.asType(.float32), "image_features": features.asType(.float32),
-                              "first_logits": firstLogits.asType(.float32), "input_ids": MLXArray(ids.map(Int32.init)),
-                              "tokens": MLXArray(tokens.map(Int32.init))],
-                     url: URL(fileURLWithPath: dump).appendingPathComponent("mlx-\(url.deletingPathExtension().lastPathComponent).safetensors"))
         }
         let kept = tokens.filter { !eosIds.contains($0) }
         return ["text": tokenizer.decode(tokens: kept, skipSpecialTokens: true)]

@@ -15,6 +15,17 @@ import Testing
     #expect(PlaybackLoudness.gainDB(loudness: -.infinity, truePeak: -.infinity) == 0)
 }
 
+/// BS.1770 reference: a 997 Hz sine at 0 dBFS in one channel reads -3.01 LKFS, at any sample rate (EBU Tech 3341
+/// tolerance ±0.1); its true peak is 0 dBTP. Scaling the signal moves the reading by the same number of decibels.
+@Test(arguments: [48000, 44100, 24000]) func playbackLoudnessMatchesTheBS1770SineReference(rate: Int) {
+    let sine = (0..<(rate * 5)).map { Float(sin(2 * .pi * 997 * Double($0) / Double(rate))) }
+    let full = PlaybackLoudness.measure(sine, rate: rate)
+    #expect(abs(full.integrated - -3.01) < 0.1, "\(full.integrated) LKFS")
+    #expect(abs(full.truePeak) < 0.2, "\(full.truePeak) dBTP")
+    let lower = PlaybackLoudness.measure(sine.map { $0 * 0.1 }, rate: rate)
+    #expect(abs(lower.integrated - (full.integrated - 20)) < 0.01)
+}
+
 @MainActor @Test func playbackMutedQueueStopAndMetadataWithoutSound() async throws {
     let path = FileManager.default.temporaryDirectory.appendingPathComponent("arsenal-playback-" + UUID().uuidString + ".wav")
     defer { try? FileManager.default.removeItem(at: path) }

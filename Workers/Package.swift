@@ -41,6 +41,7 @@ let kitModels = [
     "KitGraniteEmbeddingSmallEnglishR2",
     "KitGraniteTtmR3",
     "KitGroundingDinoBase",
+    "KitInworldVoiceIsolator",
     "KitMangaOcrBase",
     "KitMitraClassifier2",
     "KitMolformerXlBoth10pct",
@@ -88,6 +89,7 @@ let package = Package(
         .package(path: "Perception"),
         .package(path: "Geometry"),
         .package(path: "QwenImage"),
+        .package(path: "Video"),
         // Kit models: one library per model, each started by its own link (Kit/Package.swift).
         .package(path: "Kit"),
         // Shared native pieces.
@@ -122,7 +124,8 @@ let package = Package(
                 .product(name: "RestorationWorker", package: "Restoration"),
                 .product(name: "PerceptionWorker", package: "Perception"),
                 .product(name: "GeometryWorker", package: "Geometry"),
-                .product(name: "QwenImageWorker", package: "QwenImage")
+                .product(name: "QwenImageWorker", package: "QwenImage"),
+                .product(name: "VideoWorker", package: "Video")
             ] + kitModels.map { .product(name: $0, package: "Kit") },
             path: "Native/Sources/arsenal-worker-native", swiftSettings: v6),
         .testTarget(
@@ -134,6 +137,10 @@ let package = Package(
                 .product(name: "D1Worker", package: "D1"), .product(name: "FluxWorker", package: "Flux")
             ],
             path: "Native/Tests/NativeModelContractTests", swiftSettings: v5),
+        .testTarget(
+            name: "KitInworldVoiceIsolatorTests",
+            dependencies: [.product(name: "KitInworldVoiceIsolator", package: "Kit")] + mlx,
+            path: "Kit/Tests/KitInworldVoiceIsolatorTests", exclude: ["Fixtures"], swiftSettings: v5),
         .testTarget(
             name: "NativeMeasurementTests",
             dependencies: [.product(name: "ArsenalCore", package: "Arsenal"), .product(name: "ChatWorker", package: "Chat")] + mlx,
@@ -219,6 +226,15 @@ let package = Package(
             ],
             path: "QwenImage/Tests/QwenImageTests", swiftSettings: v5),
 
+        // --- video (LTX-2.5 Fast) --------------------------------------------------------------------------------------
+        .testTarget(
+            name: "VideoTests",
+            dependencies: kit + mlx + [
+                .product(name: "VideoWorker", package: "Video"), .product(name: "LTXVideo", package: "Video"),
+                .product(name: "MLXRandom", package: "mlx-swift")
+            ],
+            path: "Video/Tests/VideoTests", swiftSettings: v5),
+
         // --- runners in model folders (their Package.swift files are links from Workers/<Family>; tests stay there) ---
         .testTarget(
             name: "BiRefNetTests",
@@ -247,6 +263,18 @@ let package = Package(
             name: "flux3-lab",
             dependencies: mlx + [.product(name: "Flux3Klein", package: "Flux"), .product(name: "Flux2Klein", package: "Flux")],
             path: "Flux/Sources/flux3-lab", swiftSettings: v6),
+        // Z-Image Turbo and NitroFusion 2 (models/z-image-turbo, models/nitrofusion2; served by the flux worker). The
+        // default suite has no inference; the .heavy parity tests read captures under the worktree's lab/ (not tracked).
+        .testTarget(
+            name: "ZImageTests",
+            dependencies: mlx + [
+                .product(name: "ZImage", package: "Flux"), .product(name: "FluxWorker", package: "Flux"), .product(name: "MLXRandom", package: "mlx-swift")
+            ],
+            path: "Flux/Tests/ZImageTests", swiftSettings: v6),
+        .executableTarget(
+            name: "zimage-lab",
+            dependencies: mlx + [.product(name: "ZImage", package: "Flux"), .product(name: "Flux2Klein", package: "Flux")],
+            path: "Flux/Sources/zimage-lab", swiftSettings: v6),
 
         // --- voices -----------------------------------------------------------------------------------------------------
         .testTarget(
@@ -283,6 +311,14 @@ let package = Package(
             path: "Decisions/Tests/DecisionsTests", resources: [.copy("Fixtures")], swiftSettings: v5),
 
         // --- kernels and transport (shared) -----------------------------------------------------------------------------
+        // Lab entry point: the folder-kernel GPU smoke and the Laya GEMM bench (models/laya-english/log/004, 005). Never bundled.
+        .executableTarget(
+            name: "arsenal-kernels-smoke",
+            dependencies: [
+                .product(name: "ArsenalKernels", package: "Kernels"), .product(name: "ArsenalKernelsCore", package: "Kernels"),
+                .product(name: "MLX", package: "mlx-swift"), .product(name: "MLXFast", package: "mlx-swift")
+            ],
+            path: "Kernels/Sources/arsenal-kernels-smoke", swiftSettings: v6),
         .testTarget(
             name: "ArsenalKernelsTests",
             dependencies: [.product(name: "ArsenalKernels", package: "Kernels"), .product(name: "ArsenalKernelsCore", package: "Kernels")],

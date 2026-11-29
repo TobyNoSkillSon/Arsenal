@@ -1,0 +1,6 @@
+schema = 1
+id = "hairdeck-native-v1"
+reference_runner = "pinned-vendor-gpu-half"
+precision = "fp16"
+independent_vendor_qualified = false
+passing_requires = ["Exact tensor inventory and layout (HairDeckTests)", "Half learned parameters", "Random-weight operation through the worker", "Per-component parity with hyz317/HairDeck on captured BF16 MPS tensors (log/001-port.md)"]

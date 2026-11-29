@@ -77,7 +77,10 @@ public enum PinnedFilesCheck: Sendable, Equatable {
     }
     public static func run(sources: [WeightSpec], lister: PinnedFilesLister) async -> PinnedFilesCheck {
         var grouped: [(key: String, repo: String, revision: String, type: String, files: [String])] = []
-        let checkable = sources.filter { !$0.files.isEmpty && ModelManifest.isHex($0.revision, count: 40) && $0.repo.split(separator: "/").count == 2 }
+        // Pinned-URL assets are not on Hugging Face: their sha256 and size are verified by the download itself.
+        let checkable = sources.filter {
+            $0.repoType != "url" && !$0.files.isEmpty && ModelManifest.isHex($0.revision, count: 40) && $0.repo.split(separator: "/").count == 2
+        }
         for source in checkable {
             let type = source.repoType ?? "model", key = "\(type):\(source.repo)@\(source.revision)"
             if let index = grouped.firstIndex(where: { $0.key == key }) {
@@ -102,12 +105,20 @@ public enum PinnedFilesCheck: Sendable, Equatable {
     }
 }
 
-/// A pinned file Hugging Face answers 404 for at its pinned revision: no retry can download it.
+/// A pinned file its server answers 404 for: Hugging Face at the pinned revision, or (`url`) a pinned GitHub release
+/// download. No retry can download it.
 public struct HFMissingFileError: Error, LocalizedError, Sendable, Equatable {
     public var repo: String; public var revision: String; public var path: String
-    public init(repo: String, revision: String, path: String) { self.repo = repo; self.revision = revision; self.path = path }
+    /// The pinned release URL of a `repo_type = "url"` asset's file; nil for a Hugging Face file.
+    public var url: String?
+    public init(repo: String, revision: String, path: String, url: String? = nil) {
+        self.repo = repo; self.revision = revision; self.path = path; self.url = url
+    }
     public var errorDescription: String? {
-        "\(path) is not in the repo \(repo) at revision \(revision.prefix(12)) (Hugging Face answers 404), so another Get cannot download it. The model's pins must change."
+        if let url {
+            return "\(path) is not at its pinned release URL \(url) (GitHub answers 404), so another Get cannot download it. The model's pins must change."
+        }
+        return "\(path) is not in the repo \(repo) at revision \(revision.prefix(12)) (Hugging Face answers 404), so another Get cannot download it. The model's pins must change."
     }
 }
 

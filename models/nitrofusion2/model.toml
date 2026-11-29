@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: MIT
+# NitroFusion 2 (Dar-Yen Chen and Yi-Zhe Song, Apache-2.0): a 1-2 step adversarial distillation of Z-Image Turbo, a
+# drop-in replacement for its transformer, served by the bundled flux worker (architecture nitrofusion2,
+# Workers/Flux/Sources/ZImage). The snapshot holds its BF16 transformer and the de-distillation LoRA the maker applies
+# at 0.5 on the first of two steps; the Qwen3-4B text encoder and the VAE are the assets Z-Image Turbo uses (one copy).
+schema = 3
+id = "nitrofusion2"
+name = "NitroFusion 2"
+kind = "images"
+tools = ["image"]
+architecture = "nitrofusion2"
+params = "6B"
+publisher = "Dar-Yen Chen, Yi-Zhe Song (University of Surrey)"
+released = 2026
+suggested = false
+purpose = "Fast image generation"
+summary = "Z-Image Turbo distilled to 1 or 2 steps: an image from a prompt in a quarter of Turbo's passes, Apache-2.0."
+tasks = ["text-to-image"]
+languages = ["en"]
+assets = ["qwen3-4b-text-encoder", "z-image-vae"]
+good_for = ["Images from a prompt in 1 or 2 passes, up to 2048 x 2048", "Quick drafts of a composition before an 8-step Z-Image Turbo render", "Commercial use: Apache-2.0 weights"]
+limits = ["Text inside images is weaker than Z-Image Turbo's 8 steps, especially at 1 step (the paper's LongText-EN: 43 at 1 step, 76 at 2, against 92 for Turbo)", "No negative prompt, guidance, editing or reference images", "About 21 GB of weights in BF16 (a 12.7 GB transformer and LoRA plus the 8 GB text encoder and VAE it shares with Z-Image Turbo)"]
+
+[facets]
+modalities_in = ["text"]
+modalities_out = ["image"]
+
+[licence]
+spdx = "Apache-2.0"
+name = "Apache License 2.0"
+commercial = true
+url = "https://huggingface.co/ChenDY/NitroFusion2/blob/62d1a7000af9c46a0c4348d936bd7670ff33c1b9/LICENSE"
+
+# The diffusers BF16 transformer shards (the same 521 tensor names and shapes as Z-Image Turbo's) and the
+# de-distillation LoRA (rank 64 on 270 Linears); no GGUF tiers, no single-file copy.
+[weights]
+repo = "ChenDY/NitroFusion2"
+revision = "62d1a7000af9c46a0c4348d936bd7670ff33c1b9"
+dtype = "bf16"
+files = ["LICENSE", "nf2-dedistill-lora.safetensors", "transformer/diffusion_pytorch_model-00001-of-00003.safetensors", "transformer/diffusion_pytorch_model-00002-of-00003.safetensors", "transformer/diffusion_pytorch_model-00003-of-00003.safetensors"]
+
+[weights.sha256]
+"LICENSE" = "dd900c7ac958803991ca90e102054906c65ebe4c19c8c8e85c6fca7c006159a7"
+"nf2-dedistill-lora.safetensors" = "22658dff2284c343cbd2a6f02abb8373472611c3d5d657bf30f20db992d35693"
+"transformer/diffusion_pytorch_model-00001-of-00003.safetensors" = "6c232b5c5ba8075e05a9575cb8cdf2e86be3d42315aef512b1b4549811424d48"
+"transformer/diffusion_pytorch_model-00002-of-00003.safetensors" = "1ee13205d82ddfe8b24c518813177b247ce97ffcaa9794afbc31d54a71234a64"
+"transformer/diffusion_pytorch_model-00003-of-00003.safetensors" = "50796960cead7a04a4517eb481bc2f0a8bfb3d0a0d368c7ea90e3af84c468cfa"
+
+[weights.bytes]
+"LICENSE" = 11398
+"nf2-dedistill-lora.safetensors" = 381553336
+"transformer/diffusion_pytorch_model-00001-of-00003.safetensors" = 4986858288
+"transformer/diffusion_pytorch_model-00002-of-00003.safetensors" = 4986868776
+"transformer/diffusion_pytorch_model-00003-of-00003.safetensors" = 2336146728
+
+# Qwen3-4B, read from FLUX.2 Klein 4B's copy: 396 of its 398 tensors equal Tongyi's text encoder, every tensor Z-Image
+# runs among them (the embedding and layers 0-34); the two that differ are the last layer's MLP, which Z-Image never runs
+# (it reads hidden_states[-2]).
+# Its tokenizer.json is byte-identical to Tongyi's (log/001-port.md). Get links the same blobs, so a Mac that has
+# FLUX.2 Klein 4B downloads nothing for it. Identical in models/z-image-turbo/model.toml.
+[[asset]]
+id = "qwen3-4b-text-encoder"
+repo = "black-forest-labs/FLUX.2-klein-4B"
+repo_type = "model"
+revision = "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+files = ["text_encoder/config.json", "text_encoder/model-00001-of-00002.safetensors", "text_encoder/model-00002-of-00002.safetensors", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json"]
+licence = "Apache-2.0"
+
+[asset.sha256]
+"text_encoder/config.json" = "214b4c29a0d975e9fddf9994a5673f22cb2c4c5750352f9227c2c3251ebeab40"
+"text_encoder/model-00001-of-00002.safetensors" = "8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea"
+"text_encoder/model-00002-of-00002.safetensors" = "82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07"
+"tokenizer/tokenizer.json" = "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+"tokenizer/tokenizer_config.json" = "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0"
+
+[asset.bytes]
+"text_encoder/config.json" = 1536
+"text_encoder/model-00001-of-00002.safetensors" = 4967215360
+"text_encoder/model-00002-of-00002.safetensors" = 3077766632
+"tokenizer/tokenizer.json" = 11422654
+"tokenizer/tokenizer_config.json" = 5404
+
+# The FLUX.1 16-channel autoencoder as Tongyi-MAI ships it (BF16). Identical in models/z-image-turbo/model.toml.
+[[asset]]
+id = "z-image-vae"
+repo = "Tongyi-MAI/Z-Image-Turbo"
+repo_type = "model"
+revision = "f332072aa78be7aecdf3ee76d5c247082da564a6"
+files = ["vae/config.json", "vae/diffusion_pytorch_model.safetensors"]
+licence = "Apache-2.0"
+
+[asset.sha256]
+"vae/config.json" = "e80af1e64a71883a9d10c3159d2e493e5934508da57852f6a180ae6ae63b14bd"
+"vae/diffusion_pytorch_model.safetensors" = "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3"
+
+[asset.bytes]
+"vae/config.json" = 805
+"vae/diffusion_pytorch_model.safetensors" = 167666902
+
+# Load admission's figure for the largest request the schema allows (2048 x 2048): MLX peak 43.1 GB in one quick check
+# (M5 Max, 8 Nov 2026, Mac in use, through gpulock, swap unchanged), rounded up for the process around it. Same build:
+# 20.6 GB resident after load; 26.3 GB peak at 1024 x 1024 (log/001-port.md). Not a controlled measurement.
+[[format]]
+id = "bf16"
+storage = "bf16"
+source = "vendor"
+bits_per_weight = 16
+ram_mb = 44000
+runners = ["native"]
+
+[selection]
+default = "native"
+
+[[runner]]
+name = "native"
+language = "swift"
+worker = "flux"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+
+[[op]]
+name = "generate"
+title = "Generate"
+default = true
+annotations = { primary = true }
+input = "ops/generate.input.json"
+output_schema = "ops/image.output.json"
+output = "image"
+stream = false
+timeout_s = 3600
+first_response_timeout_s = 900
+
+[[setting]]
+id = "width"
+title = "Width"
+type = "number"
+default = 1024
+min = 256
+max = 2048
+step = 16
+applies = "request"
+maps_to = "request.width"
+help = "Image width in pixels, a multiple of 16."
+
+[[setting]]
+id = "height"
+title = "Height"
+type = "number"
+default = 1024
+min = 256
+max = 2048
+step = 16
+applies = "request"
+maps_to = "request.height"
+help = "Image height in pixels, a multiple of 16."
+
+[[setting]]
+id = "steps"
+title = "Steps"
+type = "number"
+default = 2
+min = 1
+max = 4
+step = 1
+applies = "request"
+maps_to = "request.steps"
+help = "Denoising passes per image: 1 or 2 (distilled for both; 2 renders text better), up to 4."
+
+[[setting]]
+id = "seed"
+title = "Seed"
+type = "number"
+min = 0
+max = 4294967295
+step = 1
+applies = "request"
+maps_to = "request.seed"
+help = "Starting noise: empty is a new random seed each request; the same seed and prompt give the same image."
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"

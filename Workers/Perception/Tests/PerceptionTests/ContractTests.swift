@@ -5,10 +5,11 @@ import MLXRFDETR
 import MLXTIPS
 import SAM31
 import MLXLocateAnything
+import MLXMirage
 
 @Test func registrationsAreComplete() {
     let models = Set(PerceptionWorker.registrations.flatMap { $0.modelTypes })
-    #expect(models == ["tipsv2", "rf_detr", "locateanything", "sam3.1_video"])
+    #expect(models == ["tipsv2", "rf_detr", "locateanything", "sam3.1_video", "mirage"])
     #expect(PerceptionWorker.registrations.allSatisfy { $0.conversion != nil })
 }
 @Test func cocoHasExactlyEightyNamedClasses() {
@@ -21,6 +22,7 @@ import MLXLocateAnything
     #expect(NativeRFDETR().operations == ["detect"])
     #expect(NativeLocateAnything().operations == ["detect", "ground_screen"])
     #expect(NativeSAM31().operations == ["segment", "segment_session", "video_session", "track_video"])
+    #expect(NativeMirage().operations == ["describe_image"])
 }
 
 @Test func locateBoxesAndPointsKeepOriginalPixelScale() throws {

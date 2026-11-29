@@ -7,6 +7,7 @@ import Flux2Klein
 import Foundation
 import MLX
 import MLXRandom
+import ModelPrecision
 import Tokenizers
 
 public struct Flux3Output {
@@ -35,6 +36,9 @@ public final class Flux3Pipeline {
     public let encoder: Flux3VAEEncoderHalf
     public let decoder: Flux2VAEDecoder
     public let dtype: DType
+    /// The optimized transformer path (fused element-wise stages); off until `qualifyFastPath` admits it on this Mac.
+    public let fastOps = Flux3FastOps()
+    public let fastPath = FastPathSwitch(site: "flux3.transformer")
 
     public init(
         transformer: Flux3Transformer, textEncoder: Flux3TextEncoder, tokenizer: (any Tokenizer)?, encoder: Flux3VAEEncoderHalf,
@@ -56,6 +60,49 @@ public final class Flux3Pipeline {
         if cancelled() { throw CancellationError() }
         let vae = try Flux3Weights.vae(directory: snapshot.appendingPathComponent("vae"))
         return Flux3Pipeline(transformer: transformer, textEncoder: text, tokenizer: tokenizer, encoder: vae.encoder, decoder: vae.decoder)
+    }
+
+    /// Changes whenever the fast path's graphs or its check change, so a saved verdict is not reused.
+    public static let fastPathRevision = "flux3-fused-elementwise-1"
+
+    /// Admits the optimized path on this Mac: one velocity on small fixed inputs (64 image tokens, 16 text tokens, a
+    /// t2i and an edit pass) through stock and through the fused graphs, compared within BF16 tolerance; the verdict
+    /// is saved (`FastPathGate`). `enabled: false` keeps stock without a check.
+    @discardableResult
+    public func qualifyFastPath(enabled: Bool = true, gate: FastPathGate = FastPathGate(family: "flux"), model: String, weights: URL?) -> FastPathGate.Verdict {
+        guard enabled else {
+            let v = FastPathGate.Verdict.stock("The optimized path is switched off for this model; using stock MLX.")
+            fastPath.set(v); return v
+        }
+        let key = gate.key(model: model, precision: String(describing: dtype), revision: Self.fastPathRevision, weights: weights)
+        let verdict = gate.verdict(key: key, model: model, tolerance: .forDType(dtype)) { try fastPathCheck() }
+        fastPath.set(verdict)
+        return verdict
+    }
+
+    /// The check's fixed inputs and both arms' velocities.
+    public func fastPathCheck() throws -> [(fast: MLXArray, stock: MLXArray)] {
+        let c = transformer.config
+        let key = MLXRandom.key(20261110)
+        let keys = MLXRandom.split(key: key, into: 3)
+        let x = MLXRandom.normal([1, 64, c.inChannels], dtype: .float32, key: keys[0]).asType(.bfloat16).asType(.float32)
+        let text = MLXRandom.normal([1, 16, c.jointDim], dtype: .float32, key: keys[1]).asType(dtype)
+        let cond = MLXRandom.normal([1, 16, c.condInChannels], dtype: .float32, key: keys[2]).asType(dtype)
+        let t = MLXArray([Float(0.75)]), next = MLXArray([Float(0.5)])
+        let condIDs = Flux3Positions.imageIDs(gridH: 4, gridW: 4, layer: -1)
+        var pairs: [(fast: MLXArray, stock: MLXArray)] = []
+        for edit in [false, true] {
+            let rope = Flux3RopeTables(
+                image: Flux3Positions.imageIDs(gridH: 8, gridW: 8), cond: edit ? condIDs : [], text: Flux3Prompt.textIDs(16), config: c, dtype: dtype)
+            let stock = transformer(x, text: text, cond: edit ? cond : nil, t: t, next: next, rope: rope)
+            eval(stock)
+            let fast = try fastPath.checkArm {
+                let v = transformer(x, text: text, cond: edit ? cond : nil, t: t, next: next, rope: rope, fast: fastOps)
+                eval(v); return v
+            }
+            pairs.append((fast, stock))
+        }
+        return pairs
     }
 
     /// Seeded noise as mflux draws it: normal(key(seed)) in float32 [1, gh·gw, 128], rounded to BF16, held in float32.
@@ -93,14 +140,23 @@ public final class Flux3Pipeline {
     public func denoise(
         noise: MLXArray, text: MLXArray, cond: (tokens: MLXArray, ids: [[Float]])?, gridH: Int, gridW: Int, steps: Int,
         step: (Int, Int) throws -> Void = { _, _ in }
-    ) rethrows -> MLXArray {
+    ) throws -> MLXArray {
         let times = Flux3Schedule.timesteps(steps: steps)
         let rope = Flux3RopeTables(
             image: Flux3Positions.imageIDs(gridH: gridH, gridW: gridW), cond: cond?.ids ?? [], text: Flux3Prompt.textIDs(text.dim(1)),
             config: transformer.config, dtype: dtype)
         var x = noise
         for i in 0..<steps {
-            let v = transformer(x, text: text, cond: cond?.tokens, t: MLXArray([times[i]]), next: MLXArray([times[i + 1]]), rope: rope)
+            let (t, next) = (MLXArray([times[i]]), MLXArray([times[i + 1]]))
+            // The optimized path when admitted; any MLX error or non-finite velocity reruns this step on stock and
+            // keeps stock for the rest of the process.
+            let v = try fastPath.run(
+                fast: {
+                    let v = transformer(x, text: text, cond: cond?.tokens, t: t, next: next, rope: rope, fast: fastOps)
+                    eval(v); return v
+                },
+                stock: { transformer(x, text: text, cond: cond?.tokens, t: t, next: next, rope: rope) },
+                valid: { allFinite($0) })
             // mflux: latents + dt · v with dt a Python float, so dt is rounded to v's BF16 and the product is BF16.
             x += MLXArray(times[i + 1] - times[i]).asType(v.dtype) * v
             eval(x)

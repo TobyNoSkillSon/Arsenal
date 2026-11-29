@@ -1,5 +1,5 @@
 {
- "source": "Projects/Verdict/lab/fixtures/laya-multilingual-0bit.json.gz",
+ "source": "Verdict lab/fixtures/laya-multilingual-0bit.json.gz",
  "model": "laya-multilingual",
  "dtype": "fp16",
  "cases": [

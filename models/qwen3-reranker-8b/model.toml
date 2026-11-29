@@ -10,7 +10,7 @@ suggested = false
 summary = "Rank candidate passages against a search query."
 purpose = "Rank search results by relevance"
 good_for = ["reranking search results"]
-limits = ["Checked live on 20 Oct at FP16 and int8: the relevant document ranked first. int4 ran without errors; its ranking was not judged."]
+limits = ["Checked live on 20 Oct at FP16 and int8: the relevant document ranked first. int4 ran without errors; its ranking was not judged.", "Runs a fast path by default (shared prompt computed once, documents batched): scores stay within about 0.0065 of the one-prompt path, so near-tied items may swap places; 1.94 times faster on 400 job ads (measured 12 Nov). ARSENAL_RERANK_PATH=stock in Arsenal's environment selects the one-prompt path."]
 tasks = ["text-ranking"]
 languages = ["mul"]
 tools = ["operation"]

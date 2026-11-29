@@ -30,6 +30,7 @@ public struct SourceRetentionReceipt: Codable, Sendable, Equatable {
                 sources.map { path in
                     let parts = URL(fileURLWithPath: path).pathComponents
                     if parts.contains(".omlx") { return "oMLX" }
+                    if parts.contains("kit-downloads") { return "the kit's downloads" }
                     if parts.contains("huggingface") || parts.contains(where: { $0.hasPrefix("models--") || $0.hasPrefix("datasets--") }) { return "Hugging Face cache" }
                     return "local copy"
                 }

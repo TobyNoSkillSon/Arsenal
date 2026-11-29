@@ -1,0 +1,6 @@
+schema = 1
+id = "mirage-native-v1"
+reference_runner = "verified-numpy-reference-of-maker-engine"
+precision = "fp16"
+independent_vendor_qualified = false
+passing_requires = ["Per-component parity against the NumPy reference of the maker's engine on the same FP16 weights (log/001-port.md)", "End-to-end agreement with the maker's 2-bit engine is a diagnostic only"]

@@ -1,0 +1,12 @@
+schema = 1
+id = "ltx-2.5-fast-native-v1"
+reference_runner = "xocialize/ltx-2-mlx (MLX Python, DistilledPipeline.generate_two_stage), the same int8 weights, run in Projects/SocialHub/lab/latent-mix"
+precision = "int8"
+width = 512
+height = 896
+frames = 121
+fps = 24
+independent_vendor_qualified = false
+status = "end-to-end-smoke"
+human_checks = ["The clip shows the prompt's scene and motion; no frozen or black frames.", "The soundtrack fits the scene and is in sync.", "Faces and hands at 100% have no warped features or extra fingers.", "For image_to_video the first frame is the given image, upright."]
+passing_requires = ["Strict load of every checkpoint key (DiT, connector, VAEs, upsampler, audio VAE, vocoder, Gemma-4)", "Upstream Swift port's per-component parity with the Python oracle (cosine >= 0.999, its parity/ goldens) carried by the unchanged layer code", "One end-to-end generation at 512 x 896 x 121 through Arsenal's worker (log/001-port.md)", "Visual and audio review"]

@@ -62,13 +62,16 @@ import MCP
         ("speaker turns in a meeting", ["diarizen-large-v2", "moss-transcribe-diarize", "sortformer-4spk-v2", "pyannote-community-1"], ["birefnet", "kokoro-82m", "smart-turn-v3"]),
         ("turn taking", ["smart-turn-v3"], ["pyannote-community-1", "kokoro-82m", "birefnet"]),
         ("finished speaking", ["smart-turn-v3"], ["pyannote-community-1", "kokoro-82m", "birefnet"]),
-        ("isolate vocals", ["melband-roformer-kim", "sam-audio-large", "tiger-dnr", "htdemucs-ft"], ["kokoro-82m", "birefnet", "pyannote-community-1"]),
+        ("isolate vocals", ["inworld-voice-isolator", "melband-roformer-kim", "sam-audio-large", "tiger-dnr", "htdemucs-ft"], ["kokoro-82m", "birefnet", "pyannote-community-1"]),
         ("stems", ["htdemucs-ft"], ["kokoro-82m", "birefnet", "pyannote-community-1"]),
         ("remove a sound", ["htdemucs-ft"], ["re-use", "birefnet", "kokoro-82m"]),
-        ("remove the sound from a video", ["tiger-dnr", "htdemucs-ft"], ["re-use", "birefnet", "kokoro-82m"]),
+        ("remove the sound from a video", ["inworld-voice-isolator", "tiger-dnr", "htdemucs-ft"], ["re-use", "birefnet", "kokoro-82m"]),
         ("how far", ["da3metric-large", "da3-small", "depth-anything-v2-small", "moge-3-vitl"], ["birefnet", "trellis2-4b", "kokoro-82m"]),
         ("click on a button", ["ui-venus-1.5-2b"], ["rf-detr-nano", "birefnet", "kokoro-82m"]),
-        ("hero background image", ["flux3-image-klein", "flux2-klein-4b"], ["kokoro-82m", "parakeet-v3-ultra", "index-translate-2b"]),
+        (
+            "hero background image", ["flux3-image-klein", "z-image-turbo", "nitrofusion2", "flux2-klein-4b"],
+            ["kokoro-82m", "parakeet-v3-ultra", "index-translate-2b"]
+        ),
         ("edit a photo", [], ["kokoro-82m", "birefnet"])
     ])
     func goldenQueriesLeadWithWhatTheModelDoes(query: String, lead: [String], absent: [String]) {
@@ -117,6 +120,104 @@ import MCP
         ] {
             #expect(!fits(id, task), "\(id) should not match task \(task)")
         }
+    }
+
+    /// Multi-view reconstruction (Solv3R's `reconstruct`) and one-picture 3D (`image_to_3d`) both answer "3d"; "point
+    /// cloud" in two words reaches reconstruction. Constructed entries: the signed catalog may not list Solv3R yet.
+    @Test func threeDAndPointCloudReachReconstruction() {
+        func entry(_ id: String, _ kind: String, _ purpose: String) -> CatalogEntry {
+            var row = ModelRow(id: id, name: id, kind: kind, summary: purpose)
+            row.purpose = purpose
+            return CatalogEntry(row: row, metadata: ["id": .string(id), "kind": .string(kind)])
+        }
+        let entries = [
+            entry("solv3r", "geometry", "Photos of a scene to cameras and 3D"), entry("idol", "geometry", "One picture to a 3D splat"),
+            entry("birefnet", "images", "Remove the background")
+        ]
+        let operations = ["solv3r": ["reconstruct"], "idol": ["image_to_3d"], "birefnet": ["remove_background"]]
+        #expect(MCPSearch.parse("point cloud from photos").specific == ["pointcloud"])
+        for query in ["point cloud", "point clouds from my photos", "photogrammetry"] {
+            let found = MCPSearch.relevant(entries, operations: operations, query: query)
+            #expect(found["solv3r"] != nil && found["birefnet"] == nil, "\(query): \(found)")
+        }
+        let threeD = MCPSearch.relevant(entries, operations: operations, query: "3d")
+        #expect(threeD["solv3r"] != nil && threeD["idol"] != nil && threeD["birefnet"] == nil, "\(threeD)")
+    }
+
+    /// LTX-2.5 Fast (the first video kind) answers text-to-video and image-to-video words and tasks, and stays out of
+    /// upscaling, frame interpolation and image generation. Constructed entries: the signed catalog lists it from the
+    /// next release.
+    @Test func videoGenerationWordsAndTasksReachLTX() {
+        func entry(_ id: String, _ kind: String, _ purpose: String, tasks: [String]) -> CatalogEntry {
+            var row = ModelRow(id: id, name: id, kind: kind, summary: purpose)
+            row.purpose = purpose
+            return CatalogEntry(row: row, metadata: ["id": .string(id), "kind": .string(kind), "tasks": .array(tasks.map { .string($0) })])
+        }
+        let entries = [
+            entry("ltx-2.5-fast", "video", "Video with sound from text or an image", tasks: ["generate_video", "text_to_video", "image_to_video"]),
+            entry("flashvsr-v1.1", "restoration", "Video super-resolution", tasks: ["upscale_video"]),
+            entry("rife", "restoration", "Frame interpolation", tasks: ["interpolate_video"]),
+            entry("flux2-klein-4b", "images", "Image generation", tasks: ["text-to-image"])
+        ]
+        let operations = [
+            "ltx-2.5-fast": ["generate_video", "image_to_video"], "flashvsr-v1.1": ["upscale_video"], "rife": ["interpolate_video"], "flux2-klein-4b": ["generate"]
+        ]
+        for query in ["text to video", "make a movie with sound", "image to video", "animate this photo", "generate a short film clip"] {
+            let found = MCPSearch.relevant(entries, operations: operations, query: query)
+            #expect(found["ltx-2.5-fast"] != nil && found["flashvsr-v1.1"] == nil && found["rife"] == nil && found["flux2-klein-4b"] == nil, "\(query): \(found)")
+        }
+        for task in ["text-to-video", "text_to_video", "generate_video", "image_to_video", "video"] {
+            #expect(MCPSearch.matches(entries[0], operations: operations["ltx-2.5-fast"]!, task: task), "\(task)")
+            #expect(!MCPSearch.matches(entries[3], operations: operations["flux2-klein-4b"]!, task: task) || task == "video", "\(task)")
+        }
+        #expect(!MCPSearch.matches(entries[1], operations: operations["flashvsr-v1.1"]!, task: "text-to-video"))
+    }
+
+    /// HairDeck's `image_to_hair` answers hair and avatar words and "3d", and stays out of plain background removal.
+    /// Constructed entries: the signed catalog may not list HairDeck yet.
+    @Test func hairAndAvatarWordsReachHairCards() {
+        func entry(_ id: String, _ kind: String, _ purpose: String) -> CatalogEntry {
+            var row = ModelRow(id: id, name: id, kind: kind, summary: purpose)
+            row.purpose = purpose
+            return CatalogEntry(row: row, metadata: ["id": .string(id), "kind": .string(kind)])
+        }
+        let entries = [
+            entry("hairdeck", "geometry", "One character picture to rigged 3D hair"), entry("idol", "geometry", "One picture to a 3D splat"),
+            entry("birefnet", "images", "Remove the background")
+        ]
+        let operations = ["hairdeck": ["image_to_hair"], "idol": ["image_to_3d"], "birefnet": ["remove_background"]]
+        for query in ["3d hair from a drawing", "hairstyle for my vrm avatar", "vtuber hair"] {
+            let found = MCPSearch.relevant(entries, operations: operations, query: query)
+            #expect(found["hairdeck"] != nil && found["birefnet"] == nil, "\(query): \(found)")
+        }
+        #expect(MCPSearch.relevant(entries, operations: operations, query: "remove the background")["hairdeck"] == nil)
+    }
+
+    /// "Isolate voice" reaches voice isolation, not speech synthesis; "remove background noise" reaches denoisers, not
+    /// image background removal. Constructed entries: the signed catalog may not list the Inworld Voice Isolator yet.
+    @Test func voiceIsolationAndBackgroundNoiseReachTheIsolator() {
+        func entry(_ id: String, _ kind: String, _ purpose: String, tasks: [String] = []) -> CatalogEntry {
+            var row = ModelRow(id: id, name: id, kind: kind, summary: purpose)
+            row.purpose = purpose
+            return CatalogEntry(row: row, metadata: ["id": .string(id), "kind": .string(kind), "tasks": .array(tasks.map { .string($0) })])
+        }
+        let entries = [
+            entry("inworld-voice-isolator", "audio", "Isolate the voice from noise and music", tasks: ["audio-to-audio", "denoise", "voice-isolation"]),
+            entry("kokoro-82m", "voices", "Speak text aloud"), entry("birefnet", "images", "Remove the background"),
+            entry("mossformer2-se-48k", "enhancement", "Speech denoising at 48 kHz", tasks: ["audio-to-audio", "denoise"])
+        ]
+        let operations = [
+            "inworld-voice-isolator": ["separate_audio"], "kokoro-82m": ["speak", "voices"], "birefnet": ["remove_background"], "mossformer2-se-48k": ["enhance"]
+        ]
+        for query in ["isolate voice", "isolate the voice from this video", "voice isolation"] {
+            let found = MCPSearch.relevant(entries, operations: operations, query: query)
+            #expect(found["inworld-voice-isolator"] != nil && found["kokoro-82m"] == nil && found["birefnet"] == nil, "\(query): \(found)")
+        }
+        for query in ["remove background noise", "remove the background noise from my recording"] {
+            let found = MCPSearch.relevant(entries, operations: operations, query: query)
+            #expect(found["inworld-voice-isolator"] != nil && found["mossformer2-se-48k"] != nil && found["birefnet"] == nil, "\(query): \(found)")
+        }
+        #expect(MCPSearch.relevant(entries, operations: operations, query: "remove the background")["birefnet"] != nil)
     }
 
     @Test func findFiltersByTaskAndLanguageAndSaysWhenNothingFits() async throws {

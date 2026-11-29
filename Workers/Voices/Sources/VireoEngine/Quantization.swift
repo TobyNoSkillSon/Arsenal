@@ -5,7 +5,7 @@ import ModelPrecision
 import VireoCore
 import MLXAudioTTS
 
-// Tier derivation, converted once at Get and loaded like any checkpoint (tiers: TABLE-INTERFACE.md Contract 1).
+// Tier derivation, converted once at Get and loaded like any checkpoint.
 //
 // - 16 is the published 16-bit checkpoint, except for FP32-only models (Kokoro, RE-USE): `castTo16` casts them to
 //   FP16 once (`<support>/quantized/<id>/16/`) and the FP32 source is deleted.
@@ -14,7 +14,7 @@ import MLXAudioTTS
 //     model's module tree; the loader reads the rest from the 16-bit tier;
 //   * checkpoint rules (Qwen3, Kokoro, Breeze): a whole mlx-community-layout checkpoint (quantized files + a config
 //     with `quantization`, every other file linked to the 16-bit tier), since those loaders quantize whatever layer
-//     carries `.scales`. The layer sets are the ones mlx-community quantized (lab/notes/COMPONENTS.md).
+//     carries `.scales`. The layer sets are the ones mlx-community quantized.
 //
 // Rule: only the large transformer/DiT Linear layers named by a model's `QuantRule` are quantized (affine,
 // group 64, 8 or 4 bits); a selected layer whose input width is not a multiple of 64 stays at base precision.
@@ -119,7 +119,6 @@ public enum QuantRules {
 
     /// Layers a checkpoint rule must select (the mlx-community sets): a different count means another checkpoint.
     public static let checkpointLayers: [String: Int] = [qwen3Talker.id: 250, kokoro.id: 87, breeze.id: 468]
-    public static func isCheckpointRule(_ rule: QuantRule) -> Bool { checkpointLayers[rule.id] != nil }
 
     /// The rule for a catalog model's 8/4 tiers, nil when it has none.
     public static func rule(engine: String, id: String) -> QuantRule? {
@@ -432,8 +431,6 @@ public enum QuantizedWeights {
 }
 
 extension Engines {
-    /// Vireo's own quantization rule for a catalog model (nil: pinned repos or none).
-    public static func quantRule(engine: String, id: String) -> QuantRule? { QuantRules.rule(engine: engine, id: id) }
 
     /// Converts `source` (the 16-bit tier's directory) to `bits` into `directory` (created by the caller, empty). CPU
     /// only: safe while the GPU generates. Returns what was quantized; the caller writes the manifest.

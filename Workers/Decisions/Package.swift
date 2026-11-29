@@ -3,9 +3,9 @@
 import PackageDescription
 
 // Arsenal decisions worker: Verdict's Laya and Von engines behind the ArsenalWire runner protocol.
-// Build with Workers/Decisions/build.sh (CLT Swift 6.3.3 + Xcode's Metal toolchain, as Verdict and Vella).
-// mlx-swift is Verdict's parity-proven pin (Projects/Verdict/Package.swift @ f8177ed). swift-transformers follows the
-// family pin Voices and Chat use (1.1.9) so Workers/Native resolves one copy; it only serves the stock-path library
+// The shipped worker is built by the one native graph (Workers/Package.swift); build.sh is the opt-in parity gate builder.
+// mlx-swift is Verdict's parity-proven pin (Verdict's Package.swift @ f8177ed). swift-transformers follows the
+// family pin Voices and Chat use (1.1.9) so Workers/Package.swift resolves one copy; it only serves the stock-path library
 // tokenizer (Exact and Fast use Verdict's fast tokenizers), requalified in models/laya-english/log/004-native-link.md.
 // Changing either requalifies the Laya/Von fixture gate.
 let package = Package(
@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.macOS("26.0")],
     products: [
         .executable(name: "arsenal-worker-decisions", targets: ["arsenal-worker-decisions"]),
-        // The worker as a library, so Workers/Native links decisions with voices and chat into one binary, one MLX copy.
+        // The worker as a library: the shipped arsenal-worker-native (Workers/Package.swift) links it, one MLX copy.
         .library(name: "DecisionsWorker", targets: ["DecisionsWorker"])
     ],
     dependencies: [
@@ -26,7 +26,7 @@ let package = Package(
     ],
     targets: [
         // Verbatim from Verdict (which vendors it from Vella). Module renamed from SmallMGEMM: Voices vendors a newer
-        // revision under that name, and module names must be unique in Native's graph; this one is the revision
+        // revision under that name, and module names must be unique in the native graph; this one is the revision
         // Verdict's gate qualified (tile kernel only, no GEMV path).
         .target(
             name: "VerdictSmallMGEMM",

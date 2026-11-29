@@ -18,9 +18,11 @@ public actor ModelFetcher {
     private var rejectedDonors: Set<String> = []
     public init(support: URL, client: HuggingFaceClient = HuggingFaceClient(), converter: (any PrecisionConverter)? = nil, localSources: [String]? = nil) {
         self.support = support; self.store = BlobStore(support: support); self.client = client; self.converter = converter
-        self.localSources = LocalModelSources(paths: localSources)
+        self.localSources = LocalModelSources(paths: localSources, alsoSearching: [LocalModelSources.kitDownloads(support: support)])
     }
-    public func setLocalSources(_ paths: [String]?) { localSources = LocalModelSources(paths: paths) }
+    public func setLocalSources(_ paths: [String]?) {
+        localSources = LocalModelSources(paths: paths, alsoSearching: [LocalModelSources.kitDownloads(support: support)])
+    }
     /// The volume a file is on after resolving symlinks (nil when unknown, which counts as a copy). Tests inject one.
     public private(set) var volumeOf: @Sendable (URL) -> String? = ModelFetcher.volume
     public func setVolumeResolver(_ resolver: @escaping @Sendable (URL) -> String?) { volumeOf = resolver }
@@ -258,7 +260,7 @@ public actor ModelFetcher {
             progress(DownloadProgress(file: file.path, completedBytes: file.bytes, totalBytes: file.bytes, bytesPerSecond: 0, contentID: file.sha256, phase: "verifyingLocalCopy"))
             return
         }
-        for candidate in try localSources.candidates(repo: source.repo, revision: source.revision, path: file.path, repoType: source.repoType ?? "model") {
+        for candidate in try localCandidates(source, file) {
             try Task.checkCancellation()
             let reporter = LocalVerificationProgress(file: file, sink: progress)
             if try await store.importLocal(file: candidate, sha256: file.sha256, bytes: file.bytes, progress: { reporter.report($0) }) { return }
@@ -272,7 +274,7 @@ public actor ModelFetcher {
         }
         let part = try await client.downloadVerified(
             repo: source.repo, revision: source.revision, file: file, directory: support.appendingPathComponent("weights/downloads"), repoType: source.repoType ?? "model",
-            progress: report(file, to: progress))
+            pinnedURL: try pinnedURL(source, file), progress: report(file, to: progress))
         try await store.promote(part)
     }
     public func verifyInstalled(model: ModelManifest, precision: String, forceHash: Bool = false) async throws -> FetchResult {
@@ -357,7 +359,7 @@ public actor ModelFetcher {
             for file in try pinnedFiles(source) where seen.insert(file.sha256).inserted {
                 if try await store.isVerifiedPresent(sha256: file.sha256, bytes: file.bytes) {
                     plan.presentBytes += file.bytes
-                } else if let donor = try localSources.candidates(repo: source.repo, revision: source.revision, path: file.path, repoType: source.repoType ?? "model").first(
+                } else if let donor = try localCandidates(source, file).first(
                     where: {
                         !rejectedDonors.contains(donorKey($0, hash: file.sha256)) && (try? FileDigest.bytes($0.resolvingSymlinksInPath())) == file.bytes
                     })
@@ -380,6 +382,16 @@ public actor ModelFetcher {
         { event in
             var event = event; event.contentID = file.sha256.lowercased(); sink(event)
         }
+    }
+    /// Hugging Face cache copies of a file; a pinned-URL asset has none (its blob may still be in the store).
+    private func localCandidates(_ source: WeightSpec, _ file: DerivedFile) throws -> [URL] {
+        source.repoType == "url" ? [] : try localSources.candidates(repo: source.repo, revision: source.revision, path: file.path, repoType: source.repoType ?? "model")
+    }
+    /// A `repo_type = "url"` asset's pinned file URL, nil for a Hugging Face source.
+    private func pinnedURL(_ source: WeightSpec, _ file: DerivedFile) throws -> URL? {
+        guard source.repoType == "url" else { return nil }
+        guard let text = source.urls?[file.path], let url = URL(string: text) else { throw ManifestError.invalid("Get requires a pinned URL for \(file.path)") }
+        return url
     }
     func pinnedFiles(_ source: WeightSpec) throws -> [DerivedFile] {
         try source.files.map { path in

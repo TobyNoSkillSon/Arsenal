@@ -5,7 +5,7 @@ import ArsenalCore
 /// Private QA catalog generated from committed model folders; it never edits the repository catalog or app data.
 enum RealTestSetup {
     static let allowed = [
-        "kokoro-82m", "pocket-tts", "qwen3-tts-voicedesign", "qwen3-tts-base", "breeze-tts-2", "d1-3b", "stable-audio-3-medium", "stable-audio-3-small-sfx", "re-use",
+        "kokoro-82m", "pocket-tts", "qwen3-tts-voicedesign", "qwen3-tts-base", "d1-3b", "stable-audio-3-medium", "stable-audio-3-small-sfx", "re-use",
         "laya-english",
         "laya-multilingual", "laya-typed-decisions", "von-1.2", "von-1.1", "qwen3.8-27b", "flux2-klein-4b",
         "yue2-3b", "qwen3-embedding-8b", "qwen3-embedding-0.6b", "sam3.1", "sam-audio-large", "nemotron-3-diarization", "trellis2-4b", "birefnet",

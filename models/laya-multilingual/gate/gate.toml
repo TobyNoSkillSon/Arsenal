@@ -1,15 +1,14 @@
-# Gate = Verdict's Laya fixture regression (Projects/Verdict/lab/tests/test_laya_regression.py @ f8177ed) through the Arsenal wire
-# runner, plus typed accuracy on the frozen decisions suite.
-# The fixture files named below are maintainer-only references kept outside this repository.
+# Gate = Verdict's Laya fixture regression (Verdict @ f8177ed) through the Arsenal wire runner, plus typed accuracy on the
+# frozen decisions suite. The regression fixtures are not public; the gate/parity-*.json files below are the public record.
 schema = 1
 model = "laya-multilingual"
-fixtures = ["Projects/Verdict/lab/fixtures/laya-multilingual-0bit.json.gz", "Projects/Verdict/lab/fixtures/laya-multilingual-8bit.json.gz", "Projects/Verdict/lab/fixtures/laya-multilingual-4bit.json.gz"]
+fixtures = "not public: Verdict's Laya regression fixtures at f8177ed (unquantized, 8-bit and 4-bit), not distributed"
 items = 202          # each judged alone, as the Python oracle produced them
-command = "scripts/mlock gpulock decisions -- python3 Workers/Decisions/scripts/parity.py laya laya-multilingual all [--exact]"
+command = "python3 Workers/Decisions/scripts/parity.py laya laya-multilingual all [--exact]"
 
 [criteria]
 exact = "wire answers byte-for-byte the oracle's (4-decimal rounding included) at fp16, int8 and int4; System One decide equals Verdict's System One view of the same answers"
-fast = "Verdict's small-M noise ruling (lab/notes/brief-verdict-smallm.md): chosen answer unchanged on >= 99.5 % of items, max |dp| <= 0.01; int8/int4 Fast = Exact"
+fast = "Verdict's small-M noise ruling: chosen answer unchanged on >= 99.5 % of items, max |dp| <= 0.01; int8/int4 Fast = Exact"
 typed_accuracy = "4/4 on bench/kinds/decisions/fixtures-v1.json at fp16, int8 and int4"
 
 [evidence]

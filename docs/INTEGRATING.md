@@ -4,18 +4,19 @@ A model is ready for the later weight trial when its declared operations work th
 
 Read `MODEL-FOLDER.md`, `RUNNERS.md`, `DEPENDENCIES.md` and a complete working folder (`models/birefnet`). Never download weights during this phase. Config/tokenizer/processor files and exact HTTP Range reads of safetensors headers are allowed. Use `lab/` for private evidence and isolated `ARSENAL_SUPPORT_DIR`/`ARSENAL_CACHE_DIR`; leave the installed app alone.
 
-## Files owned by each integrator
+## Worker families and their registries
 
-| Group | Registry / implementation package | Worker family |
+| Models | Registry / implementation package | Worker family |
 |---|---|---|
-| G1 language, vision chat, translation/OCR/extraction/grounding | `Workers/Language/Sources/LanguageWorker/Registry.swift` | `language` |
-| G2 embeddings / reranking | `Workers/Embed/Sources/EmbedWorker/Registry.swift` | `embed` |
-| G3 transcription / diarization / turn detection / separation | `Workers/Audio/Sources/AudioWorker/Registry.swift` | `audio` |
-| G4 songs | `Workers/Music/Sources/MusicWorker/Registry.swift` | `music` |
-| G4 image/video restoration | `Workers/Restoration/Sources/RestorationWorker/Registry.swift` | `restoration` |
-| G5 detection / segmentation / photo search | `Workers/Perception/Sources/PerceptionWorker/Registry.swift` | `perception` |
-| G6 depth / 3D | `Workers/Geometry/Sources/GeometryWorker/Registry.swift` | `geometry` |
-| Image generation and editing (Qwen-Image) | `Workers/QwenImage/Sources/QwenImageWorker/Registry.swift` | `qwenimage` |
+| Language, vision chat, translation/OCR/extraction/grounding | `Workers/Language/Sources/LanguageWorker/Registry.swift` | `language` |
+| Embeddings / reranking | `Workers/Embed/Sources/EmbedWorker/Registry.swift` | `embed` |
+| Transcription / diarization / turn detection / separation | `Workers/Audio/Sources/AudioWorker/Registry.swift` | `audio` |
+| Songs | `Workers/Music/Sources/MusicWorker/Registry.swift` | `music` |
+| Image/video restoration | `Workers/Restoration/Sources/RestorationWorker/Registry.swift` | `restoration` |
+| Video generation (LTX-2.5 Fast) | `Workers/Video/Sources/VideoWorker/Registry.swift` | `video` |
+| Detection / segmentation / photo search | `Workers/Perception/Sources/PerceptionWorker/Registry.swift` | `perception` |
+| Depth / 3D | `Workers/Geometry/Sources/GeometryWorker/Registry.swift` | `geometry` |
+| Image generation and editing (Qwen-Image; its catalog models are retired) | `Workers/QwenImage/Sources/QwenImageWorker/Registry.swift` | `qwenimage` |
 
 Depth may use the Perception kind while its implementation belongs to Geometry. Multimodal photo embeddings may use the Embeddings kind while their implementation belongs to Perception. The manifest chooses kind and worker independently. Curated Chat-kind models enter the catalog when they declare image/audio/video input or a translate/read_document/extract/ground_screen operation; general text chat remains user-added. Existing Chat remains available for the current Qwen adapter; new language adapters use `language`, with the same Chat kind and HTTP/MCP profiles. Registry ownership, not a universal mega-registry, avoids shared edits.
 
@@ -33,11 +34,11 @@ Use `NativeMedia.audio` for bounded decode/resample/interleaved host PCM, `Nativ
 
 ## Folder and operation declarations
 
-Add `model.toml`, README, gate/bench recipes, provenance, source pins/file sizes/hashes, and `gate/no-weights.json`. Set `schema = 3`, `[runner].worker` to your family, native FP16 (BF16 only with evidence), and no derived int8/int4 recipe unless the owner asks for a quantized tier (below). Register `NativeConversion(recipe:half:eligible:)` next to the adapter for flat safetensors snapshots. It uses the existing streamed converter, preserves config/tokenizer files and returns hashes; the host advertises convert only when a converter is registered. The same initializer now preserves nested paths. For transforms or multiple components use the additive callback below before advertising recipes.
+Add `model.toml`, README, gate/bench recipes, provenance, source pins/file sizes/hashes, and `gate/no-weights.json`. Set `schema = 3`, `[runner].worker` to your family, native FP16 (BF16 only with evidence), and no derived int8/int4 recipe unless the user asks for a quantized tier (below). Register `NativeConversion(recipe:half:eligible:)` next to the adapter for flat safetensors snapshots. It uses the existing streamed converter, preserves config/tokenizer files and returns hashes; the host advertises convert only when a converter is registered. The same initializer now preserves nested paths. For transforms or multiple components use the additive callback below before advertising recipes.
 
 ### Get-time storage precision
 
-Quantized tiers exist to save memory; every model performs best at its 16-bit base. Quantized tiers are optional, never required: a model ships at its 16-bit base alone unless the owner asks for int8 or int4. Never add one to a model under 1B parameters (under 2 GB at FP16): 8-bit would save under 1 GB, and one-pass models (detectors, depth, interpolation, embedders, rerankers) are compute-bound, so packed weights add dequantization work without speed. A tier whose quality check fails is removed rather than shipped with a warning.
+Quantized tiers exist to save memory; every model performs best at its 16-bit base. Quantized tiers are optional, never required: a model ships at its 16-bit base alone unless the user asks for int8 or int4. Never add one to a model under 1B parameters (under 2 GB at FP16): 8-bit would save under 1 GB, and one-pass models (detectors, depth, interpolation, embedders, rerankers) are compute-bound, so packed weights add dequantization work without speed. A tier whose quality check fails is removed rather than shipped with a warning.
 
 For the IntegrationKit families (`language`, `embed`, `audio`, `music`, `restoration`, `perception`, `geometry`, `qwenimage`), the serving base is FP16 by default regardless of the pinned source's `weights.dtype`. Keep weights.dtype truthful about the download: a BF16 source remains declared BF16 even though Get installs FP16. An explicit policy also enables this path for another native worker. Legacy workers without the policy keep their existing recipes.
 
@@ -140,14 +141,14 @@ For the random graph smoke, provide `gate/no-weights.json` with `config` (real o
 Random weights generate text that a structured operation's parser (JSON extraction, document layout, grounding coordinates) must reject. Such a case declares `"expect_error": "invalid_model_output"` and passes only when the worker replies with exactly that code; any other failure, or a successful result, fails the smoke, and no other expected code is accepted. `invalid_model_output` is reserved for that one rejection: the adapter's parser throws it on generated output it cannot accept, and nothing else uses it. Every operation checked this way also needs positive evidence in `gate/parser-fixtures.json`: `{"cases":[{"operation","input","raw","expected","source"}]}`, where `raw` is a maker-documented example output (model card, maker parser tests or reference repository; `source` names it with its pinned revision), `input` the request it answers (`$INBOX` files allowed) and `expected` the schema-valid result. A case may instead declare `expect_error` for a documented malformed output. The adapter conforms to `NativeOutputParsing`, whose `parseOutput` is the parser `run` calls after generation; the checker sends each case to the lab-only `parse_output` worker request at the base tier, requires the exact `expected` result and validates it through the production output validator.
 
 ```sh
-# Run from the repository; the conformance venv supplies jsonschema.
-tests/conformance/.venv/bin/python scripts/model-check.py smoke \
+# Run from the repository; the conformance venv supplies jsonschema. SCRATCH is any directory you choose.
+Tests/conformance/.venv/bin/python scripts/model-check.py smoke \
   --model models/birefnet --worker dist/Arsenal.app/Contents/Helpers/arsenal-worker-birefnet \
-  --inventory lab/birefnet-parameters.json
+  --inventory "$SCRATCH/birefnet-parameters.json"
 
-tests/conformance/.venv/bin/python scripts/model-check.py header \
+Tests/conformance/.venv/bin/python scripts/model-check.py header \
   https://huggingface.co/ZhengPeng7/BiRefNet/resolve/e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4/model.safetensors \
-  --parameters lab/birefnet-parameters.json --birefnet --output lab/birefnet-header.json
+  --parameters "$SCRATCH/birefnet-parameters.json" --birefnet --output "$SCRATCH/birefnet-header.json"
 ```
 
 Random workers keep their family symlink name: pass `--worker Workers/.build/helpers/arsenal-worker-<family>` (a copy of the debug native worker, its family links and the shared metallib) or the bundle's `Helpers/arsenal-worker-<family>`. IntegrationKit workers use a lab-only MLX allocation ceiling of at most 8 GiB or half the currently reclaimable VM pages, while every smoke has a 590-second total deadline plus 90-second exchange deadlines. Every declared precision tier runs every declared operation, requires nonempty tensor/operation counts, validates outputs through the production OperationArtifacts path via the headless runner checker, and unloads with exit 0. These limits do not apply to ordinary serving.
@@ -156,8 +157,8 @@ The checker refuses HTTP 200 before reading its body, checks exact Content-Range
 
 Regenerate `docs/MODELS.md` with `python3 scripts/generate-model-docs.py`; `--check` fails on stale output. Update the model README's actual limits and pending qualification. Do not invent measured size/memory figures.
 
-## Completion and handoff
+## Before you open a pull request
 
-Run all declared operation smokes, inventory/header checks, malformed-input checks, cancellation and unload checks, model-folder validation and affected tests. Commit on the assigned branch; return exact commit, commands/results, source/config choices, declared operations and unresolved trained-weight/reference/quality checks. No signing, install, push or trained-weight download occurs here. The coordinator reviews, merges and later conducts the user-approved weight trial and full precision qualification.
+Run all declared operation smokes, inventory/header checks, malformed-input checks, cancellation and unload checks, model-folder validation and affected tests. In the pull request, list the commands and results, source/config choices, declared operations and unresolved trained-weight/reference/quality checks. No signing, install or trained-weight download occurs here. A maintainer reviews and merges; the user-approved weight trial and full precision qualification come later.
 
 Provider rerank aliases (`/v1/rerank`, `/v2/rerank`, `/providers/cohere/v2/rerank`) forward `return_embeddings` into the selected model's rerank schema. Jina folders declare it as a boolean and may return per-result embedding vectors. An undeclared option is rejected by schema validation instead of silently dropped. Universal rerank operations use the same model schema.

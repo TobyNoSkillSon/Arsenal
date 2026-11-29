@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import Foundation
 import ArsenalCore
-import ArsenalBench
 import ArsenalWire
 
 actor APIRouter {
@@ -9,9 +8,17 @@ actor APIRouter {
     let dialects = DialectRegistry.standard
     let service: any ModelsService
     let support: URL
-    let benchmarkController: BenchmarkController?
     var port = 0
     var mcpSessions: [String: MCPSession] = [:]
+    /// Requests in flight per MCP session (by `MCPSession.key`); a session with any is never evicted.
+    var mcpSessionActivity: [UUID: Int] = [:]
+    /// Standing GET streams open per MCP session. They keep a session past the hourly expiry, but at the cap a
+    /// session whose only activity is its stream may be freed once idle five minutes.
+    var mcpSessionStreams: [UUID: Int] = [:]
+    /// The session whose tool call started each job; a session owning a running job is never evicted.
+    var mcpJobOwners: [String: UUID] = [:]
+    /// Initializations admitted but not yet stored in `mcpSessions`; they count toward the session limit.
+    var mcpPendingSessions = 0
     var mcpJobs: [String: MCPJob] = [:]
     var mcpOutputs: [String: URL] = [:]
     var mcpOutputOrder: [String] = []
@@ -38,8 +45,8 @@ actor APIRouter {
     var recoveredPredictions = false
     var operationJobs: [String: OperationJob] = [:]
     var operationJobTasks: [String: Task<Void, Never>] = [:]
-    init(service: any ModelsService, support: URL, benchmarkController: BenchmarkController? = nil, playbackQueue: PlaybackQueue? = nil) {
-        self.service = service; self.support = support; self.benchmarkController = benchmarkController; self.playbackOverride = playbackQueue
+    init(service: any ModelsService, support: URL, playbackQueue: PlaybackQueue? = nil) {
+        self.service = service; self.support = support; self.playbackOverride = playbackQueue
     }
     func setPort(_ port: Int) { self.port = port }
     static func releaseVersion(bundle: Bundle = .main) -> String {
@@ -133,14 +140,15 @@ actor APIRouter {
         (try? JSONEncoder().encode(row)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
     }
     /// Rows with an installed precision. Takes rows already fetched, so one request needs one `rows()` snapshot.
-    func installed(_ rows: [[String: Any]]) -> [[String: Any]] {
-        rows.filter { row in
-            let states = row["states"] as? [String: Any] ?? row["stateByPrecision"] as? [String: Any] ?? [:]
-            return states.values.contains { state in
-                let value = (state as? [String: Any])?["state"] as? String ?? state as? String ?? ""
-                return ["ready", "loaded", "loading"].contains(value) || (state as? [String: Any])?["phase"] as? String == "localFolderErrorLoaded"
-            } || (row["state"] as? String).map { ["ready", "loaded", "loading"].contains($0) } == true
-        }
+    func installed(_ rows: [[String: Any]]) -> [[String: Any]] { rows.filter(Self.isInstalled) }
+    /// Whether a row has a precision on this Mac. This, not `local` (which means an unsigned local folder), is what an
+    /// agent reads to know a model needs no Get.
+    static func isInstalled(_ row: [String: Any]) -> Bool {
+        let states = row["states"] as? [String: Any] ?? row["stateByPrecision"] as? [String: Any] ?? [:]
+        return states.values.contains { state in
+            let value = (state as? [String: Any])?["state"] as? String ?? state as? String ?? ""
+            return ["ready", "loaded", "loading"].contains(value) || (state as? [String: Any])?["phase"] as? String == "localFolderErrorLoaded"
+        } || (row["state"] as? String).map { ["ready", "loaded", "loading"].contains($0) } == true
     }
     func resolve(_ id: String, kind: String?, operation: String? = nil) async throws -> [String: Any] {
         // One snapshot: every rows() refreshes local folders and installed state (about 1-2 ms on the request path).

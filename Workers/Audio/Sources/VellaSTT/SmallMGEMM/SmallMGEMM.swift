@@ -402,7 +402,7 @@ public enum SmallMGEMM {
             bits == 8 || bits == 4, groupSize == 64, epilogue != .siluGate, qtileRows.contains(m), n > 0, k % groupSize == 0,
             // M5 Max, 8-bit, vs MLX's quantized matmul (bf16 or f32 x): faster at M 12–256 for N ≤ 2048 (1024²: 7.1 vs
             // 9.4 µs at M 16, 20.4 vs 47.6 at M 256) but only up to M ≈ 100 for N 3072/4096 (1024→4096 at M 256: 66 vs
-            // 51 µs); M ≤ 8 and M ≥ 512 lose everywhere (lab/models/Parakeet/l3-int8/bench-range.jsonl).
+            // 51 µs); M ≤ 8 and M ≥ 512 lose everywhere (Vella's bench).
             n <= 2048 || m <= 100
         else { return nil }
         // Same split as the dense tile kernel: 8 simdgroups up to 64 rows, 4 above; K is split by whole groups, so a

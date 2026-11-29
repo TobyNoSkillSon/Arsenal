@@ -9,8 +9,7 @@ let vendor = "Sources/"
 let package = Package(
     name: "ArsenalVoices", platforms: [.macOS("26.0")],
     products: [
-        .executable(name: "arsenal-worker-voices", targets: ["arsenal-worker-voices"]),
-        // The worker as a library, so Workers/Native links voices and chat into one binary with one MLX copy.
+        // The worker as a library: Workers/Package.swift links every family into one binary with one MLX copy.
         .library(name: "VoicesWorker", targets: ["VoicesWorker"]),
         .library(name: "VireoCore", targets: ["VireoCore"]),
         .library(name: "SmallMGEMM", targets: ["SmallMGEMM"]),
@@ -30,7 +29,7 @@ let package = Package(
         .target(name: "VireoCore"),
         .target(name: "MLXAudioCore", dependencies: mlx + [.product(name: "MLXFFT", package: "mlx-swift")], path: vendor + "MLXAudioCore"),
         .target(name: "MLXAudioCodecs", dependencies: ["MLXAudioCore", .product(name: "MLXLMCommon", package: "mlx-swift-lm")] + mlx, path: vendor + "MLXAudioCodecs"),
-        // Small-M GEMM kernels, the V family's shared copy (Vella Worker/Sources/SmallMGEMM, verbatim; commit in Vendor/README.md).
+        // Small-M GEMM kernels from Vella Worker/Sources/SmallMGEMM at 40510bdc (PORTED-FROM.md); Audio's VellaSTT carries another revision.
         .target(
             name: "SmallMGEMM", dependencies: [.product(name: "MLX", package: "mlx-swift"), .product(name: "MLXFast", package: "mlx-swift")],
             path: vendor + "SmallMGEMM"),
@@ -71,6 +70,5 @@ let package = Package(
                 .product(name: "WorkerTransport", package: "Transport"), "VireoCore", "VireoEngine", "MLXAudioTTS", "FishDrama3", "VoxCPM2",
                 .product(name: "ArsenalWire", package: "ArsenalWire")
             ]
-                + mlx, resources: [.process("Resources")]),
-        .executableTarget(name: "arsenal-worker-voices", dependencies: ["VoicesWorker"])
+                + mlx, resources: [.process("Resources")])
     ])

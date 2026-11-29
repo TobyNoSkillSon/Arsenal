@@ -74,7 +74,6 @@ enum KindPresentation {
     static func parent(_ id: String) -> String { splits.first { $0.id == id }?.parent ?? id }
     /// The service kind whose groups show a model: its shown kind's parent (`shown`: its shown kind, nil for its own).
     static func placed(kind: String, shown: String?) -> String { parent(shown ?? kind) }
-    static func isSplit(_ id: String) -> Bool { splits.contains { $0.id == id } }
 
     /// The service's kinds with each split after its parent, as specs of their own (the parent's columns and order).
     static func expand(_ kinds: [KindSpec]) -> [KindSpec] {

@@ -251,5 +251,5 @@ unverified; the standalone package includes its own tested metallib. Signed
 catalog unchanged and stale for this new model implementation until the
 coordinator regenerates/signs at release. No independent review was spawned,
 per the explicit sub-agent assignment. Stock fidelity and full image-quality
-noise tolerance remain unqualified; next decision belongs to the coordinator
-and the owner, not a silent precision expansion.
+noise tolerance remain unqualified; next decision belongs to the maintainer,
+not a silent precision expansion.

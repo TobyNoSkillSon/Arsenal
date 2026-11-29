@@ -1,3 +1,5 @@
+# Template for Casks/arsenal.rb in the tobynoskillson/homebrew-tap repository, which is what `brew` reads. For each
+# release the maintainer copies it there with the released version and the zip's SHA-256 (docs/UPDATES.md).
 cask "arsenal" do
   version "1.0.0"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"

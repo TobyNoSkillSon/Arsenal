@@ -6,6 +6,7 @@ import MLXNN
 import MLXRandom
 import ModelPrecision
 import ArsenalWire
+import VellaSTT
 
 /// Get-time conversion of `haoheliu/audiosr_basic` (one PyTorch state dict with the VAE, UNet, HiFi-GAN, an unused CLAP,
 /// EMA copies and a duplicate condition VAE): keeps the three networks the pipeline runs, transposes kernels to MLX

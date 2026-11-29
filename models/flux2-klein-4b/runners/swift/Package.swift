@@ -5,7 +5,7 @@ import Foundation
 let precisionPackage = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
     .appendingPathComponent("../../../../Packages/ModelPrecision").standardizedFileURL.path
 
-// FLUX.2 Klein 4B and FLUX 3 Image Klein (models/flux3-image-klein) for Arsenal, in Swift/MLX. The worker library links into Workers/Native (one MLX copy for every family);
+// FLUX.2 Klein 4B, FLUX 3 Image Klein (models/flux3-image-klein), Z-Image Turbo and NitroFusion 2 for Arsenal, in Swift/MLX. The worker library links into Workers/Native (one MLX copy for every family);
 // arsenal-worker-flux and flux-lab are lab builds (scripts in this folder), never shipped on their own.
 // Pins match Workers/Native: the same mlx-swift and swift-transformers revisions. No path dependencies: Workers/Flux is
 // a link to this folder (SwiftPM names a path package after its directory, and every runner folder is `swift`).
@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "FluxWorker", targets: ["FluxWorker"]),
         .library(name: "Flux2Klein", targets: ["Flux2Klein"]),
         .library(name: "Flux3Klein", targets: ["Flux3Klein"]),
+        .library(name: "ZImage", targets: ["ZImage"]),
         .executable(name: "arsenal-worker-flux", targets: ["arsenal-worker-flux"]),
         .executable(name: "flux-lab", targets: ["flux-lab"])
     ],
@@ -40,10 +41,20 @@ let package = Package(
                 .product(name: "MLXFast", package: "mlx-swift"), .product(name: "MLXRandom", package: "mlx-swift"),
                 .product(name: "Tokenizers", package: "swift-transformers"), .product(name: "Hub", package: "swift-transformers")
             ]),
+        // Z-Image Turbo and NitroFusion 2 (models/z-image-turbo, models/nitrofusion2).
+        .target(
+            name: "ZImage",
+            dependencies: [
+                "Flux2Klein", "Flux3Klein", .product(name: "ModelPrecision", package: "ModelPrecision"),
+                .product(name: "MLX", package: "mlx-swift"), .product(name: "MLXNN", package: "mlx-swift"),
+                .product(name: "MLXFast", package: "mlx-swift"), .product(name: "MLXRandom", package: "mlx-swift"),
+                .product(name: "Tokenizers", package: "swift-transformers")
+            ]),
         .target(
             name: "FluxWorker",
             dependencies: [
-                "Flux2Klein", "Flux3Klein", .product(name: "MLX", package: "mlx-swift")
+                "Flux2Klein", "Flux3Klein", "ZImage", .product(name: "ModelPrecision", package: "ModelPrecision"),
+                .product(name: "MLX", package: "mlx-swift")
             ]),
         .executableTarget(name: "arsenal-worker-flux", dependencies: ["FluxWorker"]),
         .executableTarget(

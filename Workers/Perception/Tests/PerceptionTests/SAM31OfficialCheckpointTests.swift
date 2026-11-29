@@ -181,7 +181,7 @@ import ArsenalWire
         let final = Tensor("tracker.model.maskmem_backbone.mask_downsampler.encoder.12.weight", [2, 2, 1, 1], start: 1960)
         let all = [projection, rope, qkv, qkvBias, out, patch, deconv, upscale, position, tpos, gaussian, final] + points
 
-        let root = URL(fileURLWithPath: "/private/tmp/sam31-official-" + UUID().uuidString)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("sam31-official-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let source = root.appendingPathComponent("source")
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)

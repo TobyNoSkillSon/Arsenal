@@ -68,15 +68,8 @@ struct LayaEncoderConfiguration: Decodable {
 /// Frozen, inference-only weights. Serial use is owned by the helper's model service.
 /// Uses the exact MLX Linear / QuantizedLinear primitives used by the Python model.
 final class LayaNetwork {
-    /// Tolerance-curve candidates, not defaults: VERDICT_LAYA_DTYPE=bf16 runs weights/activations in bfloat16;
-    /// VERDICT_LAYA_QUANT_SCOPE=mlp|attn quantizes (at 8/4 bits) only the MLP or only the attention Linears.
-    static let activationType: DType = ProcessInfo.processInfo.environment["VERDICT_LAYA_DTYPE"] == "bf16" ? .bfloat16 : .float16
-    static let quantScope = ProcessInfo.processInfo.environment["VERDICT_LAYA_QUANT_SCOPE"] ?? "all"
-    static func quantizes(_ name: String) -> Bool {
-        let mlp = name.contains(".mlp.") || name.hasSuffix(".linear1") || name.hasSuffix(".linear2")
-        let attention = name.contains(".attn.") || name.contains(".self_attn.")
-        switch quantScope { case "mlp": return mlp; case "attn": return attention; default: return true }
-    }
+    /// Weights and activations run in FP16; at 8/4 bits every eligible Linear is quantized.
+    static let activationType: DType = .float16
     let config: LayaEncoderConfiguration
     let headLayers: Int
     private var arrays: [String: MLXArray] = [:]
@@ -191,7 +184,7 @@ final class LayaNetwork {
                 throw LayaError.invalid("Missing or invalid Linear weight \(name)")
             }
             let bias = try take(name + ".bias")
-            if (bits == 4 || bits == 8) && weight.dim(-1) % 64 == 0 && LayaNetwork.quantizes(name) {
+            if (bits == 4 || bits == 8) && weight.dim(-1) % 64 == 0 {
                 linears[name] = QuantizedLinear(weight: weight, bias: bias, groupSize: 64, bits: bits)
             } else { linears[name] = Linear(weight: weight, bias: bias) }
             eval(linears[name]!.parameters())
@@ -269,8 +262,7 @@ final class LayaNetwork {
 /// GELU(a) * b in one kernel: MLXNN's gelu is itself a shapeless compiled closure (same formula); fusing the
 /// product saves one pass over [M, I]. Captures no arrays, so the thread-local compile cache holds no weights.
 private let geglu: @Sendable (MLXArray, MLXArray) -> MLXArray = compile(shapeless: true) { a, b in a * (1 + erf(a / sqrt(2))) / 2 * b }
-private let addmmResidual = ProcessInfo.processInfo.environment["VERDICT_LAYA_ADDMM"] == "1"
-private let fusedGeGLU = ProcessInfo.processInfo.environment["VERDICT_LAYA_GEGLU"] != "0"
+private let fusedGeGLU = true
 
 private final class LayaGraph {
     let config: LayaEncoderConfiguration
@@ -303,13 +295,11 @@ private final class LayaGraph {
         if smallM, let y = SmallMRoute.linear(x, layer) { return y }
         return layer(x)
     }
-    /// residual + x W^T. With VERDICT_LAYA_ADDMM=1 and a plain bias-free Linear, one addmm kernel (the residual
-    /// is added in the fp32 epilogue before rounding: not bit-identical); otherwise matmul then add.
+    /// residual + x W^T: matmul then add.
     func linear(_ x: MLXArray, _ name: String, residual: MLXArray) -> MLXArray {
         let layer = linears[name]!
         if let k = exactDown, let y = FolderKernelRoute.splitK(x, layer, residual: residual, kernel: k) { return y }
         if smallM, let y = SmallMRoute.linear(x, layer, residual: residual) { return y }
-        if addmmResidual, type(of: layer) == Linear.self, layer.bias == nil { return addMM(residual, x, layer.weight.T) }
         return residual + layer(x)
     }
     /// `mask` nil: no mask (unpadded chunk). `window`: the block mask (LayaWindowedAttention.mask) when this

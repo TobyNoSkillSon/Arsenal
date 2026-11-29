@@ -32,13 +32,9 @@ public enum ItemKind: Sendable { case text, object, value }
 public struct Item: Sendable {
     public let text: String
     public let kind: ItemKind
-    public let images: [String]
-    public let audio: [String]
-    public let videos: [String]
-    public init(text: String, kind: ItemKind = .text, images: [String] = [], audio: [String] = [], videos: [String] = []) {
-        self.text = text; self.kind = kind; self.images = images; self.audio = audio; self.videos = videos
+    public init(text: String, kind: ItemKind = .text) {
+        self.text = text; self.kind = kind
     }
-    public var hasMedia: Bool { !(images.isEmpty && audio.isEmpty && videos.isEmpty) }
 }
 
 /// One answer, serialised by the helper with the Python worker's keys and 4-decimal rounding.

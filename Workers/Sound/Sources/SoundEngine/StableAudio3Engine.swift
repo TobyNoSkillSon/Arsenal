@@ -8,16 +8,13 @@ import VireoCore
 import StableAudio3
 
 
-// Vireo engine adapter for Stable Audio 3 Medium (sound effects + instrumental music) and Small SFX (sound effects).
-// Integration: copy this file together with Sources/StableAudio3/*.swift into
-// Sources/VireoEngine/StableAudio3/ (the SA3_STANDALONE import disappears there)
-// and register `StableAudio3Engine.key → StableAudio3Engine.load` in Engines.swift.
+// Engine adapter for Stable Audio 3 Medium (sound effects + instrumental music) and Small SFX (sound effects), over
+// the StableAudio3 target; SoundEngines registers `StableAudio3Engine.key → StableAudio3Engine.load`.
 //
-// Catalog: engine "stable-audio-3", repo stabilityai/stable-audio-3-optimized,
+// Source: engine "stable-audio-3", repo stabilityai/stable-audio-3-optimized,
 // files = SA3Checkpoint.officialMediumFiles, precision "f16" (DiT F16, T5Gemma F16,
 // legacy SAME-L codec FP32; intake snapshots use half/packed storage), sample_rate 44100, channels 2, max_seconds 380.
-// engine_options: "layout": "official" (default) | "aufklarer" (int8 safetensors bundle, medium only);
-// "variant": "medium" (default) | "sm-sfx" (Small SFX: MLX/dit_sm-sfx_f16.npz + MLX/same_s_decoder_f32.npz,
+// engine_options: "variant": "medium" (default) | "sm-sfx" (Small SFX: MLX/dit_sm-sfx_f16.npz + MLX/same_s_decoder_f32.npz,
 // files = SA3Variant.smallSFX.officialFiles, max_seconds 120).
 
 public enum StableAudio3Engine {
@@ -25,12 +22,8 @@ public enum StableAudio3Engine {
     public static let defaultSteps = 8
 
     public static let load: ModelLoader = { source in
-        let layout = source.options["layout"] ?? "official"
         let variant = try SA3Variant(option: source.options["variant"])
-        guard layout == "official" || variant == .medium else { throw EngineError("Stable Audio 3: the aufklarer layout is medium only") }
-        var checkpoint = layout == "aufklarer"
-            ? SA3Checkpoint.aufklarerBundle(source.directory)
-            : SA3Checkpoint.official(snapshot: source.directory, variant: variant)
+        var checkpoint = SA3Checkpoint.official(snapshot: source.directory, variant: variant)
         // 8-/4-bit: the DiT converted at Get (QuantRules.stableAudio3) replaces the F16 DiT file; the SAME-L
         // codec stays FP32 and T5Gemma F16 from the base snapshot. sa3LoadDiTMedium installs the quantized layers
         // from the stored scales (strict key match), so this loads like the base.
@@ -47,23 +40,16 @@ public enum StableAudio3Engine {
         let ditPrecision: String?
         var expectedBits: Int? = nil
         if let quantized = SoundEngines.quantizedDirectory(source) {
-            guard layout == "official" else { throw EngineError("Stable Audio 3: converted precisions need the official layout") }
             let intakeDiT = checkpoint.dit
             let legacyDiT = quantized.appendingPathComponent(quantizedDiTFile(variant))
             checkpoint.dit = FileManager.default.fileExists(atPath: intakeDiT.path) && intakeDiT.pathExtension == "safetensors" ? intakeDiT : legacyDiT
             ditPrecision = nil
             expectedBits = source.options["quantize_bits"].flatMap(Int.init)
         } else {
-            // Official export is F16; "bf16"/"fp32" convert the DiT at load. "8bit" without a converted DiT needs
-            // the aufklarer int8 bundle (quantization is detected from its tensors).
+            // Official export is F16; "bf16"/"fp32" convert the DiT at load.
             switch source.precision.lowercased() {
             case "f16", "fp16", "": ditPrecision = nil
             case "bf16", "fp32": ditPrecision = source.precision
-            case "8bit":
-                guard layout == "aufklarer" else {
-                    throw EngineError("Stable Audio 3: 8-bit needs a converted DiT (vireo get) or the aufklarer int8 bundle")
-                }
-                ditPrecision = nil
             default: throw EngineError("Stable Audio 3: unsupported precision \(source.precision)")
             }
         }
@@ -88,7 +74,6 @@ public enum StableAudio3Engine {
     /// Converts the official F16 DiT with `QuantRules.stableAudio3`. File keys stay the official ones
     /// (`ff.ff.0.proj`), so `sa3LoadDiTMedium` reads the result exactly like an int8 bundle.
     static func convertDiT(_ source: ModelSource, bits: Int, into directory: URL, report: inout QuantReport) throws {
-        guard (source.options["layout"] ?? "official") == "official" else { throw EngineError("Stable Audio 3: only the official layout is converted") }
         let variant = try SA3Variant(option: source.options["variant"])
         let checkpoint = SA3Checkpoint.official(snapshot: source.directory, variant: variant)
         let rule = report.rule
@@ -142,8 +127,8 @@ public final class StableAudio3SoundModel: SoundModel {
     ///   gated on bit-identity with the stock decode (a tolerance only if it ever is not).
     static let fastPathVersion = "sa3-fast-1"
     static let swaViewsVersion = "sa3-swa-views-1"
-    /// Self-test bound for the fp16 stream (log-mel distance, `AudioMetrics.melDistance`, dB). M5 Max: see
-    /// lab/perf/NOTES.md; a different seed is 7-13 dB away on the probe prompts.
+    /// Self-test bound for the fp16 stream (log-mel distance, `AudioMetrics.melDistance`, dB). M5 Max: a
+    /// different seed is 7-13 dB away on the probe prompts.
     static let halfStreamMaxMelDB = 1.0
     /// Self-test bound for a decoder change that is not bit-identical (same metric, same latents on both paths).
     static let decoderMaxMelDB = 1.0

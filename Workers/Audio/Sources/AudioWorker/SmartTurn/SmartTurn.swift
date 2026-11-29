@@ -13,17 +13,6 @@ public struct SmartTurnEndpointOutput: Sendable {
     }
 }
 
-public enum SmartTurnModelError: Error, LocalizedError {
-    case invalidRepositoryID(String)
-
-    public var errorDescription: String? {
-        switch self {
-        case .invalidRepositoryID(let repoID):
-            return "Invalid repository ID: \(repoID)"
-        }
-    }
-}
-
 private class SmartTurnWhisperAttention: Module {
     let numHeads: Int
     let headDim: Int
@@ -245,18 +234,6 @@ public class SmartTurnModel: Module {
 
         // Return HF-style shape: (n_mels, n_frames)
         return mel.transposed(1, 0).asType(modelDType)
-    }
-
-    public func predictEndpoint(
-        _ audio: MLXArray,
-        sampleRate: Int? = nil,
-        threshold: Float? = nil
-    ) throws -> SmartTurnEndpointOutput {
-        let features = try prepareInputFeatures(audio, sampleRate: sampleRate)
-        let probability = self(features)[0, 0].item(Float.self)
-        let thresholdValue = threshold ?? config.processorConfig.threshold
-        let prediction = probability > thresholdValue ? 1 : 0
-        return SmartTurnEndpointOutput(prediction: prediction, probability: probability)
     }
 
     private static func remapKey(_ key: String) -> String {

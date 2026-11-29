@@ -28,7 +28,7 @@ public struct FlashVSROptions: Sendable {
     }
 }
 
-/// What one chunk produced (also the gate taps when requested).
+/// What one chunk produced.
 public struct FlashVSRChunk {
     public let index: Int
     public let lqTokens: [MLXArray]
@@ -38,17 +38,6 @@ public struct FlashVSRChunk {
 }
 
 public final class FlashVSRPipeline {
-    /// Per-stage memory/time trace (FLASHVSR_PROFILE=1): stage → (seconds, MLX peak bytes since the stage began).
-    public var profile: [(String, Double, Int)] = []
-    public var profiling = ProcessInfo.processInfo.environment["FLASHVSR_PROFILE"] == "1"
-    func stage<R>(_ name: String, _ body: () throws -> R) rethrows -> R {
-        guard profiling else { return try body() }
-        Memory.peakMemory = 0
-        let t0 = DispatchTime.now().uptimeNanoseconds
-        let r = try body()
-        profile.append((name, Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e9, Memory.peakMemory))
-        return r
-    }
     public let dit: FlashVSRDiT
     public let lqProj: LQProjector
     public let decoder: TCDecoder
@@ -117,67 +106,32 @@ public final class FlashVSRPipeline {
     /// `noise`: this chunk's latents' noise (1, f, H/8, W/8, 16).
     public func chunk(
         _ k: Int, frames: (Range<Int>) -> MLXArray, noise x: MLXArray, topkRatio: Double,
-        options: FlashVSROptions, decode: Bool = true, tapBlocks: Set<Int> = [],
-        state: inout ChunkState
+        options: FlashVSROptions, decode: Bool = true, state: inout ChunkState
     ) throws -> FlashVSRChunk {
         try Task.checkCancellation()
         let sch = Self.schedule(chunk: k)
-        let tokens: [MLXArray]? = stage("c\(k).lqproj") {
-            var tokens: [MLXArray]?
-            for r in sch.clips {
-                guard let cur = lqProj.stream(frames(r)) else { continue }
-                tokens = tokens.map { zip($0, cur).map { concatenated([$0, $1], axis: 1) } } ?? cur
-            }
-            return tokens
+        var tokens: [MLXArray]?
+        for r in sch.clips {
+            guard let cur = lqProj.stream(frames(r)) else { continue }
+            tokens = tokens.map { zip($0, cur).map { concatenated([$0, $1], axis: 1) } } ?? cur
         }
         let t0 = sch.latents.lowerBound
-        let r = stage("c\(k).dit") {
-            let r = dit.step(
-                x, lq: tokens ?? [], cacheK: &state.cacheK, cacheV: &state.cacheV, t0: t0,
-                topkRatio: topkRatio, kvLen: Int(options.kvRatio), localRange: options.localRange,
-                tapBlocks: tapBlocks)
-            eval(r.pred)
-            return r
-        }
+        let r = dit.step(
+            x, lq: tokens ?? [], cacheK: &state.cacheK, cacheV: &state.cacheV, t0: t0,
+            topkRatio: topkRatio, kvLen: Int(options.kvRatio), localRange: options.localRange)
+        eval(r.pred)
         let latents = x.asType(r.pred.dtype) - r.pred
         eval(latents)
         var out = FlashVSRChunk(index: k, lqTokens: tokens ?? [], latents: latents, dit: r)
         if decode {
             let lqc = frames(sch.cond)
-            out.frames = stage("c\(k).decode") {
-                var f = decoder.decode(latents.asType(decoder.dtype), lq: lqc.asType(decoder.dtype))
-                f = f.asType(.float32) * 2 - 1
-                if options.colorFix { f = Self.colorFix(f, lq: lqc[0..., 0..<f.dim(1)]) }
-                eval(f)
-                return f
-            }
+            var f = decoder.decode(latents.asType(decoder.dtype), lq: lqc.asType(decoder.dtype))
+            f = f.asType(.float32) * 2 - 1
+            if options.colorFix { f = Self.colorFix(f, lq: lqc[0..., 0..<f.dim(1)]) }
+            eval(f)
+            out.frames = f
         }
         return out
-    }
-
-    /// Run every chunk of a whole clip (upstream's call shape — the parity gates use it). `lq`: (1, F, H, W, 3) in
-    /// [−1, 1] (the ×4-bicubic upscale, H and W multiples of 128, F = 8k+1 ≥ 25); `noise`: (1, (F−1)/4, H/8, W/8, 16).
-    /// `onChunk` sees each chunk as it lands. Returns all output frames (1, 8(P−1)+21, H, W, 3) in [−1, 1].
-    @discardableResult
-    public func run(
-        lq: MLXArray, noise: MLXArray, options: FlashVSROptions = .init(), decode: Bool = true,
-        tapBlocks: Set<Int> = [], onChunk: ((FlashVSRChunk) throws -> Void)? = nil
-    ) throws -> MLXArray? {
-        let (fLQ, hO, wO) = (lq.dim(1), lq.dim(2), lq.dim(3))
-        precondition(hO % 128 == 0 && wO % 128 == 0, "LQ size \(wO)×\(hO) must be a multiple of 128")
-        precondition(fLQ % 8 == 1 && fLQ >= 25, "LQ frame count \(fLQ) must be 8k+1 ≥ 25")
-        let topkRatio = options.topkRatio ?? Self.defaultTopkRatio(height: hO, width: wO)
-        var state = begin()
-        var outs: [MLXArray] = []
-        for k in 0..<(fLQ - 1) / 8 - 2 {
-            let ch = try chunk(
-                k, frames: { lq[0..., $0] }, noise: noise[0..., Self.schedule(chunk: k).latents],
-                topkRatio: topkRatio, options: options, decode: decode, tapBlocks: tapBlocks,
-                state: &state)
-            if let f = ch.frames { outs.append(f) }
-            try onChunk?(ch)
-        }
-        return decode ? concatenated(outs, axis: 1) : nil
     }
 }
 
@@ -212,15 +166,9 @@ public final class FlashVSRStream {
         state = pipeline.begin()
     }
 
-    /// Overrides the noise source (gates replay a golden's noise tensor): latent range → (1, |r|, H/8, W/8, 16).
-    public var noiseProvider: ((Range<Int>) -> MLXArray)?
-    /// Sees each chunk as it completes (progress, gates).
-    public var onChunk: ((FlashVSRChunk) -> Void)?
-
     /// Noise for latents r: N(0, 1), latent j from its own key (seed ⊕ golden-ratio hash of j), so any chunk can be
     /// regenerated alone.
     func noise(_ r: Range<Int>) -> MLXArray {
-        if let noiseProvider { return noiseProvider(r) }
         let parts = r.map { j in
             MLXRandom.normal(
                 [1, 1, height / 8, width / 8, 16],
@@ -261,7 +209,6 @@ public final class FlashVSRStream {
                 nextChunk, frames: { r in concatenated(r.map { self.frame($0) }, axis: 1) },
                 noise: noise(sch.latents), topkRatio: topkRatio, options: options,
                 state: &state)
-            onChunk?(ch)
             let f = ch.frames!
             let keep = min(f.dim(1), (total ?? Int.max) - emitted)
             for i in 0..<keep { out.append(f[0, i]) }

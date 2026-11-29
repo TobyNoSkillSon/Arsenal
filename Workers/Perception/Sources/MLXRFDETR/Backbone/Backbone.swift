@@ -8,7 +8,7 @@
 // Window/global attention placement is independent of feature extraction layers.
 // The Nano checkpoint uses global layers 3,6,9 and extracts 2,5,8,11 (zero-based).
 //
-// PORT FROM: ../../python/rf-detr/src/rfdetr/models/backbone/dinov2_with_windowed_attn.py
+// PORT FROM: roboflow/rf-detr src/rfdetr/models/backbone/dinov2_with_windowed_attn.py
 
 import Foundation
 import MLX

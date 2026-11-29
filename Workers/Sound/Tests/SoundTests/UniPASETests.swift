@@ -258,9 +258,10 @@ func unipaseLongFormMatchesTheMaker(_ seconds: Double) throws {
 
 // Opt in: ARSENAL_UNIPASE_WEIGHTS (a converted snapshot) and ARSENAL_UNIPASE_REFERENCE (the maker capture with
 // reference.npz, lab/evidence/unipase/ref-2026-11-02), under scripts/mlock gpulock. ARSENAL_UNIPASE_EVIDENCE: report path.
-@Test(.heavy) func unipaseComponentParityAgainstMakerFP16() throws {
+@Test(.heavy, .enabled(if: environmentSet("ARSENAL_UNIPASE_WEIGHTS", "ARSENAL_UNIPASE_REFERENCE")))
+func unipaseComponentParityAgainstMakerFP16() throws {
     let env = ProcessInfo.processInfo.environment
-    guard let weights = env["ARSENAL_UNIPASE_WEIGHTS"], let reference = env["ARSENAL_UNIPASE_REFERENCE"] else { return }
+    let weights = try #require(env["ARSENAL_UNIPASE_WEIGHTS"]), reference = try #require(env["ARSENAL_UNIPASE_REFERENCE"])
     UPGolden.useTestMetallib()
     let golden = try UPGolden.load()
     let net = UniPASENetwork(weights: try UniPASEWeights.load(URL(fileURLWithPath: weights).appendingPathComponent(UniPASEWeights.fileName), dtype: .float16), dtype: .float16)
@@ -457,9 +458,10 @@ func unipaseLongFormMatchesTheMaker(_ seconds: Double) throws {
 // Opt in, as the parity test (ARSENAL_UNIPASE_WEIGHTS), under scripts/mlock gpulock: FP16 range on real weights
 // with an awkward minute, 60 s of near-silence (1e-5 noise, so most packets are not digital silence) and a 1 s
 // full-scale clipped burst at 30 s, in one pass to 48 kHz. Every traced activation must stay finite and inside FP16.
-@Test(.heavy) func unipaseFP16RangeOnAMinuteOfSilenceAndABurst() throws {
+@Test(.heavy, .enabled(if: environmentSet("ARSENAL_UNIPASE_WEIGHTS")))
+func unipaseFP16RangeOnAMinuteOfSilenceAndABurst() throws {
     let env = ProcessInfo.processInfo.environment
-    guard let weights = env["ARSENAL_UNIPASE_WEIGHTS"] else { return }
+    let weights = try #require(env["ARSENAL_UNIPASE_WEIGHTS"])
     UPGolden.useTestMetallib()
     let net = UniPASENetwork(weights: try UniPASEWeights.load(URL(fileURLWithPath: weights).appendingPathComponent(UniPASEWeights.fileName), dtype: .float16), dtype: .float16)
     var state: UInt32 = 7

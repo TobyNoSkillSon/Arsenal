@@ -103,6 +103,61 @@ import MCP
         #expect(mcpResultText(json) == String(decoding: try WireJSON.encode(object), as: UTF8.self))
     }
 
+    /// Agents passed `out_dir` to arsenal_run seven times (29 Oct to 10 Nov), top level and inside `input`, and every
+    /// call was refused with "Not run: out_dir is managed by Arsenal; …". Now the result is copied there.
+    @Test func outDirCopiesTheResultThereAndIsAcceptedInsideInput() async throws {
+        let h = try await MCPHarness(rows: [ModelRow(id: "stub-images", name: "Stub Image", kind: "images", states: ["bf16": .init(state: .ready)])])
+        defer { Task { await h.close() } }
+        let schema = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(try #require(MCPTools.all.first { $0.name == MCPNames.tool("run") }).inputSchema))
+        try OperationSchemaValidator.validate(.object(["model": "stub-images", "input": ["prompt": "x"], "out_dir": "/tmp/x"]), schema: schema)
+
+        let folder = h.root.appendingPathComponent("mine/nested", isDirectory: true)
+        let text = try await h.text("run", ["model": "stub-images", "input": ["prompt": "fixture"], "out_dir": .string(folder.path)])
+        let original = String(text.components(separatedBy: "\n")[1].prefix { $0 != " " })
+        let copy = folder.appendingPathComponent("stub-image-0.png")
+        #expect(text.hasSuffix("\nCopied to \(folder.standardizedFileURL.path): \(copy.standardizedFileURL.path)"), "\(text)")
+        #expect(FileManager.default.fileExists(atPath: copy.path) && FileManager.default.fileExists(atPath: original), "copied, not moved")
+        #expect(try Data(contentsOf: copy) == Data(contentsOf: URL(fileURLWithPath: original)))
+
+        // Inside `input`: lifted out before the operation's schema check; a taken name is never overwritten.
+        let again = try await h.text("run", ["model": "stub-images", "input": ["prompt": "fixture", "out_dir": .string(folder.path)]])
+        #expect(!again.contains("Not run") && again.hasSuffix(folder.appendingPathComponent("stub-image-0 2.png").standardizedFileURL.path), "\(again)")
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("stub-image-0 2.png").path))
+
+        let json = try await h.call("run", ["model": "stub-images", "input": ["prompt": "fixture"], "out_dir": .string(folder.path), "format": "json"])
+        let object = try WireJSON.decode(JSONEncoder().encode(try #require(json.structuredContent)))
+        #expect(object["copied"]?.array?.count == 1)
+
+        let refusals: [(JSONObject, String)] = [
+            (["model": "stub-images", "input": ["prompt": "x"], "out_dir": "relative/dir"], "absolute folder"),
+            (["model": "stub-images", "input": ["prompt": "x", "out_dir": "/tmp/a"], "out_dir": "/tmp/b"], "given twice"),
+            (["model": "stub-images", "input": ["prompt": "x"], "out_dir": .string(copy.path)], "is a file")
+        ]
+        for (arguments, expected) in refusals {
+            let refused = try await h.call("run", arguments)
+            #expect(refused.isError == true && mcpResultText(refused).contains(expected), "\(mcpResultText(refused))")
+        }
+    }
+
+    /// Review nit (night 1111): a run with nothing to copy says "nothing to copy" instead of saying nothing.
+    @Test func outDirWithNothingToCopySaysSo() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("arsenal-outdir-empty-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let job = root.appendingPathComponent("job", isDirectory: true), folder = root.appendingPathComponent("mine", isDirectory: true)
+        try FileManager.default.createDirectory(at: job, withIntermediateDirectories: true)
+        var rendered = MCPRendered(text: "Done.", json: [:])
+        var text = "Done."
+        MCPOutDir.apply(&rendered, text: &text, directory: job, folder: folder)
+        #expect(text == "Done.\nNothing to copy to \(folder.path): the run produced no result file.", "\(text)")
+        #expect(rendered.json["copied"]?.array?.isEmpty == true)
+        #expect(!FileManager.default.fileExists(atPath: folder.path), "no folder made for nothing")
+        // With a saved output.txt, it is copied as before.
+        try "hello".write(to: job.appendingPathComponent("output.txt"), atomically: true, encoding: .utf8)
+        text = "Done."
+        MCPOutDir.apply(&rendered, text: &text, directory: job, folder: folder)
+        #expect(text.hasPrefix("Done.\nCopied to ") && FileManager.default.fileExists(atPath: folder.appendingPathComponent("output.txt").path), "\(text)")
+    }
+
     @MainActor @Test func speechSaysWhetherItPlayedAndKeepsTheFileWhenPlaybackFails() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("arsenal-mcp-speech-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

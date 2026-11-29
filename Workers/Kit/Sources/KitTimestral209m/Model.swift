@@ -266,8 +266,6 @@ final class Model {
         return result
     }
 
-    nonisolated(unsafe) static var captureCount = 0
-
     /// One decode block through the network: raw head outputs [rows][h·patch][Q] in float32.
     func block(_ input: BlockInput, check: () throws -> Void) throws -> [Float] {
         let ps = config.patch, rows = input.rows, n = input.encPatches, h = input.horizonPatches, l = input.contextPatches
@@ -287,12 +285,8 @@ final class Model {
         let encoded = net.representation.patchProj(patches)
         let queries = broadcast(net.representation.forecastQuery.reshaped(1, 1, -1), to: [rows, decoderSlots, config.dModel])
         var x = concatenated([encoded, queries], axis: 1)
-        let captureDir = ProcessInfo.processInfo.environment["ARSENAL_TIMESTRAL_CAPTURE_DIR"]
-        var captured: [String: MLXArray] = [:]
-        if captureDir != nil { captured["patch_input"] = patches.asType(.float32); captured["encoded"] = encoded.asType(.float32) }
         for (index, layer) in net.transformer.layers.enumerated() {
             x = layer(x, timeMask: timeMask, variateMask: variateMask, rope: rope)
-            if captureDir != nil { captured["layer.\(index)"] = x.asType(.float32) }
             eval(x)
             try check()
         }
@@ -300,11 +294,6 @@ final class Model {
         let decoder = input.window ? x[0..., (n + l)..<(2 * n), 0...] : x[0..., n..., 0...]
         let raw = net.head.projection(decoder).asType(.float32)
         eval(raw)
-        if let captureDir {
-            captured["out_norm"] = x.asType(.float32); captured["head_raw"] = raw
-            Self.captureCount += 1
-            try MLX.save(arrays: captured, url: URL(fileURLWithPath: captureDir).appendingPathComponent("block-\(Self.captureCount).safetensors"))
-        }
         return raw.reshaped(rows * h * ps * config.knots.count).asArray(Float.self)
     }
 }

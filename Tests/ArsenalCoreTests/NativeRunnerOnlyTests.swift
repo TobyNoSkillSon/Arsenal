@@ -9,9 +9,6 @@ struct NativeRunnerOnlyTests {
         let folder = repo.appendingPathComponent("Tests/Fixtures/DropIn/fixture-layers")
         var model = try ModelManifest.load(folder)
         model.runner[0].language = "python"
-        #expect(
-            !RunnerSelector.eligible(
-                model.runner[0], environment: RunnerSelectionEnvironment(chip: "M5 Max", macOS: "26.0", installedWorkers: [model.runner[0].worker ?? "stub"]), fast: false))
         model.runner[0].python = "3.13"
         model.runner[0].entry = "run.py"
         model.runner[0].lock = "requirements.lock"

@@ -1,6 +1,7 @@
 import Foundation
 import MLX
 import MLXNN
+import VellaSTT
 
 struct HTDemucsRuntimeConfig {
     let sources: [String]

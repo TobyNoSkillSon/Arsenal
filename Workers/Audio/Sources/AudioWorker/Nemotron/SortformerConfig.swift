@@ -109,33 +109,10 @@ public struct SortformerConfig: Sendable {
     /// Must be larger than any real frame index in a chunk.
     public var maxIndex: Int
 
-    // MARK: - Derived dimensions
-
-    /// Total mel frames per CoreML call. The model has a fixed input shape
-    /// `[1, coreMLInputFrames, nMels]`, so this is the encoder window
-    /// expressed in mel frames: `(left + core + right) × subsamplingFactor`.
-    /// The fields are still named `*Seconds` for legacy reasons, but their
-    /// values are encoder-frame counts.
-    public var coreMLInputFrames: Int {
-        (Int(leftContextSeconds) + Int(chunkLenSeconds) + Int(rightContextSeconds))
-            * subsamplingFactor
-    }
-
-    /// Filename of the `.mlmodelc` directory inside the HF repo for this
-    /// variant. Default variant keeps the legacy `Sortformer.mlmodelc` so
-    /// existing caches keep working without re-download.
-    public var coreMLModelFileName: String {
-        variantName.isEmpty ? "Sortformer.mlmodelc" : "Sortformer_\(variantName).mlmodelc"
-    }
-
     // MARK: - Presets
 
     /// Default configuration — high-throughput offline diarization.
-    /// `chunk_len=340` encoder frames → ~30 s of audio per CoreML call,
-    /// measured ~125–750× RTF on M-series ANE depending on input length.
-    /// First-load BNNS codegen on a cold device cache can take minutes
-    /// because the compiled ANE graph is large; use `.balanced` if that
-    /// matters more than peak RTF.
+    /// `chunk_len=340` encoder frames → ~30 s of audio per chunk.
     public static let `default` = SortformerConfig(
         nMels: 128,
         nFFT: 400,
@@ -185,7 +162,7 @@ public struct SortformerConfig: Sendable {
     )
 
     /// Streaming / low-latency configuration. `chunk_len=6` encoder frames
-    /// (~480 ms of audio per CoreML call) — useful when first output is
+    /// (~480 ms of audio per chunk) — useful when first output is
     /// needed before 30 s of audio is buffered. RTF is roughly an order of
     /// magnitude lower than `.default`; only pick this if you actually need
     /// the latency.
@@ -213,8 +190,6 @@ public struct SortformerConfig: Sendable {
     /// Ultra-Sortformer 8-speaker fine-tune of the same streaming
     /// architecture: the speaker head widens 4 → 8 while the chunk shape and
     /// cache geometry stay identical, so the session protocol is unchanged.
-    /// Load with `fromPretrained(modelId:
-    /// SortformerDiarizer.ultraStreamingModelId, config: .streamingUltra8)`.
     /// The fine-tune trained on synthetic multi-speaker sessions;
     /// regression-check 2–4 speaker behavior on your own audio before
     /// preferring it over `.streaming`.

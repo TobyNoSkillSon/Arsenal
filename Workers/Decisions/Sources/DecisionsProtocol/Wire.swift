@@ -2,7 +2,7 @@
 import Foundation
 import ArsenalWire
 
-/// ArsenalWire v1 framing (docs/CONTRACTS.md §4) on raw payload bytes. ArsenalWire's FrameIO decodes JSON into
+/// ArsenalWire v1 framing (docs/RUNNERS.md) on raw payload bytes. ArsenalWire's FrameIO decodes JSON into
 /// `[String: JSONValue]`, which loses key order and merges keys that differ only by Unicode normalization; System
 /// One question and option order changes token ids, and Verdict keeps NFC/NFD labels apart. So the decisions worker
 /// reads and writes kind-1 payloads as bytes (OrderedJSONParser in, ResponseJSON out) with ArsenalWire's limits.

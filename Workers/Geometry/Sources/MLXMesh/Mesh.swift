@@ -27,16 +27,10 @@ public struct Mesh {
 
     // MARK: - Convenience counts (cumesh `num_*` parity)
 
-    /// Number of unique undirected edges. Forces a build of `edgeTable`.
-    public var numEdges: Int { edgeTable().count }
-
     /// Number of boundary (incidence == 1) edges.
     public var numBoundaryEdges: Int {
         edgeTable().edgeFaceCount.asArray(Int32.self).filter { $0 == 1 }.count
     }
-
-    /// Number of boundary loops (oriented cycles of boundary edges).
-    public var numBoundaryLoops: Int { boundaryLoops().count }
 
     /// Number of connected components.
     public var numConnectedComponents: Int { componentCount() }

@@ -124,9 +124,9 @@ final class HTTPConnection: @unchecked Sendable {
         }
     }
     private func watchDisconnect() {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, done, error in
-            if done || error != nil { self?.close() } else { self?.close() } // No HTTP pipelining.
-        }
+        // Any byte, end of stream or error after the request ends the connection: no HTTP pipelining, and a client
+        // that went away cancels its run (and frees its MCP stream).
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, _, _ in self?.close() }
     }
     private func readRequest(port: Int) async throws -> HTTPRequest {
         arm(10)
@@ -277,8 +277,10 @@ final class HTTPConnection: @unchecked Sendable {
         let extra = headers.map { "\($0.key): \($0.value)\r\n" }.joined()
         let reason =
             [
-                200: "OK", 201: "Created", 202: "Accepted", 400: "Bad Request", 404: "Not Found", 422: "Unprocessable Content", 429: "Too Many Requests",
-                500: "Internal Server Error"
+                200: "OK", 201: "Created", 202: "Accepted", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
+                409: "Conflict", 413: "Content Too Large", 415: "Unsupported Media Type", 417: "Expectation Failed", 422: "Unprocessable Content",
+                429: "Too Many Requests", 431: "Request Header Fields Too Large", 500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable",
+                504: "Gateway Timeout", 507: "Insufficient Storage"
             ][status] ?? "Error"
         return Data(
             "HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(type)\r\n\(framing)Connection: close\r\nx-request-id: \(requestID)\r\nx-typesafe-request-id: \(requestID)\r\nCache-Control: no-store\r\n\(extra)\r\n"

@@ -1,5 +1,5 @@
 import Foundation
-import LanguageWorker
+@_spi(Lab) import LanguageWorker
 if CommandLine.arguments.count == 5, CommandLine.arguments[1] == "--inspect-tokenizer" {
     do {
         try LanguageWorker.inspectTokenizer(

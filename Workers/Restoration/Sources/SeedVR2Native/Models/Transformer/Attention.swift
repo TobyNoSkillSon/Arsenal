@@ -44,7 +44,7 @@ public final class MMAttention: Module {
     }
 
     /// vid [1,L,vidDim], txt [1,Lt,txtDim]. vidShape [[t,h,w]] (B==1). txtLen scalar.
-    public func callAsFunction(_ vid: MLXArray, _ txt: MLXArray, vidShape: [[Int]], txtLen: Int) -> (MLXArray, MLXArray) {
+    public func callAsFunction(_ vid: MLXArray, _ txt: MLXArray, vidShape: [[Int]], txtLen: Int, fast: SeedVR2FastPath? = nil) -> (MLXArray, MLXArray) {
         // swiftlint:disable:next identifier_name
         let (B, L) = (vid.shape[0], vid.shape[1])
         // swiftlint:disable:next identifier_name
@@ -68,6 +68,11 @@ public final class MMAttention: Module {
         qTxt = tiled(qTxt, repetitions: [nWin, 1, 1])
         kTxt = tiled(kTxt, repetitions: [nWin, 1, 1])
         vTxt = tiled(vTxt, repetitions: [nWin, 1, 1])
+
+        if let fast {
+            let out = fastWindows(qVid: qVid, kVid: kVid, vVid: vVid, qTxt: qTxt, kTxt: kTxt, vTxt: vTxt, part: part, txtLen: txtLen, lt: Lt, fast: fast)
+            return (projOutVid(out.vid).reshaped([B, L, -1]), projOutTxt(out.txt).reshaped([Bt, Lt, -1]))
+        }
 
         // 3. RoPE
         var qV = qVid, kV = kVid, qT = qTxt, kT = kTxt

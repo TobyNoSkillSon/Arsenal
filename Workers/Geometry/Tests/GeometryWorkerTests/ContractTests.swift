@@ -4,8 +4,12 @@ import IntegrationKit
 
 @Test func registrySeparatesArchitectures() {
     let registrations = GeometryWorker.registrations
-    #expect(registrations.count == 5)
-    #expect(Set(registrations.flatMap(\.modelTypes)) == ["moge3", "da3small", "da3-small", "da3mono", "da3mono-large", "trellis2", "Trellis2ImageTo3DPipeline", "idol"])
+    #expect(registrations.count == 9)
+    #expect(
+        Set(registrations.flatMap(\.modelTypes)) == [
+            "moge3", "da3small", "da3-small", "da3mono", "da3mono-large", "trellis2", "Trellis2ImageTo3DPipeline", "idol", "solv3r", "cola3d", "hairdeck",
+            "relift"
+        ])
     for registration in registrations {
         #expect(!registration.make().operations.isEmpty)
         #expect(registration.conversion != nil)

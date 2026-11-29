@@ -80,15 +80,6 @@ public struct TransformerConfig {
 
 // MARK: - Utilities
 
-@inline(__always)
-func geluApprox(_ x: MLXArray) -> MLXArray {
-    // 0.5 * x * (1 + tanh( sqrt(2/pi)*(x + 0.044715*x^3) ))
-    let c0 = MLXArray(0.7978845608028654) // sqrt(2/pi)
-    let c1 = MLXArray(0.044715)
-    let x3 = x * x * x
-    return 0.5 * x * (1 + tanh(c0 * (x + c1 * x3)))
-}
-
 public final class Id: Module {
     override public init() {}
     public func callAsFunction(_ xs: MLXArray) -> MLXArray { xs }

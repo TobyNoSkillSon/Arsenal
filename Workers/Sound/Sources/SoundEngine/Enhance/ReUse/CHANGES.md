@@ -19,3 +19,7 @@ accumulates in FP32, rounds once to the activation dtype and adds the bias in th
 decay and state (MLX's `logAddExp`, `exp`, sequential sum, no FMA contraction) but evaluates `u * D` and `SiLU(z)` in the
 activation dtype and rounds its output once. The stock causal conv pads explicitly and uses MLX's depthwise conv1d kernel
 (`ReUseMamba.stockCausalConv`) instead of the padded `Conv1d` call, whose grouped GEMM rounded half products more coarsely.
+
+15 Nov 2026: SpeechLens's `SPEECHLENS_DISABLE_METAL_CONV1D` environment switch is gone. It chose the stock causal conv outside
+`FastPath`, so the verdict key never saw it; the load's kernels cell alone now picks the path (`ReUseMamba.usesMetalConv`),
+and a kernel failure still falls back to stock.

@@ -144,17 +144,6 @@ public final class ShapeSlatDecoder {
         return (SparseTensor(feats: h2 + skip, coords: topo.newCoords), mapNew, mask)
     }
 
-    /// Diagnostic: level-0 stages (coords unchanged) for parity localization.
-    public func debugLevel0(_ x: SparseTensor) -> (fromLatent: MLXArray, convnext: MLXArray, subdiv: MLXArray) {
-        var h = x.replace((w.matrix("from_latent.weight")(x.feats.asType(.float16)) + w["from_latent.bias"]!))
-        let fl = h.feats
-        let map = NeighborMap27(h.coords)
-        for j in 0..<4 { h = convNeXt(h, "blocks.0.\(j)", map) }
-        let cn = h.feats
-        let subdiv = (w.matrix("blocks.0.4.to_subdiv.weight")(h.feats.asType(.float16)) + w["blocks.0.4.to_subdiv.bias"]!)
-        return (fl, cn, subdiv)
-    }
-
     /// `guidedMasks` (one Int32 [N,8] per up-level) forces the oracle's subdivision
     /// decisions — used to prove exact topology parity modulo fp subdivision ties.
     public func callAsFunction(_ x: SparseTensor, guidedMasks: [MLXArray]? = nil, checkpoint: () throws -> Void = {}) throws -> SparseTensor {

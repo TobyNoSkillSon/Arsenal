@@ -1,4 +1,4 @@
-// Ported from Projects/Verdict/Sources/VerdictHelper/OrderedJSON.swift @ f8177ed (Apache-2.0); made public.
+// Ported from Verdict (the maintainer's repository) Sources/VerdictHelper/OrderedJSON.swift @ f8177ed (Apache-2.0); made public.
 import Foundation
 
 /// Preserve insertion order when reconstructing Python's json.dumps(..., ensure_ascii=False).

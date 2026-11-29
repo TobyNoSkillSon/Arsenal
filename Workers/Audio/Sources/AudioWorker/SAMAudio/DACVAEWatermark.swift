@@ -240,8 +240,4 @@ public class DACVAEWatermarker: Module {
         encoderBlock.setSharedLayers(snakeOut: snakeOut, convOut: convOut)
     }
 
-    /// Generate random binary message.
-    public func randomMessage(batchSize: Int) -> MLXArray {
-        return MLXRandom.randInt(low: 0, high: 2, [batchSize, nbits])
-    }
 }

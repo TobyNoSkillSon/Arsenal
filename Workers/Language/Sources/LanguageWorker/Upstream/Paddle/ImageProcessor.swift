@@ -37,16 +37,6 @@ struct BatchProcessedImages {
     var maxNumImageTokens: Int {
         items.map { $0.numImageTokens }.max() ?? 0
     }
-
-    var canBatchVision: Bool {
-        guard let first = items.first else { return false }
-        return items.allSatisfy { $0.numImageTokens == first.numImageTokens }
-    }
-
-    func stackedPixelValues() -> MLXArray {
-        let views = items.map { $0.pixelValues.squeezed(axis: 0) }
-        return MLX.stacked(views, axis: 0)
-    }
 }
 
 struct PaddleOCRVLImageProcessor {

@@ -166,7 +166,7 @@ struct BrowserItem: Equatable, Identifiable {
         }
         statusHelp = Self.statusHelp(status, e.row)
         added = e.added; weightsPresent = e.installed
-        // A folder without its own [facets] has its kind's (derivable data is derived, CONTRACTS §15).
+        // A folder without its own [facets] has its kind's (derivable data is derived, docs/MODEL-FOLDER.md).
         modalitiesIn = e.modalitiesIn.isEmpty ? k?.facets?.modalitiesIn ?? [] : e.modalitiesIn
         modalitiesOut = e.modalitiesOut.isEmpty ? k?.facets?.modalitiesOut ?? [] : e.modalitiesOut
         let languageNames = e.languages.map(Languages.name)

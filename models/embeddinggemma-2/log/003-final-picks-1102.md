@@ -48,4 +48,4 @@ blocked sliding-window attention used past about 1,500 tokens equals masked full
 videos, resampling of 44.1/48 kHz audio against librosa (not compared).
 
 Not checked: inputs near 8,192 tokens through the towers, audio near 30 s, rotated or colour-tagged video, PDFs end to end (no maker path), Polish
-retrieval quality, speed (deferred by the owner).
+retrieval quality, speed (deferred).

@@ -9,7 +9,7 @@ import MLX
 ///
 /// Why: the stock 8-bit path runs MLX's quantized matmul with Float32 activations, which at encoder row counts
 /// (M ≈ 16–150) is `qmm_splitk` without tensor ops: 1.3–3× slower per GEMM than the native kernel and about twice the
-/// energy of BF16 (lab/models/Parakeet/L3-int8.md). The kernel is inexact (float order, BF16 activations), so it is a
+/// energy of BF16 (Vella's measurements). The kernel is inexact (float order, BF16 activations), so it is a
 /// tolerant gate component, `int8_gemm`, like `nax_gemm`.
 enum FastParakeetInt8 {
     static var available: Bool { SmallMGEMM.tensorOpsAvailable }

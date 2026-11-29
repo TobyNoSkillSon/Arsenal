@@ -14,6 +14,8 @@ public struct NativeLoadContext {
     public let config: JSONObject
     public let assets: [String: URL]
     public let randomWeights: Bool
+    /// The load request's `fast` (default true): false keeps a model's optimized path off (stock MLX only).
+    public let fast: Bool
     public init(_ request: JSONObject) throws {
         guard let weights = request["weights_dir"]?.string, let folder = request["model_dir"]?.string,
             let precision = request["dtype"]?.string, ["fp16", "bf16", "int8", "int4"].contains(precision)
@@ -24,6 +26,7 @@ public struct NativeLoadContext {
         config = request["config"]?.object ?? [:]
         assets = (request["assets"]?.object ?? config["assets"]?.object ?? [:]).compactMapValues { $0.string.map { URL(fileURLWithPath: $0) } }
         randomWeights = config["random_weights"]?.bool == true
+        fast = request["fast"]?.bool ?? true
         if randomWeights, ProcessInfo.processInfo.environment["ARSENAL_NATIVE_LAB"] != "1" {
             throw WorkerFailure(code: "invalid_request", message: "Random weights require an isolated ARSENAL_NATIVE_LAB worker.")
         }
@@ -63,6 +66,13 @@ public protocol NativeOutputParsing {
 public enum NativeOutputParsingFailure {
     /// The one error code for generated output the operation's parser rejects (random weights produce exactly this).
     public static let code = "invalid_model_output"
+}
+
+// --- optimized paths (lane arsenal-speed) ---------------------------------------------------------------------------
+/// A model with an optimized ("fast") path admitted per Mac by ModelPrecision.FastPathGate reports its state in the
+/// load reply and status: [{"site", "state": "fast"|"stock", "reason"}].
+public protocol NativeFastPathReporting {
+    var fastPaths: [[String: String]] { get }
 }
 
 public struct NativeRegistration {

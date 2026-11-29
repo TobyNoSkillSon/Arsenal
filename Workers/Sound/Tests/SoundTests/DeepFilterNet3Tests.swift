@@ -152,9 +152,10 @@ private enum DFGolden {
 
 // Opt in: ARSENAL_DFN3_WEIGHTS (a converted FP16 snapshot) and ARSENAL_DFN3_REFERENCE (lab/evidence/deepfilternet3/ref-fp16),
 // under scripts/mlock gpulock.
-@Test(.heavy) func deepFilterNet3ComponentParityAgainstMakerFP16() throws {
+@Test(.heavy, .enabled(if: environmentSet("ARSENAL_DFN3_WEIGHTS", "ARSENAL_DFN3_REFERENCE")))
+func deepFilterNet3ComponentParityAgainstMakerFP16() throws {
     let env = ProcessInfo.processInfo.environment
-    guard let weights = env["ARSENAL_DFN3_WEIGHTS"], let reference = env["ARSENAL_DFN3_REFERENCE"] else { return }
+    let weights = try #require(env["ARSENAL_DFN3_WEIGHTS"]), reference = try #require(env["ARSENAL_DFN3_REFERENCE"])
     DFGolden.useTestMetallib()
     let golden = try DFGolden.load()
     let model = try DeepFilterNetModel(weights: try MLX.loadArrays(url: URL(fileURLWithPath: weights).appendingPathComponent("model.safetensors")))

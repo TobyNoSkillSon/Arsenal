@@ -4,7 +4,7 @@ import Testing
 
 /// The add-a-model kit ships inside the signed app (Contents/Resources/kit). Running it must leave that folder unchanged:
 /// a __pycache__ beside folder_check.py (Homebrew's python3 writes one; Apple's keeps it elsewhere) breaks the app's seal,
-/// and the updater then refuses every later version (fresh review, 2 Nov).
+/// and the updater then refuses every later version.
 @Suite struct BundledKitTests {
     private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 

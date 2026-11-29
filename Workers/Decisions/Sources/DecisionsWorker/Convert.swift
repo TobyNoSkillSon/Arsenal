@@ -22,7 +22,7 @@ enum Convert {
         }
         let group = request["group_size"].flatMap { Int($0.render()) } ?? 64
         guard group == 64 else { throw DecisionsError("unsupported_recipe", "Verdict's models quantize with group size 64 only.") }
-        // Recipes are the model folders' [derive] strings (CONTRACTS §13.4); anything else is refused.
+        // Recipes are the model folders' [derive] strings (docs/MODEL-FOLDER.md); anything else is refused.
         let recipe = request["recipe"]?.text ?? ""
         let expected = dtype == "fp16" ? fp16Recipe : dtype == "bf16" ? "cast:von-bf16-2" : quantizeRecipe
         guard recipe == expected || (isVonRecipe(recipe) && ["int8", "int4"].contains(dtype)) else {

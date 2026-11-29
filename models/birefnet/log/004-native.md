@@ -1,7 +1,7 @@
 +++
 hypothesis = "The existing Swift MLX port can run the pinned official FP16 checkpoint without changing its stored weights."
 change = "Replace Python serving with the MIT Swift MLX engine in the bundled native worker; adapt the pinned decoder dimensions, checkpoint mapping and resize dtype."
-measurement = "12 independent saved-input component invocations, 20 finite FP16 GPU outputs; one lab HTTP screenshot mask; native wire checks. Performance and quantization deferred by the owner."
+measurement = "12 independent saved-input component invocations, 20 finite FP16 GPU outputs; one lab HTTP screenshot mask; native wire checks. Performance and quantization deferred."
 verdict = "kept"
 numbers = { component_calls = 12, component_outputs = 20, maximum_relative_l2 = 0.006828, screenshot_width = 904, screenshot_height = 694 }
 links = ["../gate/evidence/native/components.json", "../gate/evidence/native/api.json", "../runners/swift/PORTED-FROM.md", "003-repository-discovery.md"]

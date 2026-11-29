@@ -267,6 +267,7 @@ struct SubjectWell: View {
 struct ClipWell: View {
     let url: URL
     @ObservedObject var player: SoundPlayer
+    @ObservedObject private var audio = AudioCache.shared
     @Environment(\.palette) private var p
     var body: some View {
         let shape = AudioCache.shape(url)
@@ -286,14 +287,49 @@ struct ClipWell: View {
     }
 }
 
-/// Envelopes of clips the window shows, read once per file.
-@MainActor enum AudioCache {
+/// Envelopes of clips the window shows, read once per file and never on the main thread: views that show one observe
+/// `shared`, which publishes when a read lands.
+@MainActor final class AudioCache: ObservableObject {
+    static let shared = AudioCache()
+    @Published private(set) var revision = 0
     private static let shapes = MediaCache<URL, AudioShape>(limit: 16 * MediaCaches.mb) { $0.peaks.count * 4 + 64 }
+    private static var reading: Set<URL> = [], lengths: [URL: Double] = [:]
+    /// Files that failed to read, with the size and modification date they had then: a file still being written, or
+    /// replaced at the same path, is read again once it changes.
+    private static var unreadable: [URL: String] = [:]
+    private static func stamp(_ url: URL) -> String {
+        // FileManager, not URL.resourceValues: a URL caches its values, so a rewritten file would look unchanged.
+        let values = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return "\((values?[.size] as? NSNumber)?.int64Value ?? -1)|\((values?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? -1)"
+    }
+    static func isUnreadable(_ url: URL) -> Bool { unreadable[url].map { $0 == stamp(url) } ?? false }
+    /// The envelope if it has been read; otherwise nil now, and the read starts in the background.
     static func shape(_ url: URL) -> AudioShape? {
         if let hit = shapes[url] { return hit }
-        guard let shape = AudioShape.read(url) else { return nil }
-        shapes.set(shape, for: url)
+        if !isUnreadable(url), reading.insert(url).inserted { Task { _ = await load(url) } }
+        return nil
+    }
+    /// The envelope, read off the main thread when it is not cached; nil when the file is not readable audio.
+    static func load(_ url: URL) async -> AudioShape? {
+        if let hit = shapes[url] { return hit }
+        if isUnreadable(url) { return nil }
+        reading.insert(url)
+        let shape = await AudioShape.load(url)
+        reading.remove(url)
+        if let shape { unreadable[url] = nil; store(shape, for: url) } else { unreadable[url] = stamp(url) }
         return shape
+    }
+    static func store(_ shape: AudioShape, for url: URL) {
+        shapes.set(shape, for: url)
+        shared.revision += 1
+    }
+    /// The clip's length: the envelope's when it is read, otherwise the file header's (cheap, kept per file).
+    static func seconds(_ url: URL) -> Double? {
+        if let shape = shapes[url] { return shape.seconds }
+        if let known = lengths[url] { return known }
+        let length = AudioShape.seconds(url)
+        lengths[url] = length
+        return length
     }
 }
 

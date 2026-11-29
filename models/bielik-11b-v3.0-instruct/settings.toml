@@ -1,0 +1,33 @@
+# Settings panel for Bielik 11B v3.0 Instruct, from kinds/chat/. Balanced uses the card's widget temperature 0.2.
+schema = 1
+
+[[section]]
+
+[[section.row]]
+setting = "context_limit"
+
+[[section.row]]
+label = "Style"
+presets = [
+  { title = "Precise", values = { temperature = 0.0, top_p = 1.0 } },
+  { title = "Balanced", values = { temperature = 0.2, top_p = 1.0 } },
+  { title = "Creative", values = { temperature = 0.8, top_p = 0.95 } },
+]
+
+[[section.row]]
+setting = "system_prompt"
+control = "editor"
+
+[[section]]
+title = "More"
+collapsed = true
+
+[[section.row]]
+setting = "temperature"
+
+[[section.row]]
+setting = "top_p"
+
+[[section.row]]
+setting = "max_tokens"
+unit = "tokens"

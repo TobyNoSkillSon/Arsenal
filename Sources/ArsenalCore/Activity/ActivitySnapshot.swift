@@ -153,8 +153,6 @@ public struct RequestActivity: Codable, Sendable, Equatable, Identifiable {
 public struct MachineActivity: Codable, Sendable, Equatable {
     public var gpuBusyPct: Double?
     public var thermal: String?
-    /// Kept for older clients; no longer sampled (the busiest other GPU app is not useful).
-    public var topOtherGPU: GPUProcessActivity?
     /// All cores' busy share since the previous sample.
     public var cpuBusyPct: Double?
     /// Mean of the SoC's CPU and GPU die sensors (°C), where this Mac's sensors are known.
@@ -166,21 +164,14 @@ public struct MachineActivity: Codable, Sendable, Equatable {
     public var memoryTotalMB: Double?
     public var arsenalMB: Double?
     enum CodingKeys: String, CodingKey {
-        case gpuBusyPct = "gpu_busy_pct", thermal, topOtherGPU = "top_other_gpu", cpuBusyPct = "cpu_busy_pct", cpuTempC = "cpu_temp_c", gpuTempC = "gpu_temp_c"
+        case gpuBusyPct = "gpu_busy_pct", thermal, cpuBusyPct = "cpu_busy_pct", cpuTempC = "cpu_temp_c", gpuTempC = "gpu_temp_c"
         case memoryUsedMB = "memory_used_mb", memoryTotalMB = "memory_total_mb", arsenalMB = "arsenal_mb"
     }
     public init(
-        gpuBusyPct: Double? = nil, thermal: String? = nil, topOtherGPU: GPUProcessActivity? = nil, cpuBusyPct: Double? = nil, cpuTempC: Double? = nil,
+        gpuBusyPct: Double? = nil, thermal: String? = nil, cpuBusyPct: Double? = nil, cpuTempC: Double? = nil,
         gpuTempC: Double? = nil, memoryUsedMB: Double? = nil, memoryTotalMB: Double? = nil, arsenalMB: Double? = nil
     ) {
-        self.gpuBusyPct = gpuBusyPct; self.thermal = thermal; self.topOtherGPU = topOtherGPU; self.cpuBusyPct = cpuBusyPct
+        self.gpuBusyPct = gpuBusyPct; self.thermal = thermal; self.cpuBusyPct = cpuBusyPct
         self.cpuTempC = cpuTempC; self.gpuTempC = gpuTempC; self.memoryUsedMB = memoryUsedMB; self.memoryTotalMB = memoryTotalMB; self.arsenalMB = arsenalMB
     }
-}
-public struct GPUProcessActivity: Codable, Sendable, Equatable {
-    public var name: String
-    public var pct: Double
-    /// The sampled GPU process, even when its display name belongs to the responsible app.
-    public var pid: Int32?
-    public init(name: String, pct: Double, pid: Int32? = nil) { self.name = name; self.pct = pct; self.pid = pid }
 }

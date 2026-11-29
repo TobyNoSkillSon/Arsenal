@@ -3,7 +3,7 @@
 //
 // Position embedding is added to q and k only (not v).
 //
-// PORT FROM: ../../python/rf-detr/src/rfdetr/models/transformer.py (decoder self-attn)
+// PORT FROM: roboflow/rf-detr src/rfdetr/models/transformer.py (decoder self-attn)
 
 import Foundation
 import MLX

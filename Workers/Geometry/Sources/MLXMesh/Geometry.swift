@@ -18,12 +18,6 @@ extension Mesh {
         return n / MLX.maximum(len, MLXArray(1e-20 as Float))
     }
 
-    /// Per-face areas, `[F]`.
-    public func faceAreas() -> MLXArray {
-        let n = faceNormals(normalize: false)
-        return 0.5 * MLXLinalg.norm(n, axis: -1)
-    }
-
     /// Area-weighted per-vertex normals, `[V, 3]`. Each face contributes its
     /// un-normalized cross product (magnitude = 2·area) to its three vertices;
     /// the result is then normalized.
@@ -43,11 +37,6 @@ extension Mesh {
     /// Axis-aligned bounding box as `(min, max)`, each `[3]`.
     public func boundingBox() -> (min: MLXArray, max: MLXArray) {
         (vertices.min(axis: 0), vertices.max(axis: 0))
-    }
-
-    /// Centroid of the vertex set (unweighted), `[3]`.
-    public func centroid() -> MLXArray {
-        vertices.mean(axis: 0)
     }
 }
 

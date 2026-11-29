@@ -25,7 +25,8 @@ import MCP
             #expect(MCPTools.all.first { $0.name == name }?._meta?["anthropic/maxResultSizeChars"] == .int(500_000))
         }
         #expect(MCPTools.all.first { $0.name == "\(MCPNames.prefix)run" }?.description?.hasPrefix("Run a local model on this Mac: transcribe") == true)
-        #expect(MCPTools.instructions.contains("allow_download:true") && MCPTools.instructions.count < 1400)
+        #expect(MCPTools.instructions.contains("allow_download:true") && MCPTools.instructions.count < 1500)
+        #expect(MCPTools.instructions.contains("When you are done with a model, call \(MCPNames.prefix)unload(model) unless the user wants it kept loaded."))
     }
 
     @Test func findAndModelAnswerInTextAndJSONOnRequest() async throws {
@@ -252,7 +253,7 @@ import MCP
             if clones {
                 let calls = await h.service.getCalls
                 #expect(!text.hasPrefix("Not run") && calls == ["laya fp16"], "\(text)")
-                // Core review, 2 Nov: a clone from the user's own files is not a download, and says so.
+                // A clone from the user's own files is not a download, and says so.
                 // Usually a job; under full-suite load the restore can finish inside run's own wait (6 Nov), and the
                 // answer comes back at once.
                 var done = text

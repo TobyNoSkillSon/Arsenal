@@ -6,7 +6,7 @@
   "voices": {},
   "clone_voice": {
     "audio": {
-      "path": "/tmp/mobius-v2-voices/reference.wav"
+      "path": "/tmp/arsenal-v2-voices/reference.wav"
     },
     "name": "Reference voice"
   }

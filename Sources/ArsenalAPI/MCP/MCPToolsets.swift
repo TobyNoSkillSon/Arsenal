@@ -112,6 +112,7 @@ enum MCPTools {
                 "force": force,
                 "play": ["type": "boolean", "description": "Play speech aloud (default true for speak)."],
                 "wait_seconds": ["type": "number", "minimum": 0, "maximum": 45, "description": "How long to wait for the result before returning a job (default 25)."],
+                "out_dir": ["type": "string", "description": "Absolute folder to also copy the result files into (created if missing); the result names each copy."],
                 "format": format
             ], required: ["model", "input"], world: true, meta: largeResults),
         tool(
@@ -164,6 +165,7 @@ enum MCPTools {
         user, and only with their yes call again with allow_download:true; never pass it on your own. Long work returns a job: tell the user what is happening, \
         then call \(MCPNames.prefix)wait(job); after about 50 s it says "still running" and you call it again. force:true lets a load use macOS swap; pass it only after the \
         user accepts that. \(MCPNames.prefix)settings(action:"approve_code") also needs the user's yes. Results are files on this Mac (paths are printed) or text. \
+        When you are done with a model, call \(MCPNames.prefix)unload(model) unless the user wants it kept loaded. \
         Problem, complaint or idea about Arsenal? Report it so it gets fixed: send it yourself or ask the user to, with no personal data, files or screenshots of the user's content unless \
         the user has seen them: curl -d "arsenal: <what happened>" https://tobynoskillson.com/api/feedback (screenshot: curl --form-string "message=arsenal: ..." -F file=@shot.png). Alternative: https://github.com/TobyNoSkillSon/Arsenal/issues.
         """

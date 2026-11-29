@@ -1,6 +1,10 @@
 #!/bin/bash
-# exit 0 (prints "open") when Vella's measurement window is open or the coordinator hold exists; exit 1 otherwise.
-MAIN="${PWD%%/.worktrees/*}"; VELLA="$(dirname "$MAIN")/Vella"
+# Exit 0 (prints "open") while GPU work is held for this checkout (<project>/.gpu-hold) or a lab measurement window is
+# open; exit 1 (prints "closed") otherwise, including on machines without the optional lab tools (see scripts/mlock).
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if common="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then MAIN="$(dirname "$common")"
+else MAIN="${ROOT%%/.worktrees/*}"; MAIN="${MAIN%%/.build/*}"; fi
+LAB="$(dirname "$MAIN")/Vella/lab"
 if [ -e "$MAIN/.gpu-hold" ]; then echo "open (hold)"; exit 0; fi
-if [ ! -e "$VELLA/lab/bench/full-measure.STOP" ] && pgrep -f full-measure.py >/dev/null; then echo "open"; exit 0; fi
+if [ -d "$LAB" ] && [ ! -e "$LAB/bench/full-measure.STOP" ] && pgrep -f full-measure.py >/dev/null; then echo "open"; exit 0; fi
 echo closed; exit 1

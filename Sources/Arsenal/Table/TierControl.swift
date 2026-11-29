@@ -1,17 +1,15 @@
-// Shared from Projects/Vella Sources/Vella/ModelsTable/TierControl.swift @ 796781e (Vella release/2.1.0, the one-row
-// control in a 15 Oct screenshot; relicensed MIT by its author, 2 Oct 2026). Sizes, colours, drawing, the in-use
-// interlock and the hovers are Vella's; diff this file against Vella's to see the Arsenal differences, each
-// marked "Arsenal:" below:
-// - No recommendation (Arsenal shows none, AGENTS.md "The Models table"): the chosen cell is always Vella's gold, its
+// Shared from Vella's ModelsTable/TierControl.swift @ 796781e (Vella release/2.1.0, the one-row control; relicensed MIT
+// by its author, 2 Oct 2026). Sizes, colours, drawing, the in-use interlock and the hovers are Vella's; diff this file
+// against Vella's to see the Arsenal differences, each marked "Arsenal:" below:
+// - No recommendation (Arsenal shows none, AGENTS.md "Menu and windows"): the chosen cell is always Vella's gold, its
 //   chosen-and-recommended state; Vella's blue "chosen, not recommended" fill and gold "recommended" ring are not used.
 // - The bolt shows only where the model has custom kernels for this chip (`bolt`); its slot stays on every row so the
 //   cells line up. In Vella every model runs the optimized path, so Vella always shows it.
 // - `loaded`: a loaded row with another cell chosen (Reload pending) keeps the white loaded edge on the cell that runs
 //   now, without fill; the gold moves to the chosen cell. The white edge always marks what runs.
-// - `warnings`: int4's quality warning (a triangle, its words only on hover, "clear we are talking only
-//   about int4"), drawn where Vella draws its no-matrix-hardware triangle: Vella's orange as a filled triangle with an ink
-//   "!" (the table's missing-figure triangle is the same shape in yellow), so it reads on light and dark tracks; on the
-//   gold cell it is ink.
+// - `warnings`: int4's quality warning (a triangle, its words only on hover, which name int4), drawn where Vella draws
+//   its no-matrix-hardware triangle: Vella's orange as a filled triangle with an ink "!" (the table's missing-figure
+//   triangle is the same shape in yellow), so it reads on light and dark tracks; on the gold cell it is ink.
 // - `lockedHelp`: the interlock line says what is busy (which precision downloads, is made or loads).
 // - `removed`: a cell whose weights Arsenal removed to save space (its 16-bit copy, once a smaller version was made and
 //   loaded) carries a download arrow where the warning triangle sits, in the label's colour; its hover says what
@@ -152,10 +150,9 @@ struct TierControl: View {
             .fixedSize()
     }
 
-    /// The bolt's colour (on Vella: "lightning should be like yellow. So that it's fast"): Vella's lemon
-    /// yellow, 54° 100 % 63 % (#FFE840), 7:1 on the loaded blue, 13:1 on the dark menu. Arsenal: on the light menu that
-    /// yellow is about 1.2:1, so there it takes Vella's knob amber (#B8800A, 3.3:1 on white); on the light menu's solid blue
-    /// loaded row the lemon yellow again.
+    /// The bolt's colour: yellow, so it reads as fast. Vella's lemon yellow, 54° 100 % 63 % (#FFE840), 7:1 on the loaded
+    /// blue, 13:1 on the dark menu. Arsenal: on the light menu that yellow is about 1.2:1, so there it takes Vella's knob
+    /// amber (#B8800A, 3.3:1 on white); on the light menu's solid blue loaded row the lemon yellow again.
     nonisolated static let boltTint = NSColor(srgbRed: 255 / 255, green: 232 / 255, blue: 64 / 255, alpha: 1)
     nonisolated static let boltTintLight = NSColor(srgbRed: 184 / 255, green: 128 / 255, blue: 10 / 255, alpha: 1)
     @MainActor static func boltColor(hot: Bool) -> NSColor { hot || ArsenalPalette.onMenu.dark ? boltTint : boltTintLight }
@@ -319,8 +316,7 @@ struct TierSegments: NSViewRepresentable {
             var selection: NSColor
         }
         /// The track is the Get/Load button's own background (RowAction): a faint fill and a hairline, lighter on the loaded
-        /// row. No colour until a cell is chosen (on Vella: "something that we haven't chose is just like the
-        /// default color").
+        /// row. No colour until a cell is chosen: an unchosen cell keeps the default colour.
         static func colors(hot: Bool, dark: Bool) -> Colors {
             if hot || dark {
                 return Colors(
@@ -377,8 +373,7 @@ struct TierSegments: NSViewRepresentable {
                 let available = !unavailableSegments.contains(i)
                 let fill = cell.insetBy(dx: 1.5, dy: 2)
                 if selected {
-                    // Chosen: gold; loaded: the same fill with a white edge (on Vella: "once we actually
-                    // load it, it should be white").
+                    // Chosen: gold; loaded: the same fill with a white edge.
                     context?.setAlpha(1)
                     c.selection.setFill()
                     NSBezierPath(roundedRect: fill, xRadius: 5, yRadius: 5).fill()

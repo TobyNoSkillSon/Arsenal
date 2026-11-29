@@ -4,6 +4,7 @@ import IntegrationKit
 import MLX
 import MLXNN
 import ArsenalWire
+import VellaSTT
 
 final class CohereAdapter: AudioAdapter {
     override var architecture: String { "cohere_asr" }

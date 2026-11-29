@@ -1,5 +1,6 @@
 import Foundation
 import MLX
+import VellaSTT
 
 enum SmartTurnError: Error {
     case invalidAudioShape([Int])

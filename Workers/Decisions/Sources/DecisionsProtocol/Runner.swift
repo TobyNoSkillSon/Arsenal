@@ -1,4 +1,4 @@
-// The request -> result rules of Verdict's helper (Projects/Verdict/Sources/VerdictHelper/Service.swift @ f8177ed:
+// The request -> result rules of Verdict's helper (Verdict's Sources/VerdictHelper/Service.swift @ f8177ed:
 // judge, run, predict, finite, answer, item, questions), for one loaded model per process. Apache-2.0.
 // Not ported: residency, eviction, micro-batching across clients, status.json (the Arsenal supervisor owns them).
 import Foundation

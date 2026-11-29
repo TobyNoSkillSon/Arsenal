@@ -558,9 +558,8 @@ final class DecoderBlockUpsample: Module {
             // Vireo fix: both the held tail and the new chunk's head carry the conv bias; the whole-clip decode
             // adds it once. Upstream added it twice at every chunk boundary (15-20 dB SNR vs the whole-clip decode
             // with 3-frame chunks); with this subtraction a streamed clip matches it (Breeze self-test).
-            // VIREO_STREAM_BIAS_FIX=0 (VireoModelSwitches.streamBiasFix) restores upstream (lab A/B).
             var overlap = h[0..., 0..., ..<overlapLen] + overflow
-            if VireoModelSwitches.streamBiasFix, let bias = conv.bias { overlap = overlap - bias.reshaped(1, -1, 1) }
+            if let bias = conv.bias { overlap = overlap - bias.reshaped(1, -1, 1) }
             let tailStart = min(overlapLen, h.dim(2))
             if tailStart < h.dim(2) {
                 let tail = h[0..., 0..., tailStart...]

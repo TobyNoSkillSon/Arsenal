@@ -28,46 +28,6 @@ public enum BenchCommand {
     }
 }
 
-public enum BenchmarkGate {
-    public static func check(
-        repository: URL, environment: [String: String] = ProcessInfo.processInfo.environment,
-        requireLock: Bool = true, requireMeasurement: Bool = true
-    ) throws {
-        let main = URL(fileURLWithPath: repository.path.components(separatedBy: "/.worktrees/")[0])
-        if FileManager.default.fileExists(atPath: main.appendingPathComponent(".gpu-hold").path) {
-            throw BenchmarkError.invalid("GPU gate closed: coordinator hold; benchmark not started.")
-        }
-        let vella = main.deletingLastPathComponent().appendingPathComponent("Vella")
-        if !FileManager.default.fileExists(atPath: vella.appendingPathComponent("lab/bench/full-measure.STOP").path),
-            let pids = try? BenchCommand.output("/usr/bin/pgrep", ["-f", "full-measure.py"]), !pids.isEmpty
-        {
-            throw BenchmarkError.invalid("GPU gate closed: Vella measurement window is open.")
-        }
-        if requireLock {
-            let mode = requireMeasurement ? "measure" : "gpulock"
-            guard environment["VELLA_MEASURE_WINDOW"] == (requireMeasurement ? "1" : "0"), environment["VELLA_LOCK_HELD"] == "1",
-                let holder = try? String(contentsOf: vella.appendingPathComponent("lab/locks/gpu.lock"), encoding: .utf8),
-                holder.split(separator: " ").dropFirst().first == Substring(mode),
-                let pidText = holder.split(separator: " ").first, let pid = Int32(pidText),
-                ancestry().contains(pid)
-            else {
-                throw BenchmarkError.invalid("Real benchmarks require scripts/mlock \(mode) <label> -- arsenal-bench run …")
-            }
-        }
-    }
-    static func ancestry() -> Set<Int32> {
-        var ids: Set<Int32> = [getpid()]; var pid = getpid()
-        for _ in 0..<32 {
-            guard let output = try? BenchCommand.output("/bin/ps", ["-o", "ppid=", "-p", String(pid)]),
-                let parent = Int32(output.trimmingCharacters(in: .whitespacesAndNewlines)), parent > 1,
-                ids.insert(parent).inserted
-            else { break }
-            pid = parent
-        }
-        return ids
-    }
-}
-
 public struct ConditionProbe: Sendable {
     public typealias Sample = @Sendable (String) async throws -> ConditionSample
     public let sample: Sample
@@ -129,7 +89,7 @@ public struct ConditionProbe: Sendable {
         var comp = 0.0, other = 0.0
         for (pid, entry) in b {
             let share = max(0, entry.time - (a[pid]?.time ?? entry.time)) / (interval * 1e9) * 100
-            if ["WindowServer", "ghostty"].contains(where: { entry.name.hasPrefix($0) }) { comp += share } else if !owned.contains(pid) { other += share }
+            if entry.name.hasPrefix("WindowServer") { comp += share } else if !owned.contains(pid) { other += share }
         }
         var cpu = 0.0, count = 0
         for line in (top.components(separatedBy: "PID").last ?? "").split(separator: "\n") {

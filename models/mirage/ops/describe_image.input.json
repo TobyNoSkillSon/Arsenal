@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-arsenal-file": {
+        "accept": [
+          "image/png",
+          "image/jpeg"
+        ]
+      },
+      "x-arsenal-control": "image-picker"
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "es",
+        "fr",
+        "pt",
+        "de",
+        "it",
+        "nl",
+        "pl",
+        "ru",
+        "ar",
+        "zh"
+      ],
+      "default": "en",
+      "description": "Language of the names, attributes and reasoning."
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 64,
+      "description": "Words or phrases to prefer when naming things (a decoding bias, not a filter)."
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "scene",
+          "objects",
+          "regions",
+          "text",
+          "relations",
+          "events",
+          "reasoning"
+        ]
+      },
+      "uniqueItems": true,
+      "maxItems": 7,
+      "description": "Sections to return; default all."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "bbox",
+          "score",
+          "point",
+          "position",
+          "description",
+          "count",
+          "mask"
+        ]
+      },
+      "uniqueItems": true,
+      "maxItems": 7,
+      "description": "Object fields to return; default all but point."
+    },
+    "mask_format": {
+      "type": "string",
+      "enum": [
+        "largest",
+        "merged",
+        "polygons",
+        "bitmap"
+      ],
+      "default": "largest",
+      "description": "largest: one polygon; merged: one ring joining all pieces; polygons: every piece; bitmap: COCO RLE at image size."
+    },
+    "conf": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.3,
+      "description": "Minimum object detection score."
+    },
+    "text_conf": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.3,
+      "description": "Minimum text line detection score."
+    },
+    "max_objects": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "description": "At most this many detected boxes (default 64)."
+    },
+    "max_text_lines": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32,
+      "description": "At most this many text lines (default 32)."
+    },
+    "iou": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.7,
+      "description": "Overlap above which a duplicate box of the same name is dropped."
+    },
+    "nms": {
+      "type": "boolean",
+      "default": true,
+      "description": "Drop duplicate boxes."
+    },
+    "agnostic_nms": {
+      "type": "boolean",
+      "default": false,
+      "description": "Compare boxes across names when dropping duplicates."
+    },
+    "keyword_bias": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 2.0,
+      "description": "Strength of the keyword bias."
+    },
+    "mask_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.5,
+      "description": "Mask probability threshold."
+    },
+    "mask_tolerance": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.15,
+      "description": "Polygon simplification tolerance, in mask cells."
+    },
+    "max_tokens": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1534,
+      "description": "Cap on generated tokens (default: the model's 1,534)."
+    }
+  },
+  "required": [
+    "image"
+  ],
+  "additionalProperties": false
+}

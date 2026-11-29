@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Adapted from Projects/Vella/Worker/build-split.sh (Vella; relicensed MIT by its author, 2 Oct 2026).
+# Adapted from Vella's Worker/build-split.sh (MIT).
 # Builds arsenal-worker-decisions the way Verdict and Vella do (Vella Worker/build-split.sh): the Command Line Tools'
 # Swift 6.3.3 compiles Swift/C++, Xcode's Metal toolchain compiles MLX's pinned shaders (no fast math). Xcode 27's
 # Swift 6.4 output does not launch on macOS 26.6 (_swift_initBorrow), so such a binary is rejected.

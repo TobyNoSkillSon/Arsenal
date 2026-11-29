@@ -1,0 +1,163 @@
+# SPDX-License-Identifier: MIT
+schema = 3
+id = "hairdeck"
+name = "HairDeck"
+architecture = "hairdeck"
+kind = "geometry"
+params = "1.6B"
+publisher = "Tsinghua University, CMU and CUHK"
+released = 2026
+suggested = false
+summary = "One character picture to game-style hair cards with spring bones, as GLB."
+description = "HairDeck (Yuze He, Yixiang Wei et al.; Tsinghua, CMU and CUHK, 2026) turns one picture of a character into stylised hair cards: textured strips with UVs, the way game and VTuber avatars build hair, plus the spring-bone chains that make them swing. SAM 3.1 finds the hair and the face and a 448 px head crop is read by DINOv3 ViT-L/16; a set diffusion transformer generates up to 192 cards at once, one token per card, which a card VAE decodes into curves with width and thickness. A colour model paints 16 colours along every card from the picture and a second set transformer places up to 48 spring-bone chains on the cards. Output is GLB in the head frame (metres, y up, face toward +z)."
+purpose = "One character picture to rigged 3D hair"
+good_for = [
+  "Anime, game and illustrated characters to hair cards for VRM or game avatars",
+  "Per-card UVs and colours along every card, two-tone hair and accessories included",
+  "Spring-bone chains (joints and stiffness) to animate the cards",
+  "Up to four hairstyle variations from one picture",
+]
+limits = [
+  "GLB only: VRM export and the head-turn preview need Blender and are not ported",
+  "Hair in the model's canonical head frame; attaching it to your own avatar is up to you",
+  "Needs BiRefNet installed: it cuts the character out before HairDeck reads it",
+  "Get downloads SAM 3.1 (3.5 GB) for HairDeck even when the SAM 3.1 model is already installed: the copy lives inside HairDeck's own snapshot",
+  "A seed gives other cards than the maker's code with the same seed (MLX's random generator)",
+  "Hair and face masks come from SAM 3.1 instead of the maker's SAM 3; the person matte from BiRefNet instead of SAM 3 with BiRefNet-matting",
+  "Checked against the maker's code per component on one picture; not benchmarked here",
+]
+languages = ["und"]
+tasks = ["image-to-3d"]
+tools = ["operation"]
+assets = ["hairdeck-dinov3", "hairdeck-sam31", "clip-bpe"]
+
+[links]
+homepage = "https://hyzcluster.github.io/HairDeck/"
+
+[facets]
+modalities_in = ["image"]
+modalities_out = ["image"]
+
+[licence]
+spdx = "Apache-2.0"
+name = "Apache 2.0"
+commercial = false
+conditions = "HairDeck itself is Apache-2.0. Its DINOv3 image encoder is under Meta's DINOv3 License and its SAM 3.1 masks under Meta's SAM License, both accepted on Hugging Face (Meta approves each request): Arsenal downloads from facebook/dinov3-vitl16-pretrain-lvd1689m and facebook/sam3.1 with your token. No ITAR or other trade-controlled uses; anything redistributed carries those licences."
+url = "https://github.com/hyz317/HairDeck/blob/cb20f7073419a33c9ab88f22f686fcb9060a99f0/LICENSE"
+
+[weights]
+repo = "hyz317/HairDeck"
+revision = "7d2e07c5b4b22fbffa2df58d20b242db035ed69c"
+dtype = "fp32"
+files = [
+  "ckpt/image_model/model.safetensors",
+  "ckpt/color_model/model.safetensors",
+  "ckpt/chain_model/model.safetensors",
+  "ckpt/card_vae/model.safetensors",
+  "ckpt/card_vae/stats.json",
+  "ckpt/card_vae/latent_stats_head.json",
+  "data/token_stats_head.json",
+  "data/spring/chain_stats_head.json",
+]
+[weights.sha256]
+"ckpt/image_model/model.safetensors" = "7348fa7f1595a4560e836ae0db7fe2a14d2abfe7730db5665f9c976f942997be"
+"ckpt/color_model/model.safetensors" = "47126c70c06b32fd87e5d419109fee4ba4e23363eba090e3fee00a6ccd8264cc"
+"ckpt/chain_model/model.safetensors" = "4d2b44ea9c9b81fb5c9973e050ffecd32b5dc13a7e47c5ca6ecf903cd83d31bf"
+"ckpt/card_vae/model.safetensors" = "c19a8149ca07ea0710729475543cdc21f2bc35fbac684b21adb23671cd2c6fd8"
+"ckpt/card_vae/stats.json" = "a59083fbeff3151e9bbb24b029f0e520e59226adc0861706922893162dc6bd28"
+"ckpt/card_vae/latent_stats_head.json" = "85a8470491342675c5fd2b026d060efb8c2fa1cc67a0ee2a158d5244d92f0263"
+"data/token_stats_head.json" = "c7a1babaac873afd989f25c0f2b8b2d178499df31a4b70653973be3aaab070e2"
+"data/spring/chain_stats_head.json" = "059b051ef2f3e9dd8980f95f08c3c7d067c05fcf3e705b2294beb77171f5b70b"
+[weights.bytes]
+"ckpt/image_model/model.safetensors" = 729268136
+"ckpt/color_model/model.safetensors" = 734166304
+"ckpt/chain_model/model.safetensors" = 122107892
+"ckpt/card_vae/model.safetensors" = 32284540
+"ckpt/card_vae/stats.json" = 181
+"ckpt/card_vae/latent_stats_head.json" = 1330
+"data/token_stats_head.json" = 366
+"data/spring/chain_stats_head.json" = 1176
+
+[derive]
+fp16 = "cast:geometry-hairdeck-v1"
+
+[[asset]]
+id = "hairdeck-dinov3"
+repo = "facebook/dinov3-vitl16-pretrain-lvd1689m"
+repo_type = "model"
+into = "components/hairdeck-dinov3"
+revision = "ea8dc2863c51be0a264bab82070e3e8836b02d51"
+files = ["model.safetensors", "config.json"]
+licence = "LicenseRef-DINOv3"
+
+[asset.sha256]
+"model.safetensors" = "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179"
+"config.json" = "135ecd23e34a70b6fbed8b083fdecb319b7e3a54e3d849258bbe4ddcf1783bb5"
+[asset.bytes]
+"model.safetensors" = 1212559808
+"config.json" = 745
+
+[[asset]]
+id = "hairdeck-sam31"
+repo = "facebook/sam3.1"
+repo_type = "model"
+into = "components/hairdeck-sam31"
+revision = "daa63191845a41281374e725f4c9e51c7a824460"
+files = ["sam3.1_multiplex.pt", "config.json"]
+licence = "LicenseRef-SAM"
+
+[asset.sha256]
+"sam3.1_multiplex.pt" = "0567debeec80ba4ac6369540c6c248025283cb3ff2b92827509e57e2b3541cb6"
+"config.json" = "4616385e4b21f2e5e22c875b65679185cbccfa95de42542b9166f7dc3d57160f"
+[asset.bytes]
+"sam3.1_multiplex.pt" = 3502755717
+"config.json" = 25843
+
+[[asset]]
+files = ["merges.txt", "vocab.json"]
+id = "clip-bpe"
+licence = "MIT"
+repo = "openai/clip-vit-base-patch32"
+repo_type = "model"
+revision = "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
+
+[asset.bytes]
+"merges.txt" = 524657
+"vocab.json" = 862328
+
+[asset.sha256]
+"merges.txt" = "f526393189112391ce6f9795d4695f704121ce452c3aad1f5335cc41337eba85"
+"vocab.json" = "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"
+
+[selection]
+default = "native"
+
+[[runner]]
+name = "native"
+language = "swift"
+worker = "geometry"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+
+[[op]]
+name = "image_to_hair"
+title = "Make hair cards"
+input = "ops/image_to_hair.input.json"
+output_schema = "ops/image_to_hair.output.json"
+output = "file"
+stream = false
+timeout_s = 1800
+first_response_timeout_s = 1800
+[op.prepare_image]
+model = "birefnet"
+operation = "remove_background"
+file_id = "foreground"
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"

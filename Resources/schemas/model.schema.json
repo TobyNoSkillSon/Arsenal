@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://arsenal.local/schemas/model.schema.json",
-  "title": "Arsenal model folder (schemas 1\u20133)",
-  "description": "Decoded TOML; semantic checks via ModelManifest.problems and Arsenal catalog validate; CONTRACTS \u00a73,13.",
+  "title": "Arsenal model folder (schemas 1–3)",
+  "description": "Decoded TOML; semantic checks via ModelManifest.problems and Arsenal catalog validate; CONTRACTS §3,13.",
   "type": "object",
   "required": [
     "schema",
@@ -697,7 +697,8 @@
         "repo_type": {
           "enum": [
             "model",
-            "dataset"
+            "dataset",
+            "url"
           ]
         },
         "id": {
@@ -739,6 +740,14 @@
           "minLength": 1,
           "maxLength": 256,
           "description": "Base snapshot subdirectory the model's Get conversion writes this asset into; no separate asset snapshot is kept."
+        },
+        "urls": {
+          "type": "object",
+          "description": "repo_type = \"url\" only: each file's exact GitHub release download URL.",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^https://github\\.com/[^?#]+/releases/download/[^?#]+$"
+          }
         }
       },
       "additionalProperties": true

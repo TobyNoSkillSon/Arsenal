@@ -11,24 +11,16 @@ fix=false
 if [[ "${1:-}" == --fix ]]; then fix=true; shift; fi
 files=()
 while IFS= read -r file; do files+=("$file"); done < <(/usr/bin/python3 - "$@" <<'PY'
-import pathlib, subprocess, sys
-# Engine ports retain upstream layout; see .swiftlint.yml for provenance/exclusion reasons.
-excluded = (
-    'Packages/swift-sdk/', # Vendored official MCP SDK; provenance in PORTED-FROM.md.
-    'Workers/Voices/Sources/MLXAudioCore/', 'Workers/Voices/Sources/MLXAudioTTS/', 'Workers/Voices/Sources/MLXAudioCodecs/',
-    'Workers/Voices/Sources/FishS1Codec/',
-    'Workers/Voices/Sources/VireoCore/', 'Workers/Voices/Sources/VireoEngine/', 'Workers/Voices/Sources/SmallMGEMM/',
-    'Workers/Decisions/Sources/VerdictCore/', 'Workers/Decisions/Sources/VerdictEngine/',
-    'Workers/Decisions/Sources/VerdictSmallMGEMM/', 'Workers/Decisions/Sources/DecisionsProtocol/',
-    'models/birefnet/runners/swift/Sources/MLXBiRefNet/',
-    'Workers/Sound/Sources/StableAudio3/', 'Workers/Sound/Sources/SoundEngine/',
-    'Workers/Audio/Sources/VellaSTT/',
-    'Workers/Kit/Sources/', # Kit model runners, byte-identical with their folder runners (Workers/Kit/PORTED-FROM.md).
-)
+import pathlib, re, subprocess, sys
+# One list of what is linted: `included` and `excluded` in .swiftlint.yml (each entry a file or a folder).
+lists, section = dict(included=[], excluded=[]), None
+for line in pathlib.Path('.swiftlint.yml').read_text().splitlines():
+    if re.match(r'^\S', line): section = line.split(':')[0] if line.split(':')[0] in lists else None
+    elif section and line.lstrip().startswith('- '): lists[section].append(line.split('- ', 1)[1].split('#')[0].strip().rstrip('/'))
+under = lambda path, entries: any(path == entry or path.startswith(entry + '/') for entry in entries)
 paths = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '*.swift'], text=True).splitlines()
 for path in sorted(set(paths)):
-    if not (path in ('Package.swift', 'scripts/icon.swift') or path.startswith(('Sources/', 'Tests/', 'Packages/', 'Workers/', 'Tests/Fixtures/Templates/runners/swift/', 'models/d1-3b/runners/swift/', 'models/elephant-1/runners/swift/', 'models/flux2-klein-4b/runners/swift/', 'models/birefnet/runners/swift/'))): continue
-    if path.startswith(excluded) or not pathlib.Path(path).is_file(): continue
+    if not under(path, lists['included']) or under(path, lists['excluded']) or not pathlib.Path(path).is_file(): continue
     if sys.argv[1:] and not any(path == p.rstrip('/') or path.startswith(p.rstrip('/') + '/') for p in sys.argv[1:]): continue
     print(path)
 PY

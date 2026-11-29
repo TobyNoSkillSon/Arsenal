@@ -45,17 +45,13 @@ struct SettingsPane: View {
     /// This model's columns (`SettingsPane.geometry`).
     var geometry: PaneGeometry = .standard
 
-    /// Defaults: a load setting differs from its default (Keep loaded and Show in menu are placement choices, not model
-    /// defaults). Reload: the model is loaded with a load setting pending.
-    static func footer(_ states: [SettingState], loaded: Bool) -> (defaults: Bool, reload: Bool) {
-        (states.contains(where: TableController.restores), loaded && states.contains { $0.pending })
-    }
+    /// Reload: the model is loaded with a load setting pending.
+    static func reload(_ states: [SettingState], loaded: Bool) -> Bool { loaded && states.contains { $0.pending } }
     /// The footer uses the row’s action title and tooltip.
     struct FooterAction: Equatable { var title: String; var help: String }
     static func footerAction(_ row: ModelRow, presentation p: RowPresentation, changes: [String], loadChoices: [String] = []) -> FooterAction {
         FooterAction(title: p.actionTitle, help: ModelHelp.action(row, presentation: p, changes: changes, loadChoices: loadChoices))
     }
-    static let restoreHelp = "Restore defaults", restoredHelp = "Everything is at its default"
     /// An empty text setting's placeholder, so an empty field never reads as a blank bar.
     static let emptyText = "None"
     /// A number setting without a default: nothing is sent, the runner picks.
@@ -73,7 +69,7 @@ struct SettingsPane: View {
         width: CGFloat = M.width
     ) -> CGFloat {
         let items = items(states, panel: panel, lockReason: lockReason, error: error)
-        return PaneLayout.height(items, footer: footer(states, loaded: loaded).reload || withdrawn, width: width)
+        return PaneLayout.height(items, footer: reload(states, loaded: loaded) || withdrawn, width: width)
     }
     /// The form's height for this row as the controller holds it now.
     @MainActor static func height(_ c: TableController, row: ModelRow) -> CGFloat {
@@ -144,15 +140,6 @@ struct SettingsPane: View {
         ).height
         return max(M.rowHeight, min(ceil(measured), line * CGFloat(errorLines)) + 6)
     }
-    /// Restore defaults: on when something can be restored now. Off, its tooltip says why: everything is at its default,
-    /// or what differs is locked (a Get or Load runs, Arsenal quits).
-    @MainActor static func restore(_ c: TableController, row: ModelRow) -> (enabled: Bool, help: String) {
-        if !c.restorable(row).isEmpty { return (true, restoreHelp) }
-        guard (c.settings[row.id] ?? []).contains(where: TableController.restores) else { return (false, restoredHelp) }
-        if !c.admitting { return (false, quittingHelp) }
-        return (false, lockReason(row) ?? TierControl.inUseHelp)
-    }
-    static let quittingHelp = "Arsenal is quitting"
     /// A local model whose current contents the owner approved: its card offers Revoke.
     static func revocable(_ row: ModelRow) -> Bool { row.local && row.approval != nil && !row.needsCodeConsent }
     /// The longest lock reason, which the card's width keeps room for.
@@ -184,7 +171,7 @@ struct SettingsPane: View {
     private var column: CGFloat { Self.unitColumn(states, panel: controller.panels[row.id]) }
 
     var body: some View {
-        let reload = Self.footer(states, loaded: p.hot).reload
+        let reload = Self.reload(states, loaded: p.hot)
         let withdrawn = ModelHelp.withdrawn(row) != nil
         let revocable = Self.revocable(row)
         let items = Self.items(states, panel: controller.panels[row.id], lockReason: Self.lockReason(row), error: controller.rowErrors[row.id])

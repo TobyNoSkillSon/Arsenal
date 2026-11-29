@@ -12,7 +12,7 @@ links = ["../../kinds/decisions/ops/decide.input.json", "../../kinds/decisions/o
 Ops are declared in the folder and reference the kind's one shared copy of the schemas (`kinds/decisions/ops/`). The first real app cycle found that Get validated the installed folder without the kinds directory; per-folder copies bridged that until the service passed the verified shared kinds root (606e8ae), after which they were removed again.
 The schemas describe valid input for the universal op endpoint and OpenAPI; Verdict's own validator in the worker still produces the
 byte-exact FastAPI 422/409 bodies, so the System One and judge dialect routes pass requests through unvalidated (key order and
-Unicode-distinct labels matter to the model; see docs/notes/decisions.md).
+Unicode-distinct labels matter to the model; the notes behind this are not in the public repository).
 
 Settings: Fast/Exact and dtype are the app's own controls, so the only per-model load setting is Verdict's third recipe, Standard
 (plain MLX, library tokenizer, dense attention): same answers as Exact by Verdict's definition, slower, useful for diagnosis.

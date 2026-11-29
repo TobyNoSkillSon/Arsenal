@@ -646,14 +646,16 @@ def numpy_summary(path):
     return values
 
 
-def check_weights(m, hub, report):
+def check_weights(m, hubs, report):
     w = m.get("weights") or {}
     repo, revision, files = w.get("repo"), w.get("revision"), w.get("files") or []
     if not repo or not re.fullmatch(r"[0-9a-f]{40}", str(revision or "")):
         report.add("S3-pin", "model.toml [weights]", "needs repo and a 40-hex revision.", "rerun kit/new-model.py scaffold, which pins them.")
         return None
     hashes, sizes = w.get("sha256") or {}, w.get("bytes") or {}
-    snapshot = os.path.join(hub, "models--" + repo.replace("/", "--"), "snapshots", revision)
+    # The first folder (kit-downloads, then the Hugging Face cache, read only) that holds every pinned file, else the first.
+    snapshots = [os.path.join(hub, "models--" + repo.replace("/", "--"), "snapshots", revision) for hub in hubs]
+    snapshot = next((s for s in snapshots if all(os.path.exists(os.path.join(s, name)) for name in files)), snapshots[0])
     total, dtypes, cached = 0, {}, True
     for name in files:
         if name not in hashes or name not in sizes:
@@ -662,7 +664,7 @@ def check_weights(m, hub, report):
         if not os.path.exists(path):
             cached = False
             report.add("S3-missing", f"model.toml [weights] files {name}",
-                       f"is not in {repo} at {revision[:12]} as cached on this Mac, so Get would fail.",
+                       f"is not in {repo} at {revision[:12]} as downloaded on this Mac, so Get would fail.",
                        "check the file list on Hugging Face; remove names the repo does not have, or run scaffold to download it.")
             continue
         if name in sizes and os.path.getsize(path) != sizes[name]:
@@ -806,7 +808,9 @@ def check_evidence(folder, m, report):
 def run(folder, kinds_dir=None, hub=None):
     """All static checks. Returns (report, facts)."""
     report = Report()
-    hub = hub or os.path.expanduser("~/.cache/huggingface/hub")
+    # Where the pinned files are looked for, read only: one folder or a list in the Hugging Face cache layout
+    # (models--owner--repo/snapshots/<revision>/), e.g. the kit's downloads in Arsenal's support folder.
+    hubs = [hub] if isinstance(hub, str) else list(hub or [os.path.expanduser("~/.cache/huggingface/hub")])
     manifest = os.path.join(folder, "model.toml")
     if not os.path.exists(manifest):
         report.add("S1-toml", "model.toml", "is missing.", "scaffold the folder with the kit.")
@@ -819,7 +823,7 @@ def run(folder, kinds_dir=None, hub=None):
     check_manifest(folder, m, report)
     check_licence(m, report)
     check_ops(folder, m, kinds_dir, report)
-    facts = check_weights(m, hub, report) or {}
+    facts = check_weights(m, hubs, report) or {}
     check_runner(folder, m, report)
     check_evidence(folder, m, report)
     return report, facts

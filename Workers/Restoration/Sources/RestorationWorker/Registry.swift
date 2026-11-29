@@ -10,7 +10,8 @@ public enum RestorationWorker {
             NativeRegistration(["ddcolor"]) { DDColorAdapter() },
             NativeRegistration(["lama"], conversion: LaMaAdapter.conversion) { LaMaAdapter() },
             NativeRegistration(["gimm_vfi_r"], conversion: GIMMAdapter.conversion) { GIMMAdapter() },
-            NativeRegistration(["flashvsr"], conversion: FlashVSRAdapter.conversion) { FlashVSRAdapter() }
+            NativeRegistration(["flashvsr"], conversion: FlashVSRAdapter.conversion) { FlashVSRAdapter() },
+            NativeRegistration(["relayvsr"], conversion: RelayVSRAdapter.conversion) { RelayVSRAdapter() }
         ]
     }
     public static func run() {

@@ -14,7 +14,7 @@ patches remain in commits 76aee14a and 94bb5b1a.
 
 1. Runtime order in AGENTS.md now says Swift MLX first, but Lifecycle/Quality still
    unconditionally require three precision tiers and speed/peak-memory checks. That
-   conflicts with the owner's current instruction to keep shipped FP16 weights and defer
+   conflicts with the maintainer's current instruction to keep shipped FP16 weights and defer
    optimization/benchmarking. This task records a native static gate and one API smoke;
    it does not pretend to complete the old three-tier measurement procedure.
 2. docs/ADDING-A-MODEL.md's generic `arsenal-stats intake --model` path has a fixed

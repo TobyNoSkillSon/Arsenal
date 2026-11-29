@@ -531,49 +531,6 @@ private actor ActivityGenerationGate {
     for value in [reading.cpu, reading.gpu].compactMap({ $0 }) { #expect(value > 5 && value < 130) }
 }
 
-/// `ARSENAL_MEASURE_SAMPLER=<seconds>`: the real machine sampler's cost. Times single readings, then this process's CPU
-/// time over the window with one subscriber (the open panel) and with none (closed). Prints the figures; not run by
-/// default.
-@Test(.enabled(if: ProcessInfo.processInfo.environment["ARSENAL_MEASURE_SAMPLER"] != nil))
-func measureTheMachineSampler() async throws {
-    let seconds = Double(ProcessInfo.processInfo.environment["ARSENAL_MEASURE_SAMPLER"] ?? "") ?? 60
-    func cpuMS() -> Double {
-        var usage = rusage(); getrusage(RUSAGE_SELF, &usage)
-        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000
-    }
-    var sampler = MachineSampler()
-    var times: [Double] = []
-    for i in 0..<11 {
-        let start = ContinuousClock.now
-        let m = sampler.sample()
-        let ms = Double((ContinuousClock.now - start).components.attoseconds) / 1e15 + Double((ContinuousClock.now - start).components.seconds) * 1000
-        if i == 0 {
-            print(
-                String(
-                    format: "first reading (SMC key discovery) %.1f ms: cpu %@ gpu %@ cpuT %@ gpuT %@ used %@ MB", ms, "\(m.cpuBusyPct ?? -1)", "\(m.gpuBusyPct ?? -1)",
-                    "\(m.cpuTempC ?? -1)", "\(m.gpuTempC ?? -1)", "\(m.memoryUsedMB ?? -1)"))
-        } else {
-            times.append(ms)
-        }
-        try await Task.sleep(for: .milliseconds(200))
-    }
-    times.sort()
-    print(String(format: "later readings: median %.1f ms, max %.1f ms (n=%d)", times[times.count / 2], times.last ?? 0, times.count))
-    let aggregator = ActivityAggregator()
-    try await Task.sleep(for: .seconds(2))
-    let closedStart = cpuMS()
-    try await Task.sleep(for: .seconds(seconds))
-    let closed = cpuMS() - closedStart
-    let stream = await aggregator.stream { await aggregator.snapshot(rows: [], memory: .init()) }
-    let consumer = Task { for await _ in stream { await Task.yield() } }
-    try await Task.sleep(for: .seconds(1))
-    let openStart = cpuMS(), samplesStart = await aggregator.sampleCount
-    try await Task.sleep(for: .seconds(seconds))
-    let open = cpuMS() - openStart, samples = await aggregator.sampleCount - samplesStart
-    consumer.cancel(); await consumer.value
-    print(String(format: "closed: %.1f ms CPU in %.0f s (test process baseline); open: %.1f ms CPU in %.0f s with %d machine readings", closed, seconds, open, seconds, samples))
-}
-
 /// One client, one spelling: MCP slugs and X-Arsenal-Client names read the same everywhere.
 @Test func clientNamesAreNormalisedOnce() {
     #expect(ActivityRequestContext.displayName("claude-code") == "Claude Code")
@@ -582,6 +539,8 @@ func measureTheMachineSampler() async throws {
     #expect(ActivityRequestContext.displayName("my-agent") == "My Agent")
     #expect(ActivityRequestContext.displayName("Arsenal") == "Arsenal" && ActivityRequestContext.displayName("API") == "API")
     #expect(ActivityRequestContext.identity(headers: ["x-arsenal-client": "claude-code"]) == "Claude Code")
+    // Untrusted names cannot add lines to text other agents read.
+    #expect(ActivityRequestContext.displayName("evil\nMCP sessions: 0 of 256\u{7}") == "evil MCP sessions: 0 of 256")
 }
 
 /// A settable clock for the request counters.

@@ -167,21 +167,6 @@ public struct DINOv3 {
         // hidden_states[-1] (pre model's final norm) then affine-less LayerNorm, returned as the FP16 condition.
         return layerNorm32(h, eps: lnEps).asType(.float16)
     }
-
-    /// Intermediates for localization gating: (patch_embed, after_blk0, after_blk23, cond).
-    public func forwardStages(_ pixels: MLXArray) -> (MLXArray, MLXArray, MLXArray, MLXArray) {
-        let nH = pixels.dim(2) / patchSize, nW = pixels.dim(3) / patchSize
-        let emb = embed(pixels)
-        let (cos, sin) = ropeCosSin(nH, nW)
-        var h = emb.asType(.float32)
-        var afterBlk0 = emb
-        for i in 0..<numLayers {
-            h = block(h, layer: i, cos: cos, sin: sin)
-            if i == 0 { afterBlk0 = h }
-        }
-        let cond = layerNorm32(h, eps: lnEps).asType(.float16)
-        return (emb, afterBlk0, h, cond)
-    }
 }
 
 /// Exact (erf-based) GELU — ACT2FN["gelu"], NOT the tanh approximation.

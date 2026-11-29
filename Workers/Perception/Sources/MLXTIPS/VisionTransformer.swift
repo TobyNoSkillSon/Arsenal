@@ -64,7 +64,6 @@ public class VisionAttention: Module {
 /// FFN kind used inside a `VisionBlock`.
 public enum FFNLayer {
     case mlp
-    case swiglu
 }
 
 /// Shared base class so `VisionBlock` can hold either FFN under a single
@@ -88,29 +87,6 @@ public final class VisionMlp: VisionFFNBase {
 
     public override func callAsFunction(_ x: MLXArray) -> MLXArray {
         fc2(gelu(fc1(x)))
-    }
-}
-
-/// SwiGLU FFN matching DINOv2's `SwiGLUFFNFused`.
-///
-/// Hidden size is rounded via `(int(h * 2/3) + 7) / 8 * 8`, where `h` is the
-/// nominal `mlpRatio * dim` hidden size. Weight layout matches torch:
-/// `w12` (in → 2·hidden) and `w3` (hidden → in).
-public final class VisionSwiGLU: VisionFFNBase {
-    @ModuleInfo(key: "w12") var w12: Linear
-    @ModuleInfo(key: "w3") var w3: Linear
-
-    public init(dim: Int, hiddenDim: Int) {
-        let rounded = ((hiddenDim * 2 / 3) + 7) / 8 * 8
-        self._w12.wrappedValue = Linear(dim, 2 * rounded)
-        self._w3.wrappedValue = Linear(rounded, dim)
-        super.init()
-    }
-
-    public override func callAsFunction(_ x: MLXArray) -> MLXArray {
-        let x12 = w12(x)
-        let parts = split(x12, parts: 2, axis: -1)
-        return w3(silu(parts[0]) * parts[1])
     }
 }
 
@@ -153,8 +129,6 @@ public class VisionBlock: Module {
         switch ffnLayer {
         case .mlp:
             self._mlp.wrappedValue = VisionMlp(dim: dim, hiddenDim: hidden)
-        case .swiglu:
-            self._mlp.wrappedValue = VisionSwiGLU(dim: dim, hiddenDim: hidden)
         }
         self._ls2.wrappedValue = LayerScale(dim: dim, initValues: initValues)
     }
@@ -185,15 +159,12 @@ public struct TIPSImageOutput {
 /// `tips/pytorch/image_encoder.py:vit_{small,base,large,so400m,giant2}`.
 public enum VisionVariant: String, CaseIterable {
     // swiftlint:disable:next identifier_name
-    case S, B, L, So400m, g
+    case B, L
 
     public var config: VisionVariantConfig {
         switch self {
-        case .S: return .init(embedDim: 384, depth: 12, numHeads: 6, mlpRatio: 4.0, ffnLayer: .mlp)
         case .B: return .init(embedDim: 768, depth: 12, numHeads: 12, mlpRatio: 4.0, ffnLayer: .mlp)
         case .L: return .init(embedDim: 1024, depth: 24, numHeads: 16, mlpRatio: 4.0, ffnLayer: .mlp)
-        case .So400m: return .init(embedDim: 1152, depth: 27, numHeads: 16, mlpRatio: 4304.0 / 1152.0, ffnLayer: .mlp)
-        case .g: return .init(embedDim: 1536, depth: 40, numHeads: 24, mlpRatio: 4.0, ffnLayer: .swiglu)
         }
     }
 }
@@ -376,18 +347,6 @@ public class VisionTransformer: Module {
         )
     }
 
-    /// One intermediate feature map from `getIntermediateLayers`.
-    public struct IntermediateLayer {
-        /// `(B, N, D)` or `(B, h0, w0, D)` when `reshape == true`.
-        public let patchTokens: MLXArray
-        /// `(B, D)` — the CLS token at this block. `nil` when `returnClassToken == false`.
-        public let classToken: MLXArray?
-    }
-
-    /// Return features from the last `n` blocks (or from a sequence of indices).
-    ///
-    /// Mirrors `VisionTransformer.get_intermediate_layers` in
-    /// `python/mlx-tipsv2/mlx_tipsv2.py` / `tips/pytorch/image_encoder.py`.
     /// Encode image using value embeddings from the last attention block ("values trick" from MaskCLIP).
     ///
     /// In the last block the full Q·K softmax attention is replaced by the raw V projection,
@@ -428,65 +387,5 @@ public class VisionTransformer: Module {
         let h0 = h / patchSize
         let w0 = w / patchSize
         return x[0..., (1 + r)...].reshaped(b, h0, w0, embedDim) // (B, h0, w0, D)
-    }
-
-    public func getIntermediateLayers(
-        _ pixelValues: MLXArray,
-        n: Int = 1,
-        reshape: Bool = false,
-        returnClassToken: Bool = false,
-        applyNorm: Bool = true
-    ) -> [IntermediateLayer] {
-        let total = blocks.count
-        let start = max(0, total - n)
-        return getIntermediateLayers(
-            pixelValues,
-            indices: Array(start..<total),
-            reshape: reshape,
-            returnClassToken: returnClassToken,
-            applyNorm: applyNorm
-        )
-    }
-
-    public func getIntermediateLayers(
-        _ pixelValues: MLXArray,
-        indices: [Int],
-        reshape: Bool = false,
-        returnClassToken: Bool = false,
-        applyNorm: Bool = true
-    ) -> [IntermediateLayer] {
-        let b = pixelValues.dim(0)
-        let h = pixelValues.dim(1)
-        let w = pixelValues.dim(2)
-        var x = prepareTokens(pixelValues)
-
-        let take = Set(indices)
-        var collected: [(Int, MLXArray)] = []
-        for (i, blk) in blocks.enumerated() {
-            x = blk(x)
-            if take.contains(i) {
-                collected.append((i, applyNorm ? norm(x) : x))
-            }
-        }
-        precondition(
-            collected.count == take.count,
-            "only \(collected.count) / \(take.count) blocks collected")
-
-        // Preserve caller ordering.
-        let lookup = Dictionary(uniqueKeysWithValues: collected)
-        let ordered = indices.compactMap { lookup[$0] }
-
-        let r = numRegisterTokens
-        let h0 = h / patchSize
-        let w0 = w / patchSize
-
-        return ordered.map { f in
-            var patches = f[0..., (1 + r)...]
-            if reshape {
-                patches = patches.reshaped(b, h0, w0, patches.dim(-1))
-            }
-            let cls: MLXArray? = returnClassToken ? f[0..., 0] : nil
-            return IntermediateLayer(patchTokens: patches, classToken: cls)
-        }
     }
 }

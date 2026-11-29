@@ -6,8 +6,8 @@ import WorkerTransport
 import VireoCore
 import VireoEngine
 
-/// The voices family's entry point: the `arsenal-worker-voices` executable here and the shipped combined native worker
-/// (Workers/Native, one MLX copy for every family) both call it.
+/// The voices family's entry point, called by the shipped combined native worker (Workers/Native, one MLX copy for every
+/// family) when it starts under the `arsenal-worker-voices` link.
 public enum VoicesWorker {
     @MainActor public static func run() async {
         if let code = KernelGate.runChildIfRequested() { exit(code) }

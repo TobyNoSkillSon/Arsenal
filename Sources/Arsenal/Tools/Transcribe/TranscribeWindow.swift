@@ -59,7 +59,7 @@ import SwiftUI
     }
 
     override func extraFigures(_ outcome: Outcome?) -> [Figure] {
-        let length = outcome?.reply["duration"]?.number ?? outcome?.inputs.first.flatMap { AudioCache.shape($0)?.seconds }
+        let length = outcome?.reply["duration"]?.number ?? outcome?.inputs.first.flatMap { AudioCache.seconds($0) }
         let speed = outcome.flatMap { o in length.map { $0 / max(0.001, o.seconds) } }
         return [
             Figure(title: "Length", value: FigureText.seconds(length), reference: nil, help: "How long the clip plays.", width: 84),
@@ -282,7 +282,7 @@ struct TranscriptResult: View {
 
     private func content(_ o: Outcome) -> some View {
         let segments = session.labelled(TranscriptSegment.list(o.reply)), speakers = session.speakers(segments, o)
-        let length = o.reply["duration"]?.number ?? o.inputs.first.flatMap { AudioCache.shape($0)?.seconds } ?? segments.map(\.end).max() ?? 0
+        let length = o.reply["duration"]?.number ?? o.inputs.first.flatMap { AudioCache.seconds($0) } ?? segments.map(\.end).max() ?? 0
         return VStack(alignment: .leading, spacing: 10) {
             if speakers.count > 1, length > 0 {
                 SpeakerTimeline(segments: segments, speakers: speakers, length: length).padding(.horizontal, 16)

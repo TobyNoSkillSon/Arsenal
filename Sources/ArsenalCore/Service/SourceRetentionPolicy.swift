@@ -1,17 +1,9 @@
 // SPDX-License-Identifier: MIT
 import Foundation
 
-/// A one-shot decision on a verified derived load, never an idle/background cleanup pass.
-enum SourceRetentionPolicy {
-    static let defaultThresholdBytes: Int64 = 8_000_000_000
-    static func eligible(
-        sourcePrecision: String, derivedPrecision: String, selectedPrecision: String, residentPrecision: String?, verifiedDerived: Bool, sourceBytes: Int64, thresholdBytes: Int64,
-        getInFlight: Bool
-    ) -> Bool {
-        // "Don't delete any models or 16-bit copies; they may be useful later." A source is never retired.
-        false
-    }
-}
+/// Sources are never retired; older builds removed a 16-bit copy after a verified derived load and left a receipt,
+/// which the row still explains.
+enum SourceRetentionPolicy {}
 
 extension SourceRetentionPolicy {
     /// The row note for a removed 16-bit copy. When the current Get plan needs a download, it says so and how much;

@@ -9,7 +9,7 @@ extension IntegrationReferences {
     static let models = ##"""
         # Arsenal models
 
-        103 models, 373.7 GB if you get every one. Each downloads on its own, at the precision Arsenal starts it on.
+        114 models, 503.2 GB if you get every one. Each downloads on its own, at the precision Arsenal starts it on.
 
         Generated from model folders by `scripts/generate-model-docs.py`. Figures are declarations/evidence, never estimates from parameter counts. An operation may be integrated before its weights or quality are qualified.
 
@@ -19,12 +19,14 @@ extension IntegrationReferences {
         | [astroBERT](../models/astrobert/README.md) | Embed astronomy text | 440 MB | [MIT](https://huggingface.co/adsabs/astroBERT/blob/6b9c25bb799152c5849a5b263ea71025fce548f0/README.md) |
         | [Audiobox Aesthetics](../models/audiobox-aesthetics/README.md) | Rate audio quality | 415 MB | [CC-BY-4.0](https://huggingface.co/facebook/audiobox-aesthetics/blob/9b1dd8e5df9af7216e836a98974fe3b82c56ded6/README.md) |
         | [AudioSR (basic)](../models/audiosr-basic/README.md) | Restore missing treble at 48 kHz | 6.2 GB | [Apache License 2.0](https://huggingface.co/haoheliu/audiosr_basic/blob/74a47f49061a1e788e968cc43ad45c0b6243f37d/README.md) |
+        | [Bielik 11B v3.0 Instruct](../models/bielik-11b-v3.0-instruct/README.md) | Polish chat and proofreading | 11.9 GB | [Apache License 2.0](https://huggingface.co/speakleash/Bielik-11B-v3.0-Instruct-MLX-8bit/blob/d58d509797388a5e17b150b4ba5699c1f31882a0/README.md) |
         | [Big LaMa](../models/big-lama/README.md) | Photo inpainting | 204 MB | [Apache-2.0](https://github.com/advimman/lama/blob/786f5936b27fb3dacd2b1ad799e4de968ea697e7/LICENSE) |
         | [BiRefNet](../models/birefnet/README.md) | Background removal | 444 MB | [MIT](https://huggingface.co/ZhengPeng7/BiRefNet/tree/e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4) |
         | [Chandra OCR 2](../models/chandra-ocr-2/README.md) | Read handwriting, forms and documents | 10.6 GB | [OpenRAIL-M (modified)](https://huggingface.co/datalab-to/chandra-ocr-2/tree/af93b47dba1b47b6640c86ccf487ed2260ab9a09) |
         | [Chronos-2](../models/chronos-2/README.md) | Forecast numeric time series | 478 MB | [Apache-2.0](https://huggingface.co/amazon/chronos-2/blob/29ec3766d36d6f73f0696f85560a422f50e8498c/README.md) |
         | [Chronos-Bolt Small](../models/chronos-bolt-small/README.md) | Forecast numeric time series | 191 MB | [Apache-2.0](https://huggingface.co/amazon/chronos-bolt-small/blob/772f3d25d38aec6d914c8949dab4462e2d46f5d8/README.md) |
         | [CLAP HTSAT Fused](../models/clap-htsat-fused/README.md) | Label sounds from your own words | 618 MB | [Apache-2.0](https://huggingface.co/laion/clap-htsat-fused/blob/365dea6ef167def6676140ed93bbc43f84dabb28/README.md) |
+        | [CoLa3D](../models/cola3d/README.md) | One picture to a mesh per object | 14.6 GB | [No licence stated (weights)](https://huggingface.co/mastercai/CoLa3D/blob/470083aafd36b64c79c78c8f0565aef5fc2dbf9c/README.md) |
         | [d1 · 3B](../models/d1-3b/README.md) | Text and image decisions | 6.3 GB | [LFM Open License v1.0](https://huggingface.co/LiquidAI/d1-3B/blob/051bcc464b01b9f92942b364d9586b0ef5912432/LICENSE) |
         | [Depth Anything 3 Small](../models/da3-small/README.md) | Relative depth from multiple views | 137 MB | [Apache 2.0](https://huggingface.co/depth-anything/DA3-SMALL/tree/e08cab65ca0ec38e7826075418411ab90cab4da3) |
         | [Depth Anything 3 Metric Large](../models/da3metric-large/README.md) | Metric depth from one photo | 1.3 GB | [Apache-2.0](https://huggingface.co/depth-anything/DA3METRIC-LARGE/blob/4010e39f3634a45bc60553321fb49fb760bd594e/README.md) |
@@ -51,25 +53,30 @@ extension IntegrationReferences {
         | [Granite Embedding Small English R2](../models/granite-embedding-small-english-r2/README.md) | Embed English text for search | 99 MB | [Apache-2.0](https://huggingface.co/ibm-granite/granite-embedding-small-english-r2/blob/2ab6fa8ea2d674564defd37171ae19079b864b33/README.md) |
         | [Granite TimeSeries TTM R3](../models/granite-ttm-r3/README.md) | Forecast numeric time series | 6 MB | [Apache-2.0](https://huggingface.co/ibm-granite/granite-timeseries-ttm-r3/blob/ea17cfd2e3edcaea21eb8dcecd18bf88971482fa/README.md) |
         | [Grounding DINO Base](../models/grounding-dino-base/README.md) | Find objects described in words | 934 MB | [Apache-2.0](https://huggingface.co/IDEA-Research/grounding-dino-base/blob/12bdfa3120f3e7ec7b434d90674b3396eccf88eb/README.md) |
+        | [HairDeck](../models/hairdeck/README.md) | One character picture to rigged 3D hair | 6.3 GB | [Apache 2.0](https://github.com/hyz317/HairDeck/blob/cb20f7073419a33c9ab88f22f686fcb9060a99f0/LICENSE) |
         | [Harrier OSS v1 0.6B](../models/harrier-oss-v1-0.6b/README.md) | Create text search embeddings | 1.2 GB | [MIT](https://huggingface.co/microsoft/harrier-oss-v1-0.6b/tree/f9b9dc8d367d443f2479d27aa5d8d2850c0774ee) |
         | [HTDemucs fine-tuned](../models/htdemucs-ft/README.md) | Separate music into four stems | 336 MB | [MIT](https://huggingface.co/mlx-community/demucs-mlx-fp16/tree/908d2d05cf3035bf4017fc0f52be64163689a61f) |
         | [IDOL](../models/idol/README.md) | One picture to a 3D splat | 6.2 GB | [Apache-2.0](https://huggingface.co/speridlabs/idol/blob/2731c2291fc65a797c5cb627a5e5526fc1490902/README.md) · gated: accept Meta's terms on Hugging Face |
         | [Index Translate 2B](../models/index-translate-2b/README.md) | Translate with glossary and style | 4.6 GB | [Apache License 2.0](https://huggingface.co/IndexTeam/Index-Translate-2B/tree/9bc08445315723eb9b77d1b93505915eb03c3f01) |
         | [Index Translate 9B](../models/index-translate-9b/README.md) | Translate with glossary and style | 19.3 GB | [Apache License 2.0](https://huggingface.co/IndexTeam/Index-Translate-9B/tree/4e06279e62352dab96bbeb6fa0579bca5e822d75) |
+        | [Inworld Voice Isolator v1](../models/inworld-voice-isolator/README.md) | Isolate the voice from noise and music | 256 MB | [Apache License 2.0](https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/LICENSE) |
         | [Kokoro 82M](../models/kokoro-82m/README.md) | Fast English speech | 357 MB | [Apache-2.0](https://huggingface.co/mlx-community/Kokoro-82M-bf16/blob/a71e4d38b236d968966a2002c4c895dbd12b1c3c/README.md) |
         | [Laya · English](../models/laya-english/README.md) | English decisions | 846 MB | [Apache-2.0](https://huggingface.co/aac6fef/laya-mlx/blob/20aed815fc6acde75733882e7ec0e3f28aeb9717/LICENSE) |
         | [Laya · Multilingual](../models/laya-multilingual/README.md) | Decisions in 100+ languages | 678 MB | [Apache-2.0](https://huggingface.co/aac6fef/laya-multilingual-mlx/blob/f2b4faf51023039425946074e2cf1361d2db11d5/LICENSE) |
         | [Laya · Typed decisions](../models/laya-typed-decisions/README.md) | Typed workflow decisions | 846 MB | [Apache-2.0](https://huggingface.co/aac6fef/laya-typed-decisions-mlx/blob/f9e501c2080cc57c13d6887820329758f5351125/LICENSE) |
         | [LCO-Embedding Omni 7B](../models/lco-embedding-omni-7b/README.md) | Search text, images, audio and video | 17.9 GB | [Apache-2.0](https://huggingface.co/LCO-Embedding/LCO-Embedding-Omni-7B/blob/108f6f1a5de3b2eedd1d1c7b7005aaca6ed3802c/README.md) |
+        | [LTX-2.5 Fast](../models/ltx-2.5-fast/README.md) | Video with sound from text or an image | 43.4 GB | [LTX-2.x Community License Agreement](https://huggingface.co/mlx-community/ltx-2.5-mlx-q8/blob/e7834275f7467b9b3c9425e308db815947e77b27/LICENSE.md) |
         | [Manga OCR Base](../models/manga-ocr-base/README.md) | Read Japanese manga text | 444 MB | [Apache-2.0](https://huggingface.co/kha-white/manga-ocr-base/blob/82c77fb84369e0fce0d6e8f0ad96fa82646d0346/README.md) |
         | [Mel-Band RoFormer Vocals (Kim)](../models/melband-roformer-kim/README.md) | Pull voice out of music | 913 MB | [MIT](https://huggingface.co/KimberleyJSN/melbandroformer/blob/ac9b0614ab3cd7f77219e18ba494dfd93956c348/README.md) |
         | [MiniMax Music 3](../models/minimax-music3/README.md) | Songs from lyrics and a description | 28.5 GB | [MiniMax-Music3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-Music3/blob/1b525ccb685ae809f33027c51c351eeb5833cf72/LICENSE) |
+        | [Mirage](../models/mirage/README.md) | Describe an image as structured JSON | 238 MB | [Apache-2.0](https://huggingface.co/Cactus-Compute/mirage/blob/3d03cee88c0acbe4e71b94b567ab14e6e55f40c9/README.md) |
         | [Mitra-v2 Classifier](../models/mitra-classifier-2/README.md) | Classify table rows in context | 303 MB | [Apache-2.0](https://huggingface.co/autogluon/mitra-classifier-2/blob/edada0d20759c58ada8c8605c25f22f6e98ea5f0/README.md) |
         | [MoGe-3 ViT-L](../models/moge-3-vitl/README.md) | Metric depth and 3D from one image | 1.5 GB | [MIT](https://huggingface.co/mlx-community/moge-3-vitl-mlx-fp32/tree/f5ceca7512506731fb1c50307c313da76aac500f) |
         | [MoLFormer-XL Both 10%](../models/molformer-xl-both-10pct/README.md) | Embed molecules from SMILES | 187 MB | [Apache-2.0](https://huggingface.co/ibm-research/MoLFormer-XL-both-10pct/blob/361063d0ad524ef77cf39b08469f6be770dc550f/README.md) |
         | [MOSS-Transcribe-Diarize 0.9B](../models/moss-transcribe-diarize/README.md) | Transcribe who said what, and when | 1.8 GB | [Apache License 2.0](https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize/blob/10304d926740cf5a5cee05a268086e3265197910/README.md) |
         | [MossFormer2 SE 48K](../models/mossformer2-se-48k/README.md) | Speech denoising at 48 kHz | 222 MB | [Apache License 2.0](https://huggingface.co/alibabasglab/MossFormer2_SE_48K/blob/eff8c97925c8bec812af707814b3e5d777fd4503/README.md) |
         | [Nemotron 3 Diarization](../models/nemotron-3-diarization/README.md) | Identify who spoke when | 199 MB | [OpenMDW License Agreement 1.1](https://huggingface.co/nvidia/Nemotron-3-Diarization/blob/f667ed73aee57d40cc39428eb768b4fd87a0a29e/README.md) |
+        | [NitroFusion 2](../models/nitrofusion2/README.md) | Fast image generation | 20.9 GB | [Apache License 2.0](https://huggingface.co/ChenDY/NitroFusion2/blob/62d1a7000af9c46a0c4348d936bd7670ff33c1b9/LICENSE) |
         | [NuExtract3](../models/nuextract3/README.md) | Fill JSON templates from documents | 9.1 GB | [Apache License 2.0](https://huggingface.co/numind/NuExtract3/tree/c99dc8f5641b866aa0192b6ea78f84bf9f3535f1) |
         | [Ovis VL Embedding 2B](../models/ovis-vl-embedding-2b/README.md) | Find text, images and video by meaning | 4.4 GB | [Apache-2.0](https://huggingface.co/ATH-MaaS/Ovis-VL-Embedding-2B/tree/855b64a8246cf83b34730e4470ef66949e030659) |
         | [OWLv2 Base Patch16 Ensemble](../models/owlv2-base-patch16-ensemble/README.md) | Find objects named in words | 622 MB | [Apache-2.0](https://huggingface.co/google/owlv2-base-patch16-ensemble/blob/cfd3195ba4ea9592eec887ded089f4c08eff231d/README.md) |
@@ -85,6 +92,8 @@ extension IntegrationReferences {
         | [Qwen3 TTS 12Hz 1.7B VoiceDesign](../models/qwen3-tts-voicedesign/README.md) | Speech in 10 languages, voice design | 4.5 GB | [Apache-2.0](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16/blob/7d3824abff87e49756bb0f83fb5411de75d160c4/README.md) |
         | [RE-USE](../models/re-use/README.md) | Speech cleanup | 39 MB | [OpenMDW-1.1](https://huggingface.co/nvidia/NVIDIA-NemotronLabs-RE-USE/blob/31f82f2efad1095034492f236e8dac9239ba713b/LICENSE) |
         | [Real-ESRGAN x4plus](../models/real-esrgan-x4plus/README.md) | Upscale a photo 4x | 67 MB | [BSD-3-Clause](https://huggingface.co/Comfy-Org/Real-ESRGAN/blob/5fd49b7b278836f48af63ecd314d0f98ab336105/README.md) |
+        | [RelayVSR](../models/relayvsr/README.md) | Video super-resolution | 10.2 GB | [No licence stated (weights)](https://huggingface.co/kopper/RelayVSR/tree/d43dc5545f9a3bd1c7730b68ebff4ab1f9199bd1) |
+        | [ReLift](../models/relift/README.md) | Video to 3D point tracks | 612 MB | [NVIDIA License (non-commercial), through the Solv3R front end](https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE) |
         | [RF-DETR Large](../models/rf-detr-large/README.md) | Find 80 types of objects | 136 MB | [Apache-2.0](https://huggingface.co/Roboflow/rf-detr-large/blob/f62f7dd5252b61097cbace33886045816dadbde9/README.md) |
         | [RF-DETR Nano](../models/rf-detr-nano/README.md) | Find 80 types of objects | 122 MB | [Apache-2.0](https://huggingface.co/Roboflow/rf-detr-nano/blob/9f201577d9415f0378084748d27e68586e6b3600/README.md) |
         | [RIFE 4.25](../models/rife-4.25/README.md) | Video frame interpolation | 23 MB | [MIT](https://huggingface.co/mlx-community/RIFE-4.25/tree/6b650eaa5664aab280119511fe944861491aa15e) |
@@ -94,6 +103,7 @@ extension IntegrationReferences {
         | [SAM 3.1](../models/sam3.1/README.md) | Select objects and track video | 3.5 GB | [SAM License](https://huggingface.co/facebook/sam3.1/blob/daa63191845a41281374e725f4c9e51c7a824460/LICENSE) · gated: accept Meta's terms on Hugging Face |
         | [SeedVR2 3B](../models/seedvr2-3b/README.md) | Image and video restoration | 8.4 GB | [Apache-2.0](https://huggingface.co/mlx-community/SeedVR2-3B-mlx/tree/46f851fe23b2a9fbefee6419b94e4fdf07b92965) |
         | [Smart Turn v3](../models/smart-turn-v3/README.md) | Detect the end of a spoken turn | 32 MB | [BSD-2-Clause](https://huggingface.co/mlx-community/smart-turn-v3/tree/74af1538ebace37b0fcc667a6a8a3d902d73eee0) |
+        | [Solv3R](../models/solv3r/README.md) | Photos of a scene to cameras and 3D | 469 MB | [NVIDIA License (non-commercial)](https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE) |
         | [Streaming Sortformer Diarizer 4spk v2](../models/sortformer-4spk-v2/README.md) | Who spoke when, live, up to 4 | 471 MB | [Creative Commons Attribution 4.0](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2/blob/84edd514b8ef68004c10086918cd62f2148cbd59/README.md) |
         | [Stable Audio 3 Medium](../models/stable-audio-3-medium/README.md) | Sound and music generation | 5.2 GB | [Stability AI Community](https://huggingface.co/stabilityai/stable-audio-3-optimized/blob/da6edc54ddba10bfd79a077102ded687f80e882b/LICENSE.md) |
         | [Stable Audio 3 Small SFX](../models/stable-audio-3-small-sfx/README.md) | Sound effects | 1.7 GB | [Stability AI Community](https://huggingface.co/stabilityai/stable-audio-3-optimized/blob/da6edc54ddba10bfd79a077102ded687f80e882b/LICENSE.md) |
@@ -118,6 +128,7 @@ extension IntegrationReferences {
         | [Von · 1.2](../models/von-1.2/README.md) | Option scoring, order-independent | 1.6 GB | [Apache-2.0](https://huggingface.co/wfzyx/von/blob/5df8185a4f2327ad0a7cd117cc4f701ac557b9ae/README.md) |
         | [VoxCPM2](../models/voxcpm2/README.md) | Speech in 30 languages, voice cloning | 5.0 GB | [Apache License 2.0](https://huggingface.co/openbmb/VoxCPM2/blob/32279effe8c19989596f05d353d1447f51d9e915/README.md) |
         | [YuE2 3B](../models/yue2-3b/README.md) | Songs from lyrics and style | 7.8 GB | [CC-BY-NC-4.0](https://huggingface.co/m-a-p/YuE2-3B/tree/8f24312f187763b9854adeec87e437e2b03bbff1) |
+        | [Z-Image Turbo](../models/z-image-turbo/README.md) | Image generation | 20.5 GB | [Apache License 2.0](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/README.md) |
 
         ## ACE-Step 1.5 Turbo (`ace-step-1.5`)
 
@@ -204,6 +215,31 @@ extension IntegrationReferences {
         | fp16 | 6178189563 | ~3089094781 | 3.243 (m5-max, 2026-11-01, quickCheck) |
 
         [Model documentation](../models/audiosr-basic/README.md)
+
+        ## Bielik 11B v3.0 Instruct (`bielik-11b-v3.0-instruct`)
+
+        Polish chat and proofreading
+
+        Polish-first text chat from SpeakLeash and ACK Cyfronet AGH; reads and writes natural Polish.
+
+        Good for: Writing and answering in natural Polish; Judging whether Polish text sounds native: calques, collocations, word order; Polish summaries and rewrites.
+        Limits: Runs SpeakLeash's own MLX 8-bit and 4-bit releases; the 16-bit release is gated on Hugging Face and has no runner in Arsenal. The 4-bit tier's quality is unchecked; Text only: no images, tools or JSON mode; ask for JSON in the prompt; 32,768-token context; Strongest in Polish; English and other European languages are weaker than in larger general models.
+        Parameters: 11.2B.
+        Languages: pl, en, de, cs, sk, uk, ru, fr, es, it, nl, pt, sv, da, no, fi, et, lt, lv, hu, ro, bg, hr, sr, bs, sl, el, tr, sq, is, be.
+        Licence: [Apache License 2.0](https://huggingface.co/speakleash/Bielik-11B-v3.0-Instruct-MLX-8bit/blob/d58d509797388a5e17b150b4ba5699c1f31882a0/README.md).
+        Tools: chat.
+
+        - `chat`: `POST /arsenal/v1/models/bielik-11b-v3.0-instruct/ops/chat`.
+        - `proofread`: `POST /arsenal/v1/models/bielik-11b-v3.0-instruct/ops/proofread`.
+        - `count_tokens`: `POST /arsenal/v1/models/bielik-11b-v3.0-instruct/ops/count_tokens`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | bf16 | 22338150963 | 22338150963 | unknown |
+        | int8 | 11871526206 | 11871526206 | unknown |
+        | int4 | 6287334232 | 6287334232 | unknown |
+
+        [Model documentation](../models/bielik-11b-v3.0-instruct/README.md)
 
         ## Big LaMa (`big-lama`)
 
@@ -330,6 +366,27 @@ extension IntegrationReferences {
         | fp16 | 617866170 | ~308933085 | unknown |
 
         [Model documentation](../models/clap-htsat-fused/README.md)
+
+        ## CoLa3D (`cola3d`)
+
+        One picture to a mesh per object
+
+        Turns one picture of a group of objects into a separate 3D mesh for each object, all in their real layout.
+
+        Good for: A room corner, a furniture group or a tabletop on a removed background: up to 8 objects, each its own mesh; One GLB with a node per object in the scene's own layout, ready to move, delete or re-arrange objects in any 3D tool.
+        Limits: Free mode only (the model finds the objects); the maker's Point and Mask prompt modes are not ported; Geometry only: the objects come back in flat distinct colours, without textures; At most 8 objects (the q8 variant, the maker's default); the q20 variant is not offered; The background is removed first with BiRefNet; give a cutout with a transparent background, or keep BiRefNet on the Mac; Hidden backs and occluded parts are invented; A seed gives a different (equally valid) result than the maker's CUDA code with the same seed: the random numbers come from MLX; The sparse structure flow, shape flow and geometry decoder share TRELLIS.2's checked Arsenal code; the maker's CUDA-only sparse convolutions could not be run here for a direct comparison of the decoder; Precision: every weight FP16 (the maker ships FP32; Get casts it once); norms, rotary angles, attention softmax and mask scores compute in float32.
+        Parameters: 3.7B.
+        Languages: und.
+        Licence: [No licence stated (weights)](https://huggingface.co/mastercai/CoLa3D/blob/470083aafd36b64c79c78c8f0565aef5fc2dbf9c/README.md). CoLa3D's code is MIT, but its Hugging Face weights state no licence, so their terms are unclear: use them only for your own experiments. The Utonia point encoder it needs is CC BY-NC 4.0 (non-commercial). TRELLIS.2's structure decoder is MIT. Its DINOv3 image encoder is under Meta's DINOv3 License, accepted on Hugging Face (Meta approves each request): Arsenal downloads from facebook/dinov3-vitl16-pretrain-lvd1689m with your token. No ITAR or other trade-controlled uses; anything redistributed carries that licence.
+        Tools: the generic window built from its operations.
+
+        - `image_to_3d`: `POST /arsenal/v1/models/cola3d/ops/image_to_3d`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | fp16 | 12736630177 | ~6368315088 | unknown |
+
+        [Model documentation](../models/cola3d/README.md)
 
         ## d1 · 3B (`d1-3b`)
 
@@ -753,7 +810,7 @@ extension IntegrationReferences {
         Black Forest Labs' 16-step image model: text to image, edits and compositions from 1 to 10 reference images, legible text.
 
         Good for: Photographs, illustrations and product shots from full scene captions, up to 4 megapixels; Text rendered inside the image: signs, labels, posters; Editing a photo from a caption of the result, and composing up to 10 reference images; Layout with bounding boxes written into the prompt (a JSON list of elements on a 0 to 1000 grid).
-        Limits: FLUX Kommunity License: non-commercial use; commercial output only for Qualifying Users under US$5M annual revenue; FLUX trademarks need permission; Takes full scene captions: the maker says not to use it without a prompt upsampler (its 9B Pup model, not included); a short prompt gives generic images; No negative prompt or guidance (distilled, 16 steps); About 31 GB of memory at 1024 x 1024 in BF16 (the maker's figure); a 20 GB download from a gated repository.
+        Limits: FLUX Kommunity License: non-commercial use; commercial output only for Qualifying Users under US$5M annual revenue; FLUX trademarks need permission; Takes full scene captions: write one yourself (medium and style, each subject with colours, materials and position, setting, light, framing), which replaces the maker's 9B Pup prompt upsampler (not included); a short prompt gives generic images; No negative prompt or guidance (distilled, 16 steps); About 31 GB of memory at 1024 x 1024 in BF16 (the maker's figure); a 20 GB download from a gated repository.
         Parameters: 5.6B.
         Languages: en.
         Licence: [FLUX Kommunity License v1.0](https://huggingface.co/black-forest-labs/flux-3-image-klein/blob/337337621b8526e120f2275d250242f4a6bedd75/LICENSE.md). FLUX Kommunity License: you accept it on Hugging Face and Arsenal downloads from black-forest-labs/flux-3-image-klein with your token. Non-commercial use; generating outputs for commercial use is allowed only for Qualifying Users under US$5M gross annualized revenue (including affiliates). Black Forest Labs and FLUX trademarks need prior written permission. The Qwen3-VL-4B-Instruct text encoder is Apache-2.0. Gated: accept Black Forest Labs's terms on Hugging Face and add a read token in Settings.
@@ -894,6 +951,27 @@ extension IntegrationReferences {
 
         [Model documentation](../models/grounding-dino-base/README.md)
 
+        ## HairDeck (`hairdeck`)
+
+        One character picture to rigged 3D hair
+
+        One character picture to game-style hair cards with spring bones, as GLB.
+
+        Good for: Anime, game and illustrated characters to hair cards for VRM or game avatars; Per-card UVs and colours along every card, two-tone hair and accessories included; Spring-bone chains (joints and stiffness) to animate the cards; Up to four hairstyle variations from one picture.
+        Limits: GLB only: VRM export and the head-turn preview need Blender and are not ported; Hair in the model's canonical head frame; attaching it to your own avatar is up to you; Needs BiRefNet installed: it cuts the character out before HairDeck reads it; Get downloads SAM 3.1 (3.5 GB) for HairDeck even when the SAM 3.1 model is already installed: the copy lives inside HairDeck's own snapshot; A seed gives other cards than the maker's code with the same seed (MLX's random generator); Hair and face masks come from SAM 3.1 instead of the maker's SAM 3; the person matte from BiRefNet instead of SAM 3 with BiRefNet-matting; Checked against the maker's code per component on one picture; not benchmarked here.
+        Parameters: 1.6B.
+        Languages: und.
+        Licence: [Apache 2.0](https://github.com/hyz317/HairDeck/blob/cb20f7073419a33c9ab88f22f686fcb9060a99f0/LICENSE). HairDeck itself is Apache-2.0. Its DINOv3 image encoder is under Meta's DINOv3 License and its SAM 3.1 masks under Meta's SAM License, both accepted on Hugging Face (Meta approves each request): Arsenal downloads from facebook/dinov3-vitl16-pretrain-lvd1689m and facebook/sam3.1 with your token. No ITAR or other trade-controlled uses; anything redistributed carries those licences.
+        Tools: the generic window built from its operations.
+
+        - `image_to_hair`: `POST /arsenal/v1/models/hairdeck/ops/image_to_hair`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | fp16 | 1617829925 | ~808914962 | unknown |
+
+        [Model documentation](../models/hairdeck/README.md)
+
         ## Harrier OSS v1 0.6B (`harrier-oss-v1-0.6b`)
 
         Create text search embeddings
@@ -1001,6 +1079,27 @@ extension IntegrationReferences {
         | int4 | made from the 16-bit download | ~5433525506 | 7.038 (m5-max, 2026-10-22, quickCheck) |
 
         [Model documentation](../models/index-translate-9b/README.md)
+
+        ## Inworld Voice Isolator v1 (`inworld-voice-isolator`)
+
+        Isolate the voice from noise and music
+
+        Takes the voice out of a noisy recording or video and returns the clean voice and the removed background as two 48 kHz files.
+
+        Good for: Removing background noise, music and room echo from speech recordings, calls, podcasts, interviews and voice memos; Cleaning the soundtrack of a video file: the voice comes back as one file and everything that was removed as another; Keeping the speaker's own timbre and full 48 kHz bandwidth, for publishing or for voice datasets; Pulling the backing track or ambience out of a recording: the background file is exactly input minus voice; Long recordings up to an hour: it cleans 8 s windows overlapping by 2 s, so GPU memory stays near 2.5 GB; the whole file's samples stay in memory (about 3.2 GB peak for a minute, 3.4 GB for ten, measured on an M5 Max).
+        Limits: Not a speaker selector: when two people talk at once it keeps the louder voice, and voices at similar levels usually both stay; Does not restore missing bandwidth, clipping or codec damage; muffled or telephone audio stays muffled; Works at 48 kHz mono: other rates are resampled with Core Audio's converter (the maker uses torchaudio's Kaiser resampler) and stereo is averaged to mono; both outputs come back as 48 kHz mono float WAV; Up to one hour per request; the whole file is cleaned before the two files are written; Offline model only: no streaming or real-time interface.
+        Parameters: 64.0M.
+        Languages: mul.
+        Licence: [Apache License 2.0](https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/LICENSE).
+        Tools: the generic window built from its operations.
+
+        - `separate_audio`: `POST /arsenal/v1/models/inworld-voice-isolator/ops/separate_audio`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | fp16 | 256260128 | ~128130064 | unknown |
+
+        [Model documentation](../models/inworld-voice-isolator/README.md)
 
         ## Kokoro 82M (`kokoro-82m`)
 
@@ -1111,6 +1210,29 @@ extension IntegrationReferences {
 
         [Model documentation](../models/lco-embedding-omni-7b/README.md)
 
+        ## LTX-2.5 Fast (`ltx-2.5-fast`)
+
+        Video with sound from text or an image
+
+        Lightricks' distilled 22B video model: a clip of up to 10 seconds with its own soundtrack, from a prompt or a first frame; 5 seconds at 512 x 896 in about 50 s on an M5 Max.
+
+        Good for: Short clips with matching sound (speech, ambience, effects) from one prompt; Vertical Shorts: 512 x 896, 5 seconds in about 50 s on an M5 Max; Animating a still from a first frame.
+        Limits: LTX-2.x Community License: free for people and companies under US$10M yearly revenue; above it a paid licence from Lightricks; no use in a product that competes with Lightricks' own; At most 10 seconds and 512 x 896 for 10 s at 24 fps (sides 256 to 1280 in steps of 64); longer or larger requests are refused; Distilled: fixed 8 + 3 steps, no guidance or negative prompt; Prompts in English; describe the sound in the prompt or it is left to chance; About 24 GB of memory (measured at 512 x 896, 5 and 10 s); a 43 GB download.
+        Parameters: 22B.
+        Languages: en.
+        Licence: [LTX-2.x Community License Agreement](https://huggingface.co/mlx-community/ltx-2.5-mlx-q8/blob/e7834275f7467b9b3c9425e308db815947e77b27/LICENSE.md). LTX-2.x Community License (Lightricks): free to use, including commercially, for individuals and companies with yearly revenue under US$10M (affiliates counted together); at or above it, any use beyond non-commercial research or personal projects needs a paid licence from Lightricks. Attachment A and Lightricks' Acceptable Use Policy apply to the clips: among others no deepfakes of people without consent, and AI-generated content placed in public must be disclosed as such. No use in a product or service that directly competes with Lightricks' commercial offerings without a commercial licence. Watermarks, provenance or disclosure features must not be removed. The licence and the policy snapshot download with the weights.
+        Tools: the generic window built from its operations.
+
+        - `generate_video`: `POST /arsenal/v1/models/ltx-2.5-fast/ops/generate_video`.
+        - `image_to_video`: `POST /arsenal/v1/models/ltx-2.5-fast/ops/image_to_video`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | bf16 | 70993882371 | 70993882371 | unknown |
+        | int8 | 22789754661 | 22789754661 | unknown |
+
+        [Model documentation](../models/ltx-2.5-fast/README.md)
+
         ## Manga OCR Base (`manga-ocr-base`)
 
         Read Japanese manga text
@@ -1173,6 +1295,27 @@ extension IntegrationReferences {
         | fp16 | 28517608999 | 28517608999 | unknown |
 
         [Model documentation](../models/minimax-music3/README.md)
+
+        ## Mirage (`mirage`)
+
+        Describe an image as structured JSON
+
+        Describes one image as a JSON record: scene, named objects with boxes, masks and attributes, relations, and the text it can read.
+
+        Good for: One structured record per image: scene, objects with 0-1000 boxes, polygon or RLE masks, attributes, relations and OCR lines in one call; Reading printed text with line boxes: the 5 lines of a rendered invoice came back word for word; Writing its names and attributes in another language with `language` (11 languages, Polish included).
+        Limits: Object names are often wrong: it called the two cats of the COCO two-cats photo puppies; Only the decoder's names are grounded to its own detector's boxes; there is no class list and no score calibration; The form/extract mode of the maker's engine (constrained fields with probabilities) is not offered; Arsenal runs the maker's full-precision weights rounded to FP16; the maker's own app runs a 2-bit export of them, so Arsenal's records differ from the app's for the same image; Each image is fitted into 512x512, so small objects and small text in large photos are easy to miss.
+        Parameters: 51.3M.
+        Languages: en, es, fr, pt, de, it, nl, pl, ru, ar, zh.
+        Licence: [Apache-2.0](https://huggingface.co/Cactus-Compute/mirage/blob/3d03cee88c0acbe4e71b94b567ab14e6e55f40c9/README.md).
+        Tools: the generic window built from its operations.
+
+        - `describe_image`: `POST /arsenal/v1/models/mirage/ops/describe_image`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | fp16 | 237982977 | ~118991488 | unknown |
+
+        [Model documentation](../models/mirage/README.md)
 
         ## Mitra-v2 Classifier (`mitra-classifier-2`)
 
@@ -1301,6 +1444,27 @@ extension IntegrationReferences {
         | fp16 | 198633741 | 198633741 | 0.715 (m5-max, 2026-10-22, quickCheck) |
 
         [Model documentation](../models/nemotron-3-diarization/README.md)
+
+        ## NitroFusion 2 (`nitrofusion2`)
+
+        Fast image generation
+
+        Z-Image Turbo distilled to 1 or 2 steps: an image from a prompt in a quarter of Turbo's passes, Apache-2.0.
+
+        Good for: Images from a prompt in 1 or 2 passes, up to 2048 x 2048; Quick drafts of a composition before an 8-step Z-Image Turbo render; Commercial use: Apache-2.0 weights.
+        Limits: Text inside images is weaker than Z-Image Turbo's 8 steps, especially at 1 step (the paper's LongText-EN: 43 at 1 step, 76 at 2, against 92 for Turbo); No negative prompt, guidance, editing or reference images; About 21 GB of weights in BF16 (a 12.7 GB transformer and LoRA plus the 8 GB text encoder and VAE it shares with Z-Image Turbo).
+        Parameters: 6B.
+        Languages: en.
+        Licence: [Apache License 2.0](https://huggingface.co/ChenDY/NitroFusion2/blob/62d1a7000af9c46a0c4348d936bd7670ff33c1b9/LICENSE).
+        Tools: image.
+
+        - `generate`: `POST /arsenal/v1/models/nitrofusion2/ops/generate`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | bf16 | 12691438526 | 12691438526 | unknown |
+
+        [Model documentation](../models/nitrofusion2/README.md)
 
         ## NuExtract3 (`nuextract3`)
 
@@ -1526,7 +1690,7 @@ extension IntegrationReferences {
         Rank candidate passages against a search query.
 
         Good for: reranking search results.
-        Limits: Checked live on 20 Oct at FP16 and int8: the relevant document ranked first. int4 ran without errors; its ranking was not judged.
+        Limits: Checked live on 20 Oct at FP16 and int8: the relevant document ranked first. int4 ran without errors; its ranking was not judged; Runs a fast path by default (shared prompt computed once, documents batched): scores stay within about 0.0065 of the one-prompt path, so near-tied items may swap places; 1.94 times faster on 400 job ads (measured 12 Nov). ARSENAL_RERANK_PATH=stock in Arsenal's environment selects the one-prompt path.
         Parameters: 8.19B.
         Languages: mul.
         Licence: [Apache-2.0](https://huggingface.co/Qwen/Qwen3-Reranker-8B/tree/77d193c791ed757ca307ee72715aa132723da912).
@@ -1633,6 +1797,48 @@ extension IntegrationReferences {
         | fp16 | 66857836 | ~33428918 | 2.792 (m5-max, 2026-11-01, quickCheck) |
 
         [Model documentation](../models/real-esrgan-x4plus/README.md)
+
+        ## RelayVSR (`relayvsr`)
+
+        Video super-resolution
+
+        Enlarge real-world video four times: a large model draws sparse keyframes, a small one every frame.
+
+        Good for: Real-world and compressed footage; Steady detail over long clips.
+        Limits: Invents detail; not for anime, cartoons, graphics or text; Output is four times a model input of at most about 262,000 pixels (about 4.2 megapixels out); Job files are limited by the host to 4 GiB.
+        Parameters: 5B.
+        Languages: und.
+        Licence: [No licence stated (weights)](https://huggingface.co/kopper/RelayVSR/tree/d43dc5545f9a3bd1c7730b68ebff4ab1f9199bd1). RelayVSR's code is Apache-2.0 and its Wan2.2-TI2V-5B base is Apache-2.0, but the RelayVSR weights on Hugging Face carry no licence, so their terms are unclear: use them only for your own experiments.
+        Tools: the generic window built from its operations.
+
+        - `upscale_video`: `POST /arsenal/v1/models/relayvsr/ops/upscale_video`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | fp16 | 10194158808 | 10194158808 | unknown |
+
+        [Model documentation](../models/relayvsr/README.md)
+
+        ## ReLift (`relift`)
+
+        Video to 3D point tracks
+
+        A video to the 3D path of every tracked point, including while it is hidden.
+
+        Good for: 3D trajectories of a grid of points (or chosen points) of the first frame through up to 84 frames, in the first camera's coordinates; Points that are hidden for a while: their path is filled in, and each frame says whether the tracker saw the point; Camera poses and intrinsics per frame, with the 2D tracks in video pixels, for match-moving or motion analysis; A preview video of the tracks projected into every frame.
+        Limits: Relative scale: distances are consistent within one result but not in metres; Points come from the first frame only; things that enter later are not tracked; Depth and cameras come from Solv3R, not the paper's DA3 nested giant; clips over 32 frames are solved in windows that share the first frame, joined by its depth scale; At most 84 frames per request (the corrector's training window); frames are processed at 504 pixels on the long side; Weights of the depth and camera model (Solv3R) are for non-commercial research and evaluation only (NVIDIA License); Rotated videos are turned upright; mirrored videos are refused; Checked per component against the makers' code (AllTracker on 24 frames at 256 x 232, the corrector on synthetic tracks) and on one 48-frame clip; not benchmarked here.
+        Parameters: 153M.
+        Languages: mul.
+        Licence: [NVIDIA License (non-commercial), through the Solv3R front end](https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE). The ReLift corrector and AllTracker are MIT, but the depth and camera front end, Solv3R, ships weights built on NVIDIA's DVLT that may be used only non-commercially, for research or evaluation; redistribution must carry the NVIDIA License and keep its notices.
+        Tools: the generic window built from its operations.
+
+        - `track_points_3d`: `POST /arsenal/v1/models/relift/ops/track_points_3d`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | fp16 | 66005722 | ~33002861 | unknown |
+
+        [Model documentation](../models/relift/README.md)
 
         ## RF-DETR Large (`rf-detr-large`)
 
@@ -1830,6 +2036,27 @@ extension IntegrationReferences {
         | fp16 | 32010367 | ~16005183 | 0.215 (m5-max, 2026-11-01, quickCheck) |
 
         [Model documentation](../models/smart-turn-v3/README.md)
+
+        ## Solv3R (`solv3r`)
+
+        Photos of a scene to cameras and 3D
+
+        Photos of one scene to cameras, depth and a coloured 3D point cloud.
+
+        Good for: A folder of photos or frames of one static scene to camera poses, intrinsics and a coloured PLY point cloud; Starting cameras and points for Gaussian splatting or NeRF, without a COLMAP run; Camera tracking for match-moving: a camera per frame, later frames correcting earlier ones; 2 to 64 views per request; more views make every camera more accurate.
+        Limits: Relative scale: distances are consistent within one result but not in metres; Static scenes: moving objects are not modelled; Views with little overlap can be placed wrongly and stay there; Images are processed at 504 px on the long side; all views take the first view's size (other aspect ratios are stretched); Offline only: streaming video, adding views to a saved solve and relocalisation are not ported; Weights are for non-commercial research and evaluation only (NVIDIA License); Checked against the makers' code on four 504 x 378 views; not benchmarked here.
+        Parameters: 117M.
+        Languages: und.
+        Licence: [NVIDIA License (non-commercial)](https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE). The weights, built on NVIDIA's DVLT, may be used only non-commercially, for research or evaluation; redistribution must carry the NVIDIA License and keep its notices. Solv3R's code is Apache-2.0.
+        Tools: the generic window built from its operations.
+
+        - `reconstruct`: `POST /arsenal/v1/models/solv3r/ops/reconstruct`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | fp16 | 469484684 | ~234742342 | unknown |
+
+        [Model documentation](../models/solv3r/README.md)
 
         ## Streaming Sortformer Diarizer 4spk v2 (`sortformer-4spk-v2`)
 
@@ -2354,5 +2581,26 @@ extension IntegrationReferences {
         | int4 | made from the 16-bit download | ~2043001073 | 6.540 (m5-max, 2026-10-22, quickCheck) |
 
         [Model documentation](../models/yue2-3b/README.md)
+
+        ## Z-Image Turbo (`z-image-turbo`)
+
+        Image generation
+
+        Alibaba's 8-step 6B image model under Apache-2.0: photographic images and legible English and Chinese text from a prompt.
+
+        Good for: Photographs and illustrations from a prompt in 8 steps, up to 2048 x 2048; Text rendered inside the image, in English and Chinese: signs, labels, posters; Commercial use: Apache-2.0 weights.
+        Limits: No negative prompt or guidance (distilled, 8 steps); No editing or reference images; Different seeds of one prompt give similar images (low seed variance, a trait of the model); About 21 GB of weights in BF16 (a 12.3 GB transformer plus the 8 GB text encoder and VAE it shares with NitroFusion 2).
+        Parameters: 6B.
+        Languages: en, zh.
+        Licence: [Apache License 2.0](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/README.md).
+        Tools: image.
+
+        - `generate`: `POST /arsenal/v1/models/z-image-turbo/ops/generate`.
+
+        | Precision | Download (bytes) | On disk after Get (bytes) | Peak memory (GB, recorded evidence) |
+        |---|---:|---:|---:|
+        | bf16 | 12309873792 | 12309873792 | unknown |
+
+        [Model documentation](../models/z-image-turbo/README.md)
         """##
 }

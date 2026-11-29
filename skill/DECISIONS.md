@@ -8,14 +8,14 @@ Use for a fairly long instruction plus a few defined answers, repeated over thou
 
 | Model ID | Role and limits |
 |---|---|
-| `d1-3b` | Text/JSON or images; 32,768 tokens, 16 advertised languages including Polish. Vendor bf16, 3.12B, on MLX. Pick over Laya for images or context above 8,192 tokens. Fresh Polish job Noul: 24/32 versus Laya 17/32; no general quality advantage (see below). |
-| `laya-multilingual` | Non-English or mixed-language text, including Polish written without diacritics; 1,024-token context. First candidate for semantic filtering of Polish ads. |
+| `d1-3b` | Text/JSON or images; 32,768 tokens, 16 advertised languages. Vendor bf16, 3.12B, on MLX. Pick over Laya for images or context above 8,192 tokens. No general quality advantage over Laya (see below). |
+| `laya-multilingual` | Non-English or mixed-language text, including text written without diacritics; 1,024-token context. First candidate for semantic filtering of non-English text. |
 | `laya-english` | General English decisions; 512 tokens. |
 | `laya-typed-decisions` | English workflow decisions (tickets, invoices, incidents); 1,024 tokens. Evaluate on your data before replacing another model. |
 | `von-1.2` | English alternative, scores options independently of their order; 8,192 tokens. |
 | `von-1.1` | Earlier English alternative; 2,048 tokens and option-order sensitivity. Prefer 1.2 for new workflows. |
 
-Context includes state and questions. Oversize items receive errors rather than truncation. HTTP/Python `model:"auto"` requires both Laya English and Multilingual installed; the worker chooses English when at least 99.5% of the state's letters are ASCII, otherwise Multilingual. This is a character heuristic, not language detection: select Multilingual explicitly for ASCII Polish. Jev is TypeSafe's hosted model, not an Arsenal model ID. No local English-model superiority is established by the Polish validation below.
+Context includes state and questions. Oversize items receive errors rather than truncation. HTTP/Python `model:"auto"` requires both Laya English and Multilingual installed; the worker chooses English when at least 99.5% of the state's letters are ASCII, otherwise Multilingual. This is a character heuristic, not language detection: select Multilingual explicitly for non-English text written in plain ASCII. Jev is TypeSafe's hosted model, not an Arsenal model ID.
 
 ### Write the questions
 
@@ -35,19 +35,19 @@ These rules adapt TypeSafe AI's MIT agent skill and its primitives/confidence/co
 Single-item MCP example; `criteria` gives the meanings, not just labels:
 
 ```text
-arsenal_run(model:"laya-multilingual", input:{
-  "state":{"stanowisko":"Serwisant","obowiazki":"Diagnostyka i naprawa maszyn u klientów"},
-  "questions":{"kind":{"type":"choice","instructions":"Jaki to rodzaj pracy?",
-    "criteria":{"serwis":"serwis, naprawa, konserwacja lub instalacja urządzeń",
-                "produkcja":"produkcja nowych wyrobów lub obsługa maszyn produkcyjnych",
-                "other":"inna praca albo brak informacji pozwalającej dopasować kategorię"}}}})
+arsenal_run(model:"laya-english", input:{
+  "state":{"subject":"Export fails","body":"Since the update, exporting a report to PDF shows an error and nothing is saved."},
+  "questions":{"kind":{"type":"choice","instructions":"What kind of support request is this?",
+    "criteria":{"bug":"something that used to work or should work is broken",
+                "how_to":"the user asks how to do something that works as designed",
+                "other":"another kind of request, or not enough information to choose"}}}})
 ```
 
 For many items, use `arsenal_run(model:"laya-multilingual", operation:"judge", input:{"items":[STATE1,STATE2],"questions":QUESTIONS})`; the answer has one line per item. Reuse the same questions for the whole pile. Scripts use the raw batch endpoint:
 
 ```sh
 curl --fail-with-body -sS "$ARSENAL_URL/v1/judge" -H 'Content-Type: application/json' \
-  -d '{"model":"laya-multilingual","items":[{"opis":"Eksport nie działa"},{"opis":"Dziękuję, problem rozwiązany"}],"questions":{"bug":{"type":"noul","instructions":"Czy opis zgłasza nierozwiązany problem?"}}}'
+  -d '{"model":"laya-multilingual","items":[{"text":"El export no funciona"},{"text":"Danke, das Problem ist gelöst"}],"questions":{"bug":{"type":"noul","instructions":"Does the text report a problem that is still unresolved?"}}}'
 ```
 
 Single state: `POST /v1/systemone` with `{"model":ID,"state":STATE,"questions":QUESTIONS}`. Both also exist under `/providers/typesafe/v1/...`; TypeSafe SDK clients use base `$ARSENAL_URL/providers/typesafe` with dummy key `local`. Universal equivalents: `POST /arsenal/v1/models/ID/ops/decide` or `/ops/judge`, omitting `model` inside the input so the endpoint's model answers.
@@ -58,19 +58,20 @@ d1-3B image input is `images:[{"path":"/absolute/picture.png"}]` beside `state` 
 
 ### Measured weak spots
 
-d1-3B runs a Swift port of LiquidAI's System One prompt and readout over an MLX bf16 forward, pictures included, in the native worker. Its historical 8 Oct gate compared it with pinned vendor code run in float32 on the CPU: maximum absolute probability difference 0.0039 and 24/24 answer argmax agreement across Noul, Choice, Score, batch and image inputs (M5 Max, 8 Oct 2026). That retained result proves fidelity on those cases, not job-ad accuracy. New work follows the quality gate in the repository's `AGENTS.md` (Precision and the quality gate): independent GPU half-precision references or vendor-published outputs; the historical CPU/FP32 route is not a procedure to repeat. The earlier torch MPS runner and its reported 0.0 drift (MPS compared with itself) are superseded: torch 2.12's MPS causal attention is wrong in bf16 beyond ~100 tokens, which moved some answers by up to 0.73 in probability.
+d1-3B runs a Swift port of LiquidAI's System One prompt and readout over an MLX bf16 forward, pictures included, in the native worker. Its historical 8 Oct gate compared it with pinned vendor code run in float32 on the CPU: maximum absolute probability difference 0.0039 and 24/24 answer argmax agreement across Noul, Choice, Score, batch and image inputs (M5 Max, 8 Oct 2026). That retained result proves fidelity on those cases, not task accuracy. New work follows the quality gate in the repository's `AGENTS.md` (Precision and the quality gate): independent GPU half-precision references or vendor-published outputs; the historical CPU/FP32 route is not a procedure to repeat. The earlier torch MPS runner and its reported 0.0 drift (MPS compared with itself) are superseded: torch 2.12's MPS causal attention is wrong in bf16 beyond ~100 tokens, which moved some answers by up to 0.73 in probability.
 
-Fresh comparison, same chip/date: d1 bf16 on MLX versus Laya Multilingual fp16 Fast. Inputs and manual labels were saved before inference: 32 pracuj.pl ads (16 service/installation), plus 24 sections mentioning SEP (11 mandatory). Both used the exact questions retained in the probe. Polish job Noul got 24/32 versus Laya 17/32 (the historical vendor FP32 reference got 25/32; an earlier 27/32 came from the faulty torch MPS kernel); six-way Choice winning labels got 24/32 versus 23/32, finding 15/16 versus 12/16 service jobs. Ranked top 16 by Choice found 12/16 versus 11/16. Packaged HTTP timing on M5 Max, 8 Oct 2026, Mac in use, not a quiet benchmark: one decision (one ad, three questions) about 48 ms (the earlier torch runner: 123 ms); 32 ads × 3 questions 40 ms per ad (103); 32 ads × 1 question 24 ms per ad (80); a one-line state with one question about 21 ms; Laya about 12.6 ms per ad. d1's worker holds about 6.5 GB; a first call that has to load it takes about 6.4 s.
+What the decision models got wrong on a narrow real task (a hand-labelled sample of 32 public listings in one non-English language, plus 24 requirement sections; labels saved before inference; d1 bf16 and Laya Multilingual fp16 Fast, M5 Max, 7-8 Oct 2026):
 
-For full requirements, SEP presence got 24/24 versus Laya 20/24, but every section mentioned SEP, so false positives were not tested. Mandatory-SEP Noul got 20/24 versus 11/24, detecting 8/11 mandatory cases versus 9/11. SEP Choice got 13/24 versus 19/24 and found 0/11 mandatory cases versus 9/11. Excerpts did not rescue d1's Choice (0/11); its mandatory Noul got 12/24 and found 4/11. Use d1 for images/longer context and evaluate focused quality alternatives; keep exact text checks and source reading for requirements. This diagnostic sample does not establish a general quality winner.
+- Yes/no questions on a narrow domain can sort nothing. Laya's Noul answered yes for 30-31 of 32 items in either question language (16-17/32 right). d1's Noul did better (24/32) but still missed a quarter.
+- Choice with a no-match option worked better: 23-26/32 by winning label. Ranking by the target option's probability put 11-14 of 16 true matches in the top 16; a fixed 0.5 cutoff kept only 10 of 16. Use Choice, rank by probability and review the shortlist.
+- Telling a mandatory requirement from a preferred or obtainable one was poor for every model and format (Laya's Noul said yes for all 24 sections; Choice 8/24; d1's Choice found none of the mandatory cases). Plain presence of a named term was easier (20-24/24) but better done with an exact text check. Read the wording yourself for mandatory versus optional.
+- Neither model is a general quality winner on this sample, and shorter excerpts or a change of question language did not reliably help. Evaluate on the user's own labelled examples.
 
-Validation (pre-release build): `laya-multilingual` fp16 Fast, M5 Max, 7 Oct 2026, real Polish pracuj.pl ads. A manually labelled 32-ad subset had 16 service/installation jobs and 16 other jobs. English Noul at 0.5 got 16/32 right; Polish Noul got 17/32: both answered yes for 30–31 of 32 ads, so a yes/no question here sorted nothing. Polish six-way Choice with a no-match outcome got 26/32 right by winning label. Sorting its service probability put 14/16 true service jobs in the top 16; a fixed P(service)>0.5 retained 10/16 and classified 25/32 correctly. This supports Choice plus source review for this shortlist, not universal calibration or perfect exclusion.
-
-On 24 full requirement sections, a SEP-name presence Noul got 20/24 right. Distinguishing mandatory SEP from preferred/obtainable/absent SEP was much worse: Noul 2/24 (yes for all 24; answering "no" every time would have scored 22/24), Choice 8/24; on shorter excerpts, 3/24 and 7/24. There were only 2 mandatory positives. Language change and shorter text are candidate tests, not guaranteed fixes. Use exact text checks for presence and inspect the wording for mandatory versus optional requirements. The Typed model was not installed at validation, so no Multilingual-versus-Typed quality comparison was run.
+Timing, packaged HTTP on M5 Max, 8 Oct 2026, Mac in use (not a quiet benchmark): d1 one decision (one item, three questions) about 48 ms; 32 items × 3 questions 40 ms per item; 32 items × 1 question 24 ms per item; Laya about 12.6 ms per item. d1's worker holds about 6.5 GB; a first call that has to load it takes about 6.4 s.
 
 Other traps: negation, sarcasm, niche terminology, manipulated source text and knowledge outside the item can produce confident errors. Inspect representative kept/dropped items and boundary cases before closing a triage task. Keep enough candidates for review; do not silently discard an item that failed inference.
 
-Sources: the 7 Oct validation inputs, labels and question definitions were a private sample of public job listings and are not distributed; those historical counts are separate from the fresh comparison above. A 200-listing triage run on the same app, model, chip and date took 0.6–1.3 seconds; that is task evidence, not a benchmark or latency promise for other inputs. New correctness calls used a GPU lock, not a quiet performance measurement. TypeSafe guidance: https://docs.typesafe.ai/primitives · https://docs.typesafe.ai/confidence · https://docs.typesafe.ai/cookbooks/parallel_questions · https://docs.typesafe.ai/cookbooks/rerank_typesafe. Arsenal-specific quality results do not transfer to hosted Jev.
+Sources: the sample's inputs, labels and question definitions are private and not distributed. A 200-item triage run on the same app, model, chip and date took 0.6–1.3 seconds; that is task evidence, not a benchmark or latency promise for other inputs. TypeSafe guidance: https://docs.typesafe.ai/primitives · https://docs.typesafe.ai/confidence · https://docs.typesafe.ai/cookbooks/parallel_questions · https://docs.typesafe.ai/cookbooks/rerank_typesafe. Arsenal-specific quality results do not transfer to hosted Jev.
 
 ## TypeSafe attribution
 

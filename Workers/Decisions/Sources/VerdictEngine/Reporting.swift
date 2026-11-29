@@ -17,16 +17,3 @@ public protocol InferencePathSwitching: AnyObject {
 
 /// Which Linears run on the family small-M GEMM (SmallMRoute) and why: /status `optimizations.smallm`.
 public protocol SmallMReporting { var smallMPath: String { get } }
-
-/// Test-only fault injection: VERDICT_TEST_OPTIMIZED_FAULT=nan (the optimized path returns non-finite logits) or
-/// =throw (it throws) on every request it serves. Only tests set it; the app and install scripts never do.
-public enum OptimizedPathFault {
-    public static let mode = ProcessInfo.processInfo.environment["VERDICT_TEST_OPTIMIZED_FAULT"] ?? ""
-    public struct Injected: Error, LocalizedError {
-        public var errorDescription: String? { "injected optimized-path failure (VERDICT_TEST_OPTIMIZED_FAULT)" }
-    }
-    /// Throws when the throw fault applies to a request on the optimized path.
-    public static func check(optimized: Bool) throws { if optimized && mode == "throw" { throw Injected() } }
-    /// Whether the nan fault poisons this optimized-path output.
-    public static func poisons(optimized: Bool) -> Bool { optimized && mode == "nan" }
-}

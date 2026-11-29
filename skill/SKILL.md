@@ -52,9 +52,9 @@ Keep the token out of transcripts. Codex needs the exported variable when it sta
 
 Call `arsenal_find` with the job, not a model name you remember:
 
-- `task:` an operation or kind: `transcribe`, `diarize`, `translate`, `read_document`, `extract`, `decide`, `speak`, `clone_voice`, `design_voice`, `generate` (images), `generate_music`, `remove_background`, `inpaint`, `colorize`, `upscale_image`, `upscale_video`, `interpolate_video`, `separate_audio`, `enhance`, `detect`, `segment`, `estimate_depth`, `ground_screen`, `embed`, `rerank`, `end_of_turn`.
+- `task:` an operation or kind: `transcribe`, `diarize`, `translate`, `read_document`, `extract`, `decide`, `speak`, `clone_voice`, `design_voice`, `generate` (images), `generate_music`, `remove_background`, `inpaint`, `colorize`, `upscale_image`, `upscale_video`, `interpolate_video`, `generate_video`, `image_to_video`, `separate_audio`, `enhance`, `detect`, `segment`, `estimate_depth`, `ground_screen`, `embed`, `rerank`, `end_of_turn`.
 - `query:` plain words when you don't know the operation: `query:"remove the background from a photo"`, `query:"cut out the subject"`. `task` takes one of the words above only; a phrase in `task` matches nothing.
-- `on_mac:"installed"` lists what is already downloaded; `language:"pl"` keeps models that handle Polish; `commercial:true` keeps open-for-business licences; `state:"failed"` finds broken downloads.
+- `on_mac:"installed"` lists what is already downloaded; `language:"fr"` keeps models that handle French; `commercial:true` keeps open-for-business licences; `state:"failed"` finds broken downloads.
 
 The catalog and the user's own added models both appear. An empty answer means no model matched those words: try once with other words or a `task:`, then tell the user no local model does it, and offer nothing invented.
 
@@ -96,8 +96,15 @@ A model that is not downloaded answers with facts, not an error: `Not run: … i
 ## Long jobs
 
 - Quick work returns in the run call (`wait_seconds`, default 25, at most 45). Slow work, downloads and loads return a job id.
+- Want the result in a folder of your own? Pass `out_dir` (an absolute folder) to `arsenal_run`: Arsenal copies the result files there, creates the folder if needed and names each copy in the result.
 - Tell the user what is happening, then call `arsenal_wait(job:"…")`. It returns after about 50 s with progress and `still running`; relay the progress and call again until it finishes or fails. Pass a longer `timeout_s` only when your client moves long tool calls to the background.
 - Stopping a wait leaves the job running; `arsenal_cancel(job:"…")` stops it. A stopped download resumes next time. After an Arsenal restart `arsenal_wait` reports the job interrupted; repeating the original call resumes it.
+
+## Unload when done
+
+- A model stays loaded only while your work still needs it. After its last run in your task, call `arsenal_unload(model:"ID")` (HTTP: `POST $ARSENAL_URL/arsenal/v1/unload` with `{"id":"ID"}`), unless the user wants it kept loaded. Arsenal also unloads any model idle for 15 minutes.
+- First check `arsenal_status` for running jobs: leave loaded a model another job is using right now, and say so.
+- Unload only the models your task loaded or ran; use `model:"all"` only when the user asks.
 
 ## Special inputs
 
@@ -109,6 +116,7 @@ The README has the exact format; these are the ones that trip agents:
 - **Search by meaning**: `embed` the documents with `task:"document"` and the query with `task:"query"` (where the schema has `task`), read the vectors with a script from the `output.json` the text answer names (`format:"json"` would paste every vector into your context), rank by cosine similarity, then `rerank` the top candidates with the query. Keep one embedding model per index.
 - **Voices**: list real voice ids with `operation:"voices"` before `speak`; cloning needs a short reference clip (and for Qwen its exact transcript); voice design needs a description.
 - **Images and video**: images are PNG or JPEG, videos what the schema accepts; a mask for inpainting must match the image size. Generation sizes are multiples of 16.
+- **Image prompts** (FLUX 3 Image Klein, `flux3-image-klein`, and any model whose README asks for full captions): write the full scene caption yourself; it replaces the maker's prompt upsampler, which Arsenal does not include, so the model is ready to use. Cover, in order: medium and style; each subject with its colours, materials, action and place in the frame; the setting; the light and what it falls on; framing, angle and lens. Full sentences of visible things, text to render in double quotes, no quality words like "masterpiece". Example: "a coffee bag product shot, brand Ember Hill" becomes *Studio product photograph of a matte kraft-paper coffee bag standing upright at the centre of a pale oak tabletop against a smooth warm beige wall. A deep forest-green label on its front reads "EMBER HILL" in bold cream serif capitals, and below it, in smaller cream sans-serif letters, "Single Origin · Medium Roast". To the right a small white cup of black coffee sits on a saucer; dark roasted beans are scattered in the left foreground. Soft diffused window light from the left casts a gentle shadow to the right. Straight-on framing at bag height, 85mm lens, the wall softly blurred.* The model's README has two more worked examples.
 - **Chat**: no catalog model chats; a user-added one offers `chat` with `messages`, as its README says.
 - **Time series** (forecasting): Chronos-2, Chronos-Bolt, TimesFM 2.5, Granite TTM and T0 forecast (`task:"forecast"`). Each README gives the series layout (one numeric column, its order and frequency) and horizon limits. Read the CSV yourself and pass the values in the shape the schema asks for.
 

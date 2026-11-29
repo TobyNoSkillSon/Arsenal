@@ -64,8 +64,6 @@ struct ToolBand<Name: View, Trailing: View>: View {
     @ViewBuilder let name: Name
     @ViewBuilder let trailing: Trailing
     @Environment(\.palette) private var p
-    /// Kept for callers that read it off the type.
-    static var leading: CGFloat { ToolLayout.bandLeading }
 
     init(detail: String, @ViewBuilder name: () -> Name, @ViewBuilder trailing: () -> Trailing) {
         self.detail = detail; self.name = name(); self.trailing = trailing()

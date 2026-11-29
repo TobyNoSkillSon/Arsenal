@@ -1,7 +1,7 @@
 // Vendored model implementation; source and adaptations: Workers/Perception/licenses/MLXRFDETR/PORTED-FROM.md
 // Utility functions for the RF-DETR decoder.
 //
-// PORT FROM: ../../python/rf-detr/src/rfdetr/models/transformer.py
+// PORT FROM: roboflow/rf-detr src/rfdetr/models/transformer.py
 
 import Foundation
 import MLX

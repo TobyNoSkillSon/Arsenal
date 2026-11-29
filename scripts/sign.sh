@@ -7,7 +7,7 @@
 # (codesign's default for this certificate would say `certificate root`; the explicit form is Vella's and is what
 # release-identity.sh and release.yml compare). macOS ties Microphone and folder permissions to that requirement, and
 # the updater accepts only a download that satisfies the installed app's requirement, so it must never change.
-# The key is never in the login keychain: run through with-release-keychain.sh (local) or ci-keychain.sh (CI); both set
+# The key is never in the login keychain: run through the release keychain wrapper (local) or ci-keychain.sh (CI); both set
 # ARSENAL_SIGN_KEYCHAIN, which is passed to codesign with --keychain.
 # Hardened runtime is on. The app carries one entitlement, audio input, for live transcription from the microphone
 # (Info.plist NSMicrophoneUsageDescription); helpers carry none (no JIT: MLX ships a prebuilt metallib; no
@@ -19,7 +19,7 @@ IDENTITY="$(resolve_identity)"
 KEYCHAIN=()
 [[ -z "${ARSENAL_SIGN_KEYCHAIN:-}" ]] || KEYCHAIN=(--keychain "$ARSENAL_SIGN_KEYCHAIN")
 security find-identity -p codesigning ${ARSENAL_SIGN_KEYCHAIN:+"$ARSENAL_SIGN_KEYCHAIN"} | grep -Fq -- "$IDENTITY" \
-  || die "signing identity $IDENTITY ($SIGN_NAME) is not available; run the build through with-release-keychain.sh"
+  || die "signing identity $IDENTITY ($SIGN_NAME) is not available; To sign, set ARSENAL_SIGN_IDENTITY and ARSENAL_SIGN_KEYCHAIN (CI: scripts/ci-keychain.sh import), or for a local build sign with your own identity: ARSENAL_ALLOW_OTHER_IDENTITY=1 ARSENAL_SIGN_IDENTITY=<sha1>"
 PIN="$(tr '[:upper:]' '[:lower:]' <<<"$IDENTITY")"
 
 # --timestamp=none: a self-signed identity has no timestamp authority.

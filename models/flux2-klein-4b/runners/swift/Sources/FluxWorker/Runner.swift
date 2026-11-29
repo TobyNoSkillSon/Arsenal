@@ -5,6 +5,8 @@ import Flux2Klein
 import Flux3Klein
 import Foundation
 import MLX
+import ModelPrecision
+import ZImage
 
 /// What the runner needs from an engine; the real one is `KleinPipeline`, tests use a fake.
 public protocol ImageEngine: AnyObject {
@@ -71,10 +73,15 @@ final class Runner {
     let loader: (URL, String) throws -> any ImageEngine
     var engine: (any ImageEngine)?
     var flux3: (any Flux3Engine)?
+    var zImage: (any ZImageEngine)?
     var dtype: String?
     let supportDirectory: URL
     var flux3Loader: (URL, @escaping () -> Bool) throws -> any Flux3Engine = { root, cancelled in try Flux3Pipeline.load(snapshot: root, cancelled: cancelled) }
-    var model: String { flux3 != nil ? Flux3Serving.architecture : "flux2-klein-4b" }
+    var zImageLoader: (ZImageVariant, URL, URL, URL, @escaping () -> Bool) throws -> any ZImageEngine = { variant, root, text, vae, cancelled in
+        try ZImagePipeline.load(variant: variant, snapshot: root, textEncoder: text, vae: vae, cancelled: cancelled)
+    }
+    var model: String { zImage?.variant.rawValue ?? (flux3 != nil ? Flux3Serving.architecture : "flux2-klein-4b") }
+    var loaded: Bool { engine != nil || flux3 != nil || zImage != nil }
 
     init(wire: WorkerChannel, jobs: Jobs, support: URL = Runner.support, loader: @escaping (URL) throws -> any ImageEngine = { try KleinPipeline.load(snapshot: $0) }) {
         self.wire = wire; self.jobs = jobs; self.loader = { url, _ in try loader(url) }; self.supportDirectory = support
@@ -100,14 +107,14 @@ final class Runner {
         return [
             "footprint_mb": .number(result == KERN_SUCCESS ? Double(info.phys_footprint) / 1e6 : 0),
             "footprint_peak_mb": .number(result == KERN_SUCCESS ? Double(info.ledger_phys_footprint_peak) / 1e6 : 0),
-            "mlx_active_mb": .number(engine == nil && flux3 == nil ? 0 : Double(Memory.activeMemory) / 1e6),
-            "mlx_cache_mb": .number(engine == nil && flux3 == nil ? 0 : Double(Memory.cacheMemory) / 1e6)
+            "mlx_active_mb": .number(!loaded ? 0 : Double(Memory.activeMemory) / 1e6),
+            "mlx_cache_mb": .number(!loaded ? 0 : Double(Memory.cacheMemory) / 1e6)
         ]
     }
 
     func status() -> JSONObject {
         [
-            "loaded": .bool(engine != nil || flux3 != nil), "dtype": dtype.map(JSONValue.string) ?? .null, "engine": "mlx-swift", "model": .string(model),
+            "loaded": .bool(loaded), "dtype": dtype.map(JSONValue.string) ?? .null, "engine": "mlx-swift", "model": .string(model),
             "fast_exact": false, "memory": memory()
         ]
     }
@@ -124,19 +131,37 @@ final class Runner {
         }
         switch op {
         case "load":
-            guard engine == nil, flux3 == nil else { throw WorkerFailure(code: "already_loaded", message: "Unload this runner before loading another snapshot.") }
+            guard !loaded else { throw WorkerFailure(code: "already_loaded", message: "Unload this runner before loading another snapshot.") }
             let dtype = r["dtype"]?.string ?? "bf16"
             guard ["bf16", "fp16", "int8", "int4"].contains(dtype) else {
                 throw WorkerFailure(code: "unsupported_dtype", message: "Use BF16, FP16, int8 or int4 after intake qualification.")
             }
+            // The folder being loaded: its architecture names it (z-image-turbo, nitrofusion2, flux3-image-klein); none is Klein.
+            let requested = r["config"]?["architecture"]?.string ?? "flux2-klein-4b"
             guard let path = r["weights_dir"]?.string, path.hasPrefix("/") else {
                 throw WorkerFailure(
-                    code: "invalid_weights", message: "Load requires an absolute local weights directory; call arsenal_download(model: flux2-klein-4b) through MCP.")
+                    code: "invalid_weights", message: "Load requires an absolute local weights directory; call arsenal_download(model: \(requested)) through MCP.")
             }
             let root = URL(fileURLWithPath: path).resolvingSymlinksInPath()
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-                throw WorkerFailure(code: "missing_weights", message: "Weights are not installed; call arsenal_download(model: flux2-klein-4b) through MCP.")
+                throw WorkerFailure(code: "missing_weights", message: "Weights are not installed; call arsenal_download(model: \(requested)) through MCP.")
+            }
+            if let variant = ZImageServing.variant(r["config"]?["architecture"]?.string) {
+                let start = Date()
+                Memory.cacheLimit = 256 << 20
+                if jobs.cancelled(number) { throw KleinRequestCancelled() }
+                let loaded = try loadZImage(root, request: r, variant: variant, dtype: dtype) { self.jobs.cancelled(number) }
+                if jobs.cancelled(number) { Memory.clearCache(); throw KleinRequestCancelled() }
+                zImage = loaded; self.dtype = dtype
+                try pushStatus()
+                try wire.reply(
+                    id,
+                    [
+                        "load_s": .number(Date().timeIntervalSince(start)), "engine": "mlx-swift", "dtype": .string(dtype), "memory": memory(),
+                        "engine_reason": "Native Swift/MLX pipeline in the release's BF16 (FP16 overflows in the DiT's attention and feed-forward outputs)."
+                    ])
+                return false
             }
             if r["config"]?["architecture"]?.string == Flux3Serving.architecture {
                 let start = Date()
@@ -144,14 +169,19 @@ final class Runner {
                 if jobs.cancelled(number) { throw KleinRequestCancelled() }
                 let loaded = try loadFlux3(root, dtype: dtype) { self.jobs.cancelled(number) }
                 if jobs.cancelled(number) { Memory.clearCache(); throw KleinRequestCancelled() }
+                // Optimized path (fused element-wise graphs): admitted per Mac by its check against stock, saved.
+                let fastPath = (loaded as? Flux3Pipeline).map { pipeline in
+                    pipeline.qualifyFastPath(enabled: r["fast"]?.bool ?? true, model: Flux3Serving.architecture, weights: root)
+                    return pipeline.fastPath.wire
+                }
                 flux3 = loaded; self.dtype = dtype
                 try pushStatus()
-                try wire.reply(
-                    id,
-                    [
-                        "load_s": .number(Date().timeIntervalSince(start)), "engine": "mlx-swift", "dtype": .string(dtype), "memory": memory(),
-                        "engine_reason": "Native Swift/MLX pipeline in the release's BF16; the float32 VAE is cast to BF16."
-                    ])
+                var reply: JSONObject = [
+                    "load_s": .number(Date().timeIntervalSince(start)), "engine": "mlx-swift", "dtype": .string(dtype), "memory": memory(),
+                    "engine_reason": "Native Swift/MLX pipeline in the release's BF16; the float32 VAE is cast to BF16."
+                ]
+                if let fastPath { reply["fast_path"] = .object(fastPath.mapValues(JSONValue.string)) }
+                try wire.reply(id, reply)
                 return false
             }
             if let missing = KleinWeights.requiredFiles.first(where: { !FileManager.default.fileExists(atPath: root.appendingPathComponent($0).path) }) {
@@ -179,7 +209,10 @@ final class Runner {
                     "engine_reason": "Native Swift/MLX pipeline; stored precision covers transformer and prompt encoder; VAE stays half."
                 ])
         case "generate", "edit":
-            if let flux3 {
+            if let zImage {
+                guard op == "generate" else { throw WorkerFailure(code: "unsupported_op", message: "\(zImage.variant.title) generates from a prompt only.") }
+                try generateZImage(r, engine: zImage); try pushStatus()
+            } else if let flux3 {
                 try generateFlux3(r, operation: op, engine: flux3); try pushStatus()
             } else {
                 guard op == "generate" else { throw WorkerFailure(code: "unsupported_op", message: "FLUX.2 Klein 4B generates from a prompt only.") }
@@ -195,7 +228,7 @@ final class Runner {
         case "status":
             try wire.reply(id, status())
         case "unload":
-            engine = nil; flux3 = nil; dtype = nil
+            engine = nil; flux3 = nil; zImage = nil; dtype = nil
             Memory.clearCache()
             try wire.reply(id, ["unloaded": true]); return true
         case "convert":

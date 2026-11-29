@@ -116,8 +116,8 @@ public struct LoadMemoryRequirement: Codable, Sendable, Equatable {
             let load = ModelTableFigure(metric: .loadPeakMemoryGB, stat: stats.value(.loadPeakMemoryGB)).value
             if known.isEmpty, let load, load > 0 { known.append((load, .loadPeak)) }
         }
-        // A kit-kind model's figures come from its folder quick check, as the table shows them (VM run, 2 Nov: Chronos
-        // showed 0.24 GB in the table and "Memory requirement unknown" in the menu and its window).
+        // A kit-kind model's figures come from its folder quick check, as the table shows them (otherwise the
+        // table shows a figure while the menu and the model's window say "Memory requirement unknown").
         if known.isEmpty, let peak = row?.folderFigures[precision]?.peakMemoryGB.value, peak > 0 { known.append((peak, .unmeasuredPeak)) }
         if !known.contains(where: { [.peak, .unmeasuredPeak].contains($0.1) }) {
             if let ram = row?.formats.first(where: { $0.id == precision })?.ramMB, ram.isFinite, ram > 0 {

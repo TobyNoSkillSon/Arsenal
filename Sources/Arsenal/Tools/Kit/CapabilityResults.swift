@@ -262,7 +262,7 @@ struct TranscriptList: View {
 extension SoundPlayer {
     /// Plays a clip from a time in seconds.
     func play(_ url: URL, at seconds: Double) {
-        guard let length = AudioCache.shape(url)?.seconds, length > 0 else { play(url); return }
+        guard let length = AudioCache.seconds(url), length > 0 else { play(url); return }
         play(url, from: seconds / length)
     }
 }
@@ -283,6 +283,7 @@ struct StemList: View {
     var copy: (URL) -> Void
     /// Save As… for one stem.
     var save: ((URL) -> Void)?
+    @ObservedObject private var audio = AudioCache.shared
     @Environment(\.palette) private var p
 
     var body: some View {

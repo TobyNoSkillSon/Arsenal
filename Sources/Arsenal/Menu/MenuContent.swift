@@ -77,14 +77,6 @@ enum MenuContent {
         }
     }
 
-    /// The ungrouped form names the model on the action line. The status menu does not use it: every model's tools sit under
-    /// the model's name as a header, so a row names only its tool and stays short enough to read in full.
-    static func toolTitle(_ title: String, model: ModelRow, grouped: Bool) -> String {
-        guard !grouped else { return title }
-        let action = title.hasSuffix("\u{2026}") ? String(title.dropLast()) : title
-        return action + " — " + model.name + "\u{2026}"
-    }
-
     /// Models with menu tools (C1), including their folder's plain actions (Speak Clipboard).
     struct ToolSection: Equatable { var row: ModelRow; var tools: [ToolKind]; var actions: [LoadedAction] }
     /// `resolve`: the tools a row's section offers (ToolCenter.resolvedTools places the generic tool's models in their

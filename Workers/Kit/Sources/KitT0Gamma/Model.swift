@@ -235,13 +235,11 @@ final class Transformer: Module {
     }
 
     func callAsFunction(
-        _ x: MLXArray, timeMask: MLXArray, groupMask: MLXArray, rope: RopeTables, checkCancelled: () throws -> Void,
-        capture: ((String, MLXArray) -> Void)? = nil
+        _ x: MLXArray, timeMask: MLXArray, groupMask: MLXArray, rope: RopeTables, checkCancelled: () throws -> Void
     ) rethrows -> MLXArray {
         var hidden = x
         for (index, layer) in layers.enumerated() {
             hidden = layer(hidden, timeMask: timeMask, groupMask: groupMask, rope: rope)
-            capture?("layer.\(index)", hidden)
             try checkCancelled()
         }
         return outNorm(hidden)
@@ -569,30 +567,14 @@ final class Model {
         let groupMask = MLXArray(layout.groupMask(), [patches, 1, rows, rows])
         let rope = RopeTables.make(count: patches, dims: config.embedDim / config.numHeads, halves: config.xposHalves)
 
-        // Lab only: ARSENAL_T0_CAPTURE_DIR saves each component's output for the per-component parity check.
-        var captured: [String: MLXArray] = [:]
-        let captureDir = ProcessInfo.processInfo.environment["ARSENAL_T0_CAPTURE_DIR"]
-        let capture: ((String, MLXArray) -> Void)? = captureDir == nil ? nil : { name, value in captured[name] = value.asType(.float32) }
         let encoded = net.patchEncoder(x, typeIds: typeIds)
-        capture?("encoder", encoded)
-        let hidden = try net.transformer(encoded, timeMask: timeMask, groupMask: groupMask, rope: rope, checkCancelled: check, capture: capture)
+        let hidden = try net.transformer(encoded, timeMask: timeMask, groupMask: groupMask, rope: rope, checkCancelled: check)
         let targetRows = window.targets
         let decoded = net.decoder(hidden[0..<targetRows]).asType(.float32)
         eval(decoded)
         let flat = decoded.asArray(Float.self)
-        if let captureDir {
-            capture?("input", x)
-            capture?("hidden", hidden)
-            capture?("decoder", decoded)
-            capture?("loc", MLXArray(scaled.loc.flatMap { $0.map { Float($0) } }, [rows, window.width]))
-            capture?("scale", MLXArray(scaled.scale.flatMap { $0.map { Float($0) } }, [rows, window.width]))
-            Self.captureCount += 1
-            try MLX.save(arrays: captured, url: URL(fileURLWithPath: captureDir).appendingPathComponent("pass-\(Self.captureCount).safetensors"))
-        }
         return Self.finish(flat, window: window, scaled: scaled, config: config)
     }
-
-    nonisolated(unsafe) static var captureCount = 0
 
     /// Quantile head (q0 = raw0, q_i = q0 + Σ softplus(raw_j)), rescaling with each patch's last-cell statistics
     /// (rescale_predictions), and the forecast steps after the context (_predict_step).

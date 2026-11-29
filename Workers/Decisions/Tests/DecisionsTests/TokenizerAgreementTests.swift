@@ -2,7 +2,8 @@
 // The library tokenizer (swift-transformers, the stock path and the fallback after an optimized-path failure) must
 // produce the same ids as Verdict's fast tokenizers (Exact and Fast) on every text Verdict's fixture gate uses.
 // Requalifies the swift-transformers pin whenever it moves (log: models/laya-english/log/004-native-link.md).
-// Needs the dev weights (ARSENAL_DECISIONS_WEIGHTS) and Verdict's fixtures; skipped when either is absent. CPU only.
+// Needs the dev weights (ARSENAL_DECISIONS_WEIGHTS) and Verdict's fixture folder (ARSENAL_VERDICT_FIXTURES, kept outside
+// this repository); reported as skipped, never as a pass, when either is absent. CPU only.
 import Foundation
 import Testing
 import Hub
@@ -13,10 +14,13 @@ struct TokenizerAgreementTests {
     static let weights = URL(
         fileURLWithPath: ProcessInfo.processInfo.environment["ARSENAL_DECISIONS_WEIGHTS"]
             ?? NSHomeDirectory() + "/Library/Application Support/Arsenal-dev/weights/decisions")
-    static let fixtures = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("Verdict/lab/fixtures")
+    static let fixtures = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ARSENAL_VERDICT_FIXTURES"] ?? "/nonexistent")
+    static func tokenizerDirectory(_ model: String) -> URL { weights.appendingPathComponent(cases.first { $0.0 == model }!.1) }
+    static func inputsPresent(_ model: String) -> Bool {
+        FileManager.default.fileExists(atPath: tokenizerDirectory(model).appendingPathComponent("tokenizer.json").path)
+            && FileManager.default.fileExists(atPath: fixtures.path)
+    }
+    static let anyInputs = cases.contains { inputsPresent($0.0) }
 
     /// (model, tokenizer directory) as each loader reads it.
     static let cases: [(String, String)] = [
@@ -53,11 +57,11 @@ struct TokenizerAgreementTests {
         return out
     }
 
-    @Test(arguments: cases.map(\.0))
+    @Test(.enabled(if: anyInputs, "set ARSENAL_DECISIONS_WEIGHTS and ARSENAL_VERDICT_FIXTURES"), arguments: cases.map(\.0))
     func libraryMatchesFastTokenizer(_ model: String) throws {
-        let dir = Self.weights.appendingPathComponent(Self.cases.first { $0.0 == model }!.1)
+        let dir = Self.tokenizerDirectory(model)
         let tokenData = dir.appendingPathComponent("tokenizer.json"), configData = dir.appendingPathComponent("tokenizer_config.json")
-        guard FileManager.default.fileExists(atPath: tokenData.path), FileManager.default.fileExists(atPath: Self.fixtures.path) else { return }
+        try #require(Self.inputsPresent(model), "missing \(tokenData.path) or \(Self.fixtures.path)")
         let token = try Data(contentsOf: tokenData), config = try Data(contentsOf: configData)
         let fast: (String, Bool) -> [Int]
         if model.hasPrefix("von") {

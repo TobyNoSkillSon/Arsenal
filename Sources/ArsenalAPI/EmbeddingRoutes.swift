@@ -2,21 +2,31 @@
 import Foundation
 import ArsenalCore
 
+/// Inline media files written for one request, removed when it ends.
+final class InlineMediaFiles: @unchecked Sendable {
+    private let lock = NSLock()
+    private var folders: [URL] = []
+    func add(_ folder: URL) { lock.withLock { folders.append(folder) } }
+    func remove() { for folder in lock.withLock({ folders }) { try? FileManager.default.removeItem(at: folder) } }
+}
+
 extension APIRouter {
     func embedding(_ request: HTTPRequest, _ connection: HTTPConnection, cohere: Bool = false) async throws {
         let body = try object(request)
+        let media = InlineMediaFiles()
+        defer { media.remove() }
         var inputs: [JSONValue]
         if cohere {
             if let texts = body["texts"]?.array {
                 inputs = texts
             } else if let images = body["images"]?.array {
-                inputs = try images.map { try embeddingPart(["type": "image_url", "image_url": ["url": $0]]) }
+                inputs = try images.map { try embeddingPart(media: media, ["type": "image_url", "image_url": ["url": $0]]) }
             } else if let parts = body["inputs"]?.array {
                 inputs = try parts.map { input in
                     guard let content = input["content"]?.array, !content.isEmpty && content.count <= 32 else {
                         throw HTTPFailure(422, "Each Cohere input needs 1...32 text, image or audio parts.")
                     }
-                    return ["type": "content", "content": .array(try content.map { try embeddingPart($0) })]
+                    return ["type": "content", "content": .array(try content.map { try embeddingPart(media: media, $0) })]
                 }
             } else {
                 throw HTTPFailure(422, "Supply texts, images or inputs.")
@@ -24,7 +34,7 @@ extension APIRouter {
         } else if let input = body["input"]?.string {
             inputs = [.string(input)]
         } else if let values = body["input"]?.array {
-            inputs = try values.map { $0.object == nil ? $0 : try embeddingPart($0) }
+            inputs = try values.map { $0.object == nil ? $0 : try embeddingPart(media: media, $0) }
         } else {
             throw HTTPFailure(422, "input must be text or an array of text/image/audio parts.")
         }
@@ -69,22 +79,22 @@ extension APIRouter {
         }
         try await connection.respond(["object": "list", "data": data, "model": model, "usage": ["prompt_tokens": tokens, "total_tokens": tokens]])
     }
-    func embeddingPart(_ part: JSONValue) throws -> JSONValue {
+    func embeddingPart(media: InlineMediaFiles, _ part: JSONValue) throws -> JSONValue {
         switch part["type"]?.string {
         case "text":
             guard let text = part["text"]?.string else { throw HTTPFailure(422, "Text part needs text.") }; return .string(text)
         case "image_url":
             let url = part["image_url"]?["url"]?.string ?? part["image_url"]?.string
-            return ["type": "image", "image": ["path": .string(try inlineMedia(url, category: "image"))]]
+            return ["type": "image", "image": ["path": .string(try inlineMedia(url, category: "image", media: media))]]
         case "input_audio":
             guard let format = part["input_audio"]?["format"]?.string, ["wav", "mp3"].contains(format), let data = part["input_audio"]?["data"]?.string else {
                 throw HTTPFailure(422, "Audio part needs data and wav/mp3 format.")
             }
-            return ["type": "audio", "audio": ["path": .string(try inlineMedia("data:audio/" + format + ";base64," + data, category: "audio"))]]
+            return ["type": "audio", "audio": ["path": .string(try inlineMedia("data:audio/" + format + ";base64," + data, category: "audio", media: media))]]
         default: throw HTTPFailure(422, "Unsupported embedding content part.")
         }
     }
-    func inlineMedia(_ value: String?, category: String) throws -> String {
+    func inlineMedia(_ value: String?, category: String, media: InlineMediaFiles) throws -> String {
         guard let value, value.hasPrefix("data:" + category + "/"), let comma = value.firstIndex(of: ","), value[..<comma].hasSuffix(";base64"),
             let data = Data(base64Encoded: String(value[value.index(after: comma)...])), !data.isEmpty, data.count <= 16 * 1024 * 1024
         else {
@@ -98,6 +108,7 @@ extension APIRouter {
         }
         let directory = support.appendingPathComponent("inbox/" + UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        media.add(directory)
         let url = directory.appendingPathComponent("input." + ext); try data.write(to: url, options: .atomic)
         return url.path
     }

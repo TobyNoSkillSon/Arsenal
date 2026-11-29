@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prompt"
+  ],
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32768,
+      "description": "What the image shows: subjects, setting, style, lighting. Text to render goes in quotes, in English or Chinese. At most 512 tokens are read."
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 2048,
+      "multipleOf": 16,
+      "description": "Image width in pixels, a multiple of 16; 1024 when omitted."
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 2048,
+      "multipleOf": 16,
+      "description": "Image height in pixels, a multiple of 16; 1024 when omitted."
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Denoising steps; the model is distilled for 8."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

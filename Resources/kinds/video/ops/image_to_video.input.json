@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-arsenal-file": {
+        "accept": [
+          "image/*"
+        ]
+      },
+      "x-arsenal-control": "image-picker",
+      "description": "The first frame: cropped to fill width x height."
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "What happens in the clip, including its sound: a scene, action, camera and audio described in full sentences."
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 1280,
+      "multipleOf": 64
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 1280,
+      "multipleOf": 64
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Length in seconds, rounded to the model's frame steps (8 frames)."
+    },
+    "fps": {
+      "enum": [
+        24,
+        25,
+        30
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "image",
+    "prompt"
+  ],
+  "additionalProperties": false
+}

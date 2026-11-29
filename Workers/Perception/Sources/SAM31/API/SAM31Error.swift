@@ -19,6 +19,4 @@ public enum SAM31Error: Error, Equatable {
     case invalidImage(String)
     /// No tracked object has this ID.
     case unknownObject(Int)
-    /// Downloading weights failed.
-    case download(String)
 }

@@ -16,7 +16,6 @@ public final class MLXSpeech: SpeechModel {
     /// Qwen3-TTS cloning: a saved voice's reference conditioning (speaker embedding + reference codec tokens),
     /// keyed by the clip's sample bytes, transcript and language. Lives and dies with this loaded model, so a
     /// model change or unload invalidates it; an edited voice has other bytes or text and misses.
-    /// `VIREO_QWEN_REF_CACHE=0` recomputes per request (A/B).
     var intakeAssets: [String: URL] = [:]
     private var conditionings: [(key: String, value: Qwen3TTSModel.Qwen3TTSReferenceConditioning)] = []
     private static let conditioningCacheSize = 4
@@ -174,12 +173,10 @@ public final class MLXSpeech: SpeechModel {
 
     /// Qwen3-TTS (VoiceDesign and Base): VIREO_QWEN_FAST_ROPE (fused RoPE kernel), VIREO_QWEN_FAST_TABLES
     /// (code-predictor rotary/mask tables and frame-sized KV cache) and VIREO_QWEN_FAST_SAMPLER (fused code-predictor
-    /// sampler kernel), default on, "0" off; VIREO_QWEN_FAST_PIPELINE=1 (lab) pipelines the decode loop (no gain
-    /// measured while the step is GPU-bound). Each kernel passes its child-process check before the in-process
+    /// sampler kernel), default on, "0" off. Each kernel passes its child-process check before the in-process
     /// whole-generation self-test.
     func gateQwen(_ qwen: Qwen3TTSModel, weights: URL) {
-        let options = Qwen3TTSModel.FastOptions(pipeline: configuration.optIn("VIREO_QWEN_FAST_PIPELINE"),
-                                                fusedRope: configuration.enabled("VIREO_QWEN_FAST_ROPE"),
+        let options = Qwen3TTSModel.FastOptions(fusedRope: configuration.enabled("VIREO_QWEN_FAST_ROPE"),
                                                 predictorTables: configuration.enabled("VIREO_QWEN_FAST_TABLES"),
                                                 fusedSampler: configuration.enabled("VIREO_QWEN_FAST_SAMPLER"))
         guard !options.isStock else {
@@ -370,9 +367,8 @@ public final class MLXSpeech: SpeechModel {
             let joined = [request.description, request.style].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". Delivery: ")
             prompt = joined.isEmpty ? nil : joined
         }
-        // The request's seed wins; VIREO_SPEECH_SEED (lab parity runs) applies only when the request has none.
         // Both paths below (cached reference conditioning and ordinary) sample after this.
-        if let seed = request.seed ?? configuration.speechSeed { MLXRandom.seed(seed) }
+        if let seed = request.seed { MLXRandom.seed(seed) }
         let reference = request.reference.map { MLXArray(Self.mono($0, rate: model.sampleRate)) }
         // Kokoro takes its language from the voice (af_… US English, ff_… French); a request language does not apply.
         let language = model is KokoroModel ? nil : (request.language ?? "english")
@@ -447,15 +443,13 @@ public final class MLXSpeech: SpeechModel {
         -> Qwen3TTSModel.Qwen3TTSReferenceConditioning {
         let digest = clip.samples.withUnsafeBytes { SHA256.hash(data: $0) }.map { String(format: "%02x", $0) }.joined()
         let key = "\(digest)|\(clip.sampleRate)|\(clip.channels)|\(language)|\(text)"
-        if configuration.qwenReferenceCache, let index = conditionings.firstIndex(where: { $0.key == key }) {
+        if let index = conditionings.firstIndex(where: { $0.key == key }) {
             let hit = conditionings.remove(at: index); conditionings.append(hit); return hit.value
         }
         let value = try qwen.prepareReferenceConditioning(refAudio: audio, refText: text, language: language)
         eval([value.referenceSpeechCodes, value.referenceTextTokenIDs] + (value.speakerEmbedding.map { [$0] } ?? []))
-        if configuration.qwenReferenceCache {
-            conditionings.append((key, value))
-            if conditionings.count > Self.conditioningCacheSize { conditionings.removeFirst() }
-        }
+        conditionings.append((key, value))
+        if conditionings.count > Self.conditioningCacheSize { conditionings.removeFirst() }
         return value
     }
 

@@ -263,7 +263,7 @@ private actor V22MutableSource: CatalogSource {
     await f.service.shutdown()
 }
 
-/// Core review, 2 Nov: Get more models showed SeedVR2 needing 9.2 GB (weights + 768 MB) against the test night's
+/// Get more models once showed SeedVR2 needing 9.2 GB (weights + 768 MB) against the
 /// recorded 38.7 GB peak, so "fits this Mac" and find's RAM need misled smaller Macs.
 @Test func catalogMemoryNeedUsesTheRecordedPeakBeforeTheWeightSize() {
     var row = ModelRow(id: "seedvr2-3b", name: "SeedVR2 3B", kind: "restoration", runner: "native")

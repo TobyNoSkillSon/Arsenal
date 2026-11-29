@@ -24,24 +24,6 @@ public enum WireFrame: Sendable, Equatable {
         }
     }
 }
-public struct FrameDecoder: Sendable {
-    private var buffer = Data()
-    public init() {}
-    public mutating func append(_ bytes: Data) throws -> [WireFrame] {
-        buffer.append(bytes)
-        var frames: [WireFrame] = []
-        while buffer.count >= 4 {
-            let length = Int(buffer.beUInt32(at: 0))
-            guard length <= WireFrame.maximumLength else { throw WireError.oversizedFrame }
-            guard length > 0 else { throw WireError.malformedFrame }
-            guard buffer.count >= 4 + length else { break }
-            frames.append(try WireFrame.decodeBody(Data(buffer.dropFirst(4).prefix(length))))
-            buffer = Data(buffer.dropFirst(4 + length))
-        }
-        return frames
-    }
-    public func finish() throws { if !buffer.isEmpty { throw WireError.truncatedFrame } }
-}
 public enum FrameIO {
     public static func read(from handle: FileHandle) throws -> WireFrame? { try readPacket(from: handle)?.frame }
     public static func readPacket(from handle: FileHandle) throws -> (frame: WireFrame, rawJSON: Data?)? {

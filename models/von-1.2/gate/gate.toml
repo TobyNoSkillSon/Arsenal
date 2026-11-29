@@ -1,10 +1,9 @@
-# Gate = Verdict's pinned-SDK Von gate (Projects/Verdict/lab/tests/test_von_helper.py @ f8177ed), through the Arsenal wire runner,
-# plus typed accuracy on the frozen decisions suite.
-# The fixture files named below are maintainer-only references kept outside this repository.
+# Gate = Verdict's pinned-SDK Von gate (Verdict @ f8177ed), through the Arsenal wire runner, plus typed accuracy on the frozen
+# decisions suite. The SDK reference fixture is not public; gate/parity-von-sdk.json is the public record.
 schema = 1
 model = "von-1.2"
-fixture = "Projects/Verdict/lab/fixtures/von-1.2-sdk.json.gz"     # von-sdk 1.2.2 reference, 5 items x 3 questions
-command = "scripts/mlock gpulock decisions -- python3 Workers/Decisions/scripts/parity.py von von-1.2"
+fixture = "not public: Verdict's von-sdk reference fixture at f8177ed, not distributed"     # von-sdk 1.2.2 reference, 5 items x 3 questions
+command = "python3 Workers/Decisions/scripts/parity.py von von-1.2"
 
 [criteria]
 fp32 = "lab precision (not offered): every probability within 0.0001 of the SDK in single, single-question and five-item modes"

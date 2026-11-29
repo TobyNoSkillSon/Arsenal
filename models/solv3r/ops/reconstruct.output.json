@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "$defs": {
+    "row3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "row4": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65536
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Width, height in pixels."
+    }
+  },
+  "properties": {
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "application/x-ply",
+              "application/json",
+              "application/octet-stream"
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967296
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "mime"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2,
+      "maxItems": 66,
+      "description": "scene (coloured point cloud), cameras (cameras.json), then view-N (depth and confidence) per view."
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 63
+          },
+          "name": {
+            "type": "string"
+          },
+          "image_size": {
+            "$ref": "#/$defs/size"
+          },
+          "c2w": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/row4"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Camera to world, OpenCV axes, world frame of view 0, relative scale."
+          },
+          "K": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/row3"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Intrinsics in pixels at model_size."
+          },
+          "file_id": {
+            "type": "string"
+          },
+          "depth_stride": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64,
+            "description": "The depth file keeps every depth_stride-th row and column of model_size."
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "image_size",
+          "c2w",
+          "K"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2,
+      "maxItems": 64
+    },
+    "model_size": {
+      "$ref": "#/$defs/size"
+    },
+    "calls": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256,
+      "description": "Solver calls made."
+    },
+    "converged": {
+      "type": "boolean",
+      "description": "Adaptive mode reached its tolerance (always true in fixed mode)."
+    },
+    "last_change": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Relative state change of the last call."
+    },
+    "points": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Points in scene.ply."
+    },
+    "confident_points": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Points that passed the confidence filter, before thinning."
+    },
+    "scale": {
+      "type": "string",
+      "const": "relative"
+    },
+    "invalid_pixels": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Pixels left out of the point cloud for non-finite or non-positive depth, confidence or point."
+    },
+    "depth_stride": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "description": "Depth files keep every depth_stride-th row and column (1 = full resolution); absent without depth maps."
+    },
+    "stretched": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Views with another aspect ratio, stretched to the first view's size."
+    }
+  },
+  "required": [
+    "files",
+    "views",
+    "model_size",
+    "calls",
+    "converged",
+    "last_change",
+    "points",
+    "confident_points",
+    "scale",
+    "invalid_pixels"
+  ],
+  "additionalProperties": false
+}

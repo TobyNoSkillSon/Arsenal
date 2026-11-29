@@ -41,7 +41,7 @@ import ArsenalCore
     private func cycle() async throws {
         await table.refresh()
         browser = BrowserController(service: app.service)
-        browser.confirmRemove = { _ in .keepWeights }
+        browser.confirmRemove = { _ in .cancel }
         await browser.refresh()
         window = BrowserWindowController(controller: browser)
         guard let first = item else { throw QAFailure("\(model) is not in the catalog") }

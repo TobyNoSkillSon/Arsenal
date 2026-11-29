@@ -104,7 +104,7 @@ func manifestID(_ manifest: String) -> String? {
     return nil
 }
 
-/// Runs an async tokenizer constructor on the engine's serialized thread, bounded like `localTokenizer`.
+/// Runs an async tokenizer constructor on the engine's serialized thread, waiting at most 60 s.
 func blockingTokenizer(_ make: @escaping @Sendable () async throws -> any Tokenizer) throws -> any Tokenizer {
     final class Box: @unchecked Sendable { var result: Result<any Tokenizer, Error>? }
     let semaphore = DispatchSemaphore(value: 0), box = Box()

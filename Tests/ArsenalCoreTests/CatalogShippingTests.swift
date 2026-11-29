@@ -34,7 +34,7 @@ struct CatalogShippingTests {
             .filter { fm.fileExists(atPath: $0.appendingPathComponent("model.toml").path) }
             .filter { CatalogShipping.includes(try ModelManifest.load($0)) }
         #expect(original.models.count == shippingFolders.count && original.models.count >= 16)
-        // Always compare with the complete repository folders, including after the coordinator signs
+        // Always compare with the complete repository folders, including after a maintainer signs
         // the slim inventory. Only these temporary fixture documents use an ephemeral test key.
         for index in original.models.indices {
             let folder = repo.appendingPathComponent("models/" + original.models[index].id)

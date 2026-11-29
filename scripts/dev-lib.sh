@@ -47,7 +47,20 @@ entry_summary() {
   if (( status == 0 )); then echo "$ENTRY_KIND: passed; log $ENTRY_DIR/run.log"; else echo "$ENTRY_KIND: FAILED (exit $status); log $ENTRY_DIR/run.log"; fi
 }
 prepare_debug() { /usr/bin/python3 scripts/incremental.py prepare "$PWD/.build" debug; }
-record_debug() { /usr/bin/python3 scripts/incremental.py record "$PWD/.build" debug; }
+# recorded_build <scratch> <configuration> <command…>: run a build of the app package, then record it. When a local
+# module's compiled interface changed, incremental.py invalidates its consumers and exits 3: build once more, so no
+# consumer stays compiled against the old interface (scripts/incremental.py says why the driver alone is not enough).
+recorded_build() {
+  local scratch="$1" configuration="$2" status=0
+  shift 2
+  "$@" || return
+  /usr/bin/python3 scripts/incremental.py record "$scratch" "$configuration" || status=$?
+  (( status == 3 )) || return "$status"
+  "$@" || return
+  /usr/bin/python3 scripts/incremental.py record "$scratch" "$configuration"
+}
+# The app package's build and test list (written to .build/test-list.txt) in one step.
+app_test_list() { swift_debug test list --jobs "${ARSENAL_BUILD_JOBS:-2}" "$@" > "$PWD/.build/test-list.txt"; }
 
 # The one native graph (Workers/Package.swift): arsenal-worker-native, the lab tools and every family's tests, with MLX
 # compiled once per configuration in Workers/.build. Its dev helpers mirror the bundle's Helpers/: a copy of the worker,

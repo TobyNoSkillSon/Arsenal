@@ -10,14 +10,18 @@ public struct ResidencySettings: Codable, Sendable, Equatable {
     public var manualIdleMinutes: Int
     public var onDemandIdleMinutes: Int
     public var allowSwap: Bool
-    public init(manualIdleMinutes: Int = 0, onDemandIdleMinutes: Int = 15, allowSwap: Bool = false) {
+    /// A model loaded by hand (the menu's Load or `arsenal_load`) unloads after 15 idle minutes too, like one a request
+    /// loaded. Keep Hot keeps one
+    /// resident; 0 ("Always") still means never. A saved value, 0 included, is kept: it cannot be told from a choice.
+    public static let defaultManualIdleMinutes = 15
+    public init(manualIdleMinutes: Int = defaultManualIdleMinutes, onDemandIdleMinutes: Int = 15, allowSwap: Bool = false) {
         self.manualIdleMinutes = manualIdleMinutes; self.onDemandIdleMinutes = onDemandIdleMinutes; self.allowSwap = allowSwap
     }
     enum CodingKeys: String, CodingKey { case manualIdleMinutes, onDemandIdleMinutes, allowSwap }
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
-            manualIdleMinutes: try values.decodeIfPresent(Int.self, forKey: .manualIdleMinutes) ?? 0,
+            manualIdleMinutes: try values.decodeIfPresent(Int.self, forKey: .manualIdleMinutes) ?? Self.defaultManualIdleMinutes,
             onDemandIdleMinutes: try values.decodeIfPresent(Int.self, forKey: .onDemandIdleMinutes) ?? 15,
             allowSwap: try values.decodeIfPresent(Bool.self, forKey: .allowSwap) ?? false)
     }

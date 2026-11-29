@@ -1,6 +1,6 @@
 +++
 hypothesis = "A narrowly configured Klein runner can remain offline without claiming untested model quality."
-change = "Added local-only framed runner, CPU fake-engine supervisor fixtures, explicit offline guards and output containment; stopped heavy weight downloads at the owner's scope change."
+change = "Added local-only framed runner, CPU fake-engine supervisor fixtures, explicit offline guards and output containment; stopped heavy weight downloads after a scope change."
 measurement = "Twelve CPU tests passed, the unchanged mflux entry imported successfully, and the complete hash-locked wheel environment was sized; no trained FLUX model inference or benchmark occurred."
 verdict = "kept"
 numbers = { cpu_tests = 12, distributions = 56, installed_environment_bytes = 1081523104, official_snapshot_bytes = 15980140843, official_image_runs = 0 }

@@ -59,7 +59,7 @@ extension RuntimeTimingTests {
     let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let code =
         "import sys; sys.path.insert(0, \(String(reflecting: repo.appendingPathComponent("Tests/Fixtures/Workers").path))); exec(open(\(String(reflecting: repo.appendingPathComponent("Tests/Fixtures/Workers/raw_worker.py").path))).read())"
-    let w = WorkerProcess(); var launch = stubLaunch("decisions"); launch.executable = URL(fileURLWithPath: "/opt/homebrew/bin/python3"); launch.arguments = ["-I", "-c", code]
+    let w = WorkerProcess(); var launch = stubLaunch("decisions"); launch.executable = URL(fileURLWithPath: "/usr/bin/python3"); launch.arguments = ["-I", "-c", code]
     try await w.start(launch)
     let result = try await w.request(op: "decide", params: ["body": "original"])
     #expect(result["_raw_body"]?.string == "{\"answers\":{\"é\":1,\"e\\u0301\":2},\"usage\":{\"x\":0.1234567890123456789}}")
@@ -108,7 +108,7 @@ actor RawFixtureService: ModelsService {
     let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let code =
         "import sys; sys.path.insert(0, \(String(reflecting: repo.appendingPathComponent("Tests/Fixtures/Workers").path))); exec(open(\(String(reflecting: repo.appendingPathComponent("Tests/Fixtures/Workers/raw_worker.py").path))).read())"
-    let w = WorkerProcess(); var launch = stubLaunch("decisions"); launch.executable = URL(fileURLWithPath: "/opt/homebrew/bin/python3"); launch.arguments = ["-I", "-c", code]
+    let w = WorkerProcess(); var launch = stubLaunch("decisions"); launch.executable = URL(fileURLWithPath: "/usr/bin/python3"); launch.arguments = ["-I", "-c", code]
     try await w.start(launch)
     let service: any ModelsService = RawFixtureService(worker: w)
     let bytes = try await service.runRaw(id: "fixture", op: "decide", params: ["body": "error"])
@@ -122,7 +122,7 @@ actor RawFixtureService: ModelsService {
 func runtimeFixtureLaunch() -> WorkerLaunch {
     var launch = stubLaunch()
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    launch.executable = URL(fileURLWithPath: "/opt/homebrew/bin/python3")
+    launch.executable = URL(fileURLWithPath: "/usr/bin/python3")
     launch.arguments = ["-I", root.appendingPathComponent("Fixtures/runtime_worker.py").path]
     launch.log = URL(fileURLWithPath: "/tmp/arsenal-runtime/logs/\(UUID().uuidString).log")
     return launch
@@ -183,7 +183,7 @@ extension RuntimeTimingTests {
     // the 200 ms reader grace need the same busy-machine allowance as the other lifecycle checks.
     let commandStart = ContinuousClock.now
     let result = try await runBoundedCommand(
-        URL(fileURLWithPath: "/opt/homebrew/bin/python3"), ["-I", "-c", "import os,time; p=os.fork(); time.sleep(60) if p == 0 else None"], environment: [:], log: log, timeout: 15)
+        URL(fileURLWithPath: "/usr/bin/python3"), ["-I", "-c", "import os,time; p=os.fork(); time.sleep(60) if p == 0 else None"], environment: [:], log: log, timeout: 15)
     #expect(result.isEmpty); #expect(ContinuousClock.now - commandStart < .seconds(15))
 }
 @Test func runtimeEnvironmentAllowlistAndLogCap() async throws {
@@ -242,7 +242,7 @@ extension RuntimeTimingTests {
 @Test func runtimeBoundedCommandEnvironmentAndLogs() async throws {
     let log = URL(fileURLWithPath: "/tmp/arsenal-runtime/logs/fixture-command-\(UUID().uuidString).log")
     let text = try await runBoundedCommand(
-        URL(fileURLWithPath: "/opt/homebrew/bin/python3"), ["-I", "-c", "import os,json; os.write(2,b'x'*(6*1024*1024)); print(json.dumps(dict(os.environ)))"],
+        URL(fileURLWithPath: "/usr/bin/python3"), ["-I", "-c", "import os,json; os.write(2,b'x'*(6*1024*1024)); print(json.dumps(dict(os.environ)))"],
         environment: [
             "UV_CACHE_DIR": "/tmp/arsenal-runtime/uv", "UV_NO_CONFIG": "1", "OPENAI_API_KEY": "secret", "AWS_SECRET_ACCESS_KEY": "secret", "HF_HUB_OFFLINE": "1",
             "PYTHONPATH": "secret", "UV_INDEX_URL": "secret"
@@ -264,7 +264,7 @@ extension RuntimeTimingTests {
     }
     let start = ContinuousClock.now
     let text = try await runBoundedCommand(
-        URL(fileURLWithPath: "/opt/homebrew/bin/python3"),
+        URL(fileURLWithPath: "/usr/bin/python3"),
         [
             "-I", "-c",
             "import os,time; r,w=os.pipe(); p=os.fork()\nif p==0:\n os.close(r); os.setsid(); open(\(String(reflecting: receipt.path)), 'w').write(str(os.getpid())); print(os.getpid(),flush=True); os.write(w,b'1'); time.sleep(60)\nelse:\n os.close(w); os.read(r,1)"

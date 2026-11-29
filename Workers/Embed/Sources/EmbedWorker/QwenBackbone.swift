@@ -235,7 +235,7 @@ final class EmbedQwenModelInner: Module {
     @ModuleInfo(key: "embed_tokens") var embedTokens: Embedding
 
     /// The sequence of Transformer layers that form the depth of the model.
-    fileprivate let layers: [TransformerBlock]
+    let layers: [TransformerBlock]
 
     /// The final normalization layer applied after all transformer blocks.
     let norm: RMSNorm

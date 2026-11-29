@@ -1,5 +1,6 @@
 import Foundation
 import MLX
+import VellaSTT
 
 struct DemucsComplexSpectrogram {
     let real: MLXArray

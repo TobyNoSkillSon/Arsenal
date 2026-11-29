@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Offscreen command acceptance; optional parity with pre-fold helper binaries. No real weights."""
+"""Offscreen acceptance of the headless `catalog` and `runner-check` commands on every model folder. No real weights."""
 import argparse
 import fcntl
 import json
@@ -16,11 +16,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--arsenal', type=Path, required=True)
     parser.add_argument('--stub-worker', type=Path, required=True)
-    parser.add_argument('--legacy-catalog', type=Path)
-    parser.add_argument('--legacy-runner-check', type=Path)
     options = parser.parse_args()
     app, stub = options.arsenal.resolve(), options.stub_worker.resolve()
-    legacy = {'catalog': options.legacy_catalog, 'runner-check': options.legacy_runner_check}
     folders = sorted(p for p in (ROOT / 'models').iterdir() if p.is_dir() and not p.name.startswith('.'))
     records = []
     with tempfile.TemporaryDirectory(prefix='arsenal-headless-') as temporary:
@@ -39,17 +36,16 @@ def main():
             fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
             def check(command, arguments, *, expected=None, output=None, results=False):
-                def invoke(prefix, label):
+                def invoke(prefix):
                     argv = [str(v) for v in arguments]
-                    result_dir = root / f'{len(records)}-{label}'
+                    result_dir = root / f'{len(records)}'
                     if results:
                         argv += ['--results', str(result_dir)]
                     process = subprocess.run([*prefix, *argv], env=environment, cwd=ROOT,
                                              capture_output=True, text=True, timeout=60)
                     stdout = process.stdout.replace(str(result_dir), '<results>')
                     stderr = process.stderr.replace(str(result_dir), '<results>')
-                    # Existing schema diagnostics walk Swift dictionaries; their order varies
-                    # even between runs of the same legacy executable. Compare their full contents.
+                    # Schema diagnostics walk Swift dictionaries, so their order varies between runs: sort them.
                     lines = []
                     for line in stdout.splitlines(keepends=True):
                         if line.startswith('FAIL op ') and '; ' in line:
@@ -63,10 +59,7 @@ def main():
                         report.pop('date', None)
                     return process.returncode, stdout, stderr, report
 
-                actual = invoke([str(app), command], 'new')
-                if legacy[command]:
-                    baseline = invoke([str(legacy[command].resolve())], 'old')
-                    assert actual == baseline, (command, arguments, actual, baseline)
+                actual = invoke([str(app), command])
                 if expected is not None:
                     assert actual[0] == expected, (command, arguments, actual)
                 if output is not None:
@@ -76,8 +69,8 @@ def main():
                 records.append({'command': command, 'arguments': [str(v) for v in arguments],
                                 'exit': actual[0], 'cases': actual[3]['cases'] if actual[3] else None})
 
-            check('catalog', [], expected=0, output='arsenal-catalog fingerprint')
-            check('catalog', ['--help'], expected=0, output='arsenal-catalog fingerprint')
+            check('catalog', [], expected=0, output='fingerprint <dir>')
+            check('catalog', ['--help'], expected=0, output='fingerprint <dir>')
             check('catalog', ['unknown'], expected=1)
             check('catalog', ['fingerprint'], expected=1)
             check('catalog', ['validate', '--all'], expected=0, output=f'Valid: {len(folders)} model folders')
@@ -91,14 +84,13 @@ def main():
             for folder in folders:
                 check('catalog', ['validate', folder], expected=0)
                 check('catalog', ['fingerprint', folder], expected=0)
-                # Compare full protocol/error paths using the same CPU stub on real declarations.
-                # Stub failures are retained; this is entry-point parity, not model qualification.
+                # Full protocol/error paths with the CPU stub on real declarations. Stub failures are expected;
+                # this checks the entry point, not the model.
                 kind = next(line.split('=', 1)[1].strip().strip('"') for line in
                             (folder / 'model.toml').read_text().splitlines() if line.startswith('kind ='))
                 check('runner-check', [stub, '--kind', kind, '--model', folder,
                                        '--kind-dir', ROOT / 'Resources/kinds', '--timeout', '1'], results=True)
-    print(json.dumps({'checks': len(records), 'legacy_parity': bool(all(legacy.values())),
-                      'occupied_app_lock_unchanged': True, 'real_weights_loaded': False,
+    print(json.dumps({'checks': len(records), 'occupied_app_lock_unchanged': True, 'real_weights_loaded': False,
                       'records': records}, indent=2))
 
 

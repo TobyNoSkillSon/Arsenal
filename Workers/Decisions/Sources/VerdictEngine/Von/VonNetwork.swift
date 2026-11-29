@@ -14,18 +14,10 @@ final class VonNetwork {
     static func dtype(bits: Int) -> DType { .float16 }
     /// Eligible Linear matrices and the token embedding use affine group 64 at int8/int4.
     static let quantGroup = 64
-    /// Keep the residual stream in f32 while the GEMMs run in the (half) weight dtype: VERDICT_VON_RESIDUAL=fp32.
-    static let residualF32 = false
-    /// Diagnostic/curve knob: encoder layers kept entirely in f32 (weights and compute), e.g. "0-3,27".
-    static let f32Layers = Set<Int>()
-    static func layerIndex(_ name: String) -> Int? {
-        guard name.hasPrefix("layers.") else { return nil }
-        return Int(name.dropFirst(7).prefix { $0 != "." })
-    }
-    static let fusedGeGLU = ProcessInfo.processInfo.environment["VERDICT_VON_GEGLU"] != "0"
-    static let windowEnabled = ProcessInfo.processInfo.environment["VERDICT_VON_WINDOW"] != "0"
+    static let fusedGeGLU = true
+    static let windowEnabled = true
     /// Rows shorter than this keep the dense local mask (as Laya: the window covers nearly everything below ~700).
-    static let windowMinimum = Int(ProcessInfo.processInfo.environment["VERDICT_VON_WINDOW_MIN"] ?? "") ?? 768
+    static let windowMinimum = 768
 
     let config: LayaEncoderConfiguration
     let independent: Bool
@@ -65,7 +57,7 @@ final class VonNetwork {
         return try body()
     }
     func qualifySmallM(model: String, bits: Int, allowed: Bool, modelCheck: () -> (pass: Bool, detail: String)) {
-        let ineligible: String? = quantBits > 0 ? "\(quantBits)-bit weights" : dtype == .float32 ? "f32 weights" : !Self.f32Layers.isEmpty ? "f32 layers" : nil
+        let ineligible: String? = quantBits > 0 ? "\(quantBits)-bit weights" : nil
         smallM.qualify(model: model, bits: bits, defaultOn: false, allowed: allowed, ineligible: ineligible, modelCheck: modelCheck)
         graph.smallM = smallMActive
     }
@@ -100,8 +92,7 @@ final class VonNetwork {
             if name == embeddingKey && embedding != nil { continue }
             try autoreleasepool {
             let raw = try source(i, name, shape)
-            let f32Layer = Self.layerIndex(name).map { Self.f32Layers.contains($0) } == true
-            if quantBits > 0, !f32Layer, !keepsHalf(name), name.hasSuffix(".weight"), shape.count == 2, shape.reduce(1, *) >= 65_536, shape[1] % Self.quantGroup == 0 {
+            if quantBits > 0, !keepsHalf(name), name.hasSuffix(".weight"), shape.count == 2, shape.reduce(1, *) >= 65_536, shape[1] % Self.quantGroup == 0 {
                 // Source is the verified selected-half archive; scales and biases keep that half.
                 let (w, s, b) = MLX.quantized(raw, groupSize: Self.quantGroup, bits: quantBits)
                 let entry = (w, s.asType(dtype), b?.asType(dtype))
@@ -336,20 +327,16 @@ private final class VonGraph {
         var x = embedding.map { $0(ids) } ?? arrays["embeddings.tok_embeddings.weight"]![ids]
         x = norm(x, "embeddings.norm")
         output("embedding", x)
-        let wide = VonNetwork.residualF32 && dtype != .float32
-        if wide { x = x.asType(.float32) }
         for i in 0..<config.num_hidden_layers {
             x = input("layer-\(i)", x)
-            let layerType: DType = VonNetwork.f32Layers.contains(i) ? .float32 : dtype
-            func narrow(_ y: MLXArray) -> MLXArray { y.dtype == layerType ? y : y.asType(layerType) }
-            if !wide && x.dtype != dtype { x = x.asType(dtype) }
+            func narrow(_ y: MLXArray) -> MLXArray { y.dtype == dtype ? y : y.asType(dtype) }
+            if x.dtype != dtype { x = x.asType(dtype) }
             let prefix = "layers.\(i)", kind = config.kind(i), base = config.ropeBase(kind)
             let y = narrow(i == 0 ? x : norm(x, prefix + ".attn_norm"))
             x = attention(y, prefix + ".attn", global: kind == "full_attention", masks: masks, rope: tables[base], base: base, residual: x)
             let mlp = linear(narrow(norm(x, prefix + ".mlp_norm")), prefix + ".mlp.Wi")
             let halves = split(mlp, parts: 2, axis: -1)
             x = linear(fuseGeGLU ? vonGeGLU(halves[0], halves[1]) : gelu(halves[0]) * halves[1], prefix + ".mlp.Wo", residual: x)
-            if wide && x.dtype != .float32 { x = x.asType(.float32) }
             output("layer-\(i)", x)
         }
         // Gather marker rows before the final norm/scorer; learned operations keep the selected half.

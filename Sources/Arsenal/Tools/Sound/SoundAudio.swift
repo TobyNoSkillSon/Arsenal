@@ -16,9 +16,18 @@ struct AudioShape: Equatable {
 
     static let buckets = 240
 
+    #if DEBUG
+        /// Reads that ran on the main thread (tests: a take's envelope is never decoded there).
+        nonisolated(unsafe) static var mainThreadReads = 0
+    #endif
+
     /// Reads the whole file in blocks (a 380 s stereo take at 44.1 kHz is about 33 M samples; nothing is kept but the
-    /// peaks). Nil when the file is not audio AVFoundation can read.
+    /// peaks). Nil when the file is not audio AVFoundation can read. Seconds of work for a long take: call it through
+    /// `load` (off the main thread), never from the main actor.
     static func read(_ url: URL, buckets: Int = AudioShape.buckets) -> AudioShape? {
+        #if DEBUG
+            if Thread.isMainThread { mainThreadReads += 1 }
+        #endif
         guard let file = try? AVAudioFile(forReading: url) else { return nil }
         let format = file.processingFormat
         let frames = file.length
@@ -33,17 +42,40 @@ struct AudioShape: Equatable {
             do { try file.read(into: buffer, frameCount: block) } catch { break }
             let n = Int(buffer.frameLength)
             guard n > 0, let data = buffer.floatChannelData else { break }
-            for c in 0..<Int(format.channelCount) {
-                let samples = data[c]
-                for i in 0..<n {
-                    let bucket = min(peaks.count - 1, Int((Int64(i) + position) * Int64(peaks.count) / frames))
-                    let v = abs(samples[i])
-                    if v > peaks[bucket] { peaks[bucket] = v }
+            // Frame f belongs to bucket f * count / frames: walk the block one bucket's run at a time, so the division
+            // happens once per bucket boundary instead of once per sample.
+            let count = Int64(peaks.count), end = position + AVAudioFramePosition(n)
+            var start = position
+            while start < end {
+                let bucket = min(count - 1, start * count / frames)
+                let next = bucket == count - 1 ? end : min(end, ((bucket + 1) * frames + count - 1) / count)
+                var peak = peaks[Int(bucket)]
+                for c in 0..<Int(format.channelCount) {
+                    let samples = data[c]
+                    for i in Int(start - position)..<Int(next - position) {
+                        let v = abs(samples[i])
+                        if v > peak { peak = v }
+                    }
                 }
+                peaks[Int(bucket)] = peak
+                start = next
             }
             position += AVAudioFramePosition(n)
         }
         return AudioShape(seconds: seconds, sampleRate: format.sampleRate, channels: Int(format.channelCount), peaks: peaks.map { min(1, $0) })
+    }
+
+    /// `read` on a background queue (GCD, not the cooperative pool: a blocking file decode must not hold one of its
+    /// few threads, nor wait behind them).
+    static func load(_ url: URL, buckets: Int = AudioShape.buckets) async -> AudioShape? {
+        await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async { done.resume(returning: read(url, buckets: buckets)) }
+        }
+    }
+    /// The file's length from its header alone (no samples are decoded).
+    static func seconds(_ url: URL) -> Double? {
+        guard let file = try? AVAudioFile(forReading: url), file.processingFormat.sampleRate > 0 else { return nil }
+        return Double(file.length) / file.processingFormat.sampleRate
     }
 
     /// "0:05", "1:02", "0:00.4" for a clip under a second.

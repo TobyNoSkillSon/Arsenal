@@ -4,8 +4,7 @@ import PackageDescription
 let package = Package(
     name: "ArsenalChat", platforms: [.macOS("26.0")],
     products: [
-        .executable(name: "arsenal-worker-chat", targets: ["arsenal-worker-chat"]),
-        // The worker as a library, so Workers/Native links voices and chat into one binary with one MLX copy.
+        // The worker as a library: the shipped arsenal-worker-native (Workers/Package.swift) links ChatWorker.
         .library(name: "ChatWorker", targets: ["ChatWorker"])
     ],
     dependencies: [
@@ -24,6 +23,5 @@ let package = Package(
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
                 .product(name: "Tokenizers", package: "swift-transformers")
             ]),
-        .target(name: "ChatWorker", dependencies: ["ChatContract", "ChatEngine", .product(name: "ArsenalWire", package: "ArsenalWire")]),
-        .executableTarget(name: "arsenal-worker-chat", dependencies: ["ChatWorker"])
+        .target(name: "ChatWorker", dependencies: ["ChatContract", "ChatEngine", .product(name: "ArsenalWire", package: "ArsenalWire")])
     ], swiftLanguageModes: [.v6])

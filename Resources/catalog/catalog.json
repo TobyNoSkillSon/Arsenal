@@ -46,9 +46,9 @@
       "sha256" : "8a5a704c055aec7cf21cde961a02ed9845077568f4ef1a034b3be4ed17f0cb0a"
     },
     {
-      "bytes" : 1299,
+      "bytes" : 1456,
       "path" : "chat.toml",
-      "sha256" : "d25b7c7125362d5a96a45785cd4afccb048acf1786cac749c7782697903e4e06"
+      "sha256" : "5a0d4d3528197d4700d88c19e235b07d7a419bd0fb169b7bb4443310cf8c2ce4"
     },
     {
       "bytes" : 6417,
@@ -79,6 +79,16 @@
       "bytes" : 995,
       "path" : "chat/ops/extract.output.json",
       "sha256" : "e2f71ec90b998f96d479916079efd60cc6f33ea1caec3cbae1fae099ab4d45a7"
+    },
+    {
+      "bytes" : 1022,
+      "path" : "chat/ops/proofread.input.json",
+      "sha256" : "19c48fddfde5f042e4fb1951c95d59f31251ed9432728b86d9804b349aad4912"
+    },
+    {
+      "bytes" : 1519,
+      "path" : "chat/ops/proofread.output.json",
+      "sha256" : "24801089b96ac433a939e52ea4c4f01e3c871b6cc9be1a10c89838360995a870"
     },
     {
       "bytes" : 1195,
@@ -711,6 +721,26 @@
       "sha256" : "b239cc5b7939ef5264828faced376d0078c22f8469e7e1f6943e9ade9ad8f5a6"
     },
     {
+      "bytes" : 817,
+      "path" : "video.toml",
+      "sha256" : "bd1ba928851fd9d8d54824eb2d36f7e3de0f0776781e9f55a06f69415fbca325"
+    },
+    {
+      "bytes" : 1053,
+      "path" : "video/ops/generate_video.input.json",
+      "sha256" : "e092fb9b12bf6a681def5a73937aa3d8a41953b336aee8e4fb83eb8dfcef808a"
+    },
+    {
+      "bytes" : 1534,
+      "path" : "video/ops/image_to_video.input.json",
+      "sha256" : "f932b32c67f6cfe1bc4bdf83b396f61f225a9cf27102d46c0740ff433d592e74"
+    },
+    {
+      "bytes" : 2010,
+      "path" : "video/ops/video.output.json",
+      "sha256" : "5ae82829d0960c49f36d88c2ee848691cbf56e3255c776eb3c43b6a8231b1566"
+    },
+    {
       "bytes" : 1666,
       "path" : "video/reference.toml",
       "sha256" : "9bd212b17644af9db1aaeca512b48775c4c2d84e25954b8db284bd38c43eb360"
@@ -770,9 +800,9 @@
     {
       "files" : [
         {
-          "bytes" : 19991,
+          "bytes" : 20158,
           "path" : "README.md",
-          "sha256" : "779b62a5f622abdfbd03f7a18323c249dea36ebb82203fd3bca5f43a60bd88ab"
+          "sha256" : "a4bca887596d5c0b93df45f99b30656a1fcffb57ca0b640558624241b554e0c5"
         },
         {
           "bytes" : 188,
@@ -790,9 +820,9 @@
           "sha256" : "0aad0373fbbb7de387fbc04147c723e3e13e89146b0bf5d8c5be6cf642b826e2"
         },
         {
-          "bytes" : 1026,
+          "bytes" : 1017,
           "path" : "log/002-integrated.md",
-          "sha256" : "517779662b65991407584506e259b084e20a022e4e7ca6facd13a963d55f3eb0"
+          "sha256" : "ac21e653e97542f79ac598f78503bd1105f77c201c957b9a2344bd994b4123d1"
         },
         {
           "bytes" : 535,
@@ -800,9 +830,14 @@
           "sha256" : "2d0154d924108fc9807550d9d9654ccf557bc51e3e3ba87285d98fcf3069f0b0"
         },
         {
-          "bytes" : 2455,
+          "bytes" : 2449,
           "path" : "log/004-bf16-lyric-encoder.md",
-          "sha256" : "0a7ec530647b82962e9c90430033859bd46ee097f42b613c506da89f172ead05"
+          "sha256" : "311c0b668d17166ea5fbf541e15ac77ea0e776fa9d4e1e9135ad2182e4dd32b4"
+        },
+        {
+          "bytes" : 1223,
+          "path" : "log/005-pipelined-planner-rejected.md",
+          "sha256" : "574823696e0ea396ca681546968b331c07cc7f830b791700f2b75846e3a3aeac"
         },
         {
           "bytes" : 6377,
@@ -810,9 +845,9 @@
           "sha256" : "df6e44ea8f87a253004a60f4c64b1911d8076ce52b91735933e42eb22f54b3cf"
         },
         {
-          "bytes" : 7461,
+          "bytes" : 7463,
           "path" : "ops/generate_music.input.json",
-          "sha256" : "1ca0ee246051abd0c10188b084bf96f73556a61d958675321fc8e6b76ba29228"
+          "sha256" : "81ba7c621215296ae710dc2773bb9d40204ce263993091223e2ea351afe8624f"
         },
         {
           "bytes" : 1299,
@@ -1466,6 +1501,443 @@
     {
       "files" : [
         {
+          "bytes" : 1468,
+          "path" : "README.md",
+          "sha256" : "282859a172c7aea50be18d7fd05bcce532317bfa4eaa81f10f296cb8dbdc7eb2"
+        },
+        {
+          "bytes" : 213,
+          "path" : "bench/bench.toml",
+          "sha256" : "a96cdce4b58fc0d02758a6ae2c85a9149cd00373644fa5b3401d50e106c194ed"
+        },
+        {
+          "bytes" : 265,
+          "path" : "gate/gate.toml",
+          "sha256" : "be99c40ce2a2f1c9a5add0b6aa3c580aaacc848a7b541401bb2fb280ffa817c4"
+        },
+        {
+          "bytes" : 2853,
+          "path" : "log/001-intake.md",
+          "sha256" : "95f5c066e4c4983b7f2c5449d8389d615056bd65a5cbe5f30ff7626be71bfa5e"
+        },
+        {
+          "bytes" : 3100,
+          "path" : "log/002-dflash.md",
+          "sha256" : "057f6ace27606e7aced344eb9937883a4d10f93ad81b83da408e62a24a19a40a"
+        },
+        {
+          "bytes" : 10054,
+          "path" : "model.toml",
+          "sha256" : "cd63eece50059d991db6ef64139724544362fd7e4739caaf497d649ef8a41425"
+        },
+        {
+          "bytes" : 2618,
+          "path" : "ops/chat.input.json",
+          "sha256" : "462d9ae714f49486a353b8b85ac58d13cd5b8b6dca01e0de95058c5e70a839b6"
+        },
+        {
+          "bytes" : 736,
+          "path" : "ops/chat.output.json",
+          "sha256" : "f87b6ebcced4ccb4f0a756d853d448e87fc4bdde3ee91c2949e50c66d4eaef31"
+        },
+        {
+          "bytes" : 1344,
+          "path" : "ops/count_tokens.input.json",
+          "sha256" : "7a61f372d606d9e6e176642b045c8b20cd3bd1672bda1c43f5af8dd55afc5d27"
+        },
+        {
+          "bytes" : 207,
+          "path" : "ops/count_tokens.output.json",
+          "sha256" : "d41c1122606c17dba852b54f25fba95f8124d5689e86083bfe3cfc53f24daff0"
+        },
+        {
+          "bytes" : 1022,
+          "path" : "ops/proofread.input.json",
+          "sha256" : "19c48fddfde5f042e4fb1951c95d59f31251ed9432728b86d9804b349aad4912"
+        },
+        {
+          "bytes" : 1519,
+          "path" : "ops/proofread.output.json",
+          "sha256" : "24801089b96ac433a939e52ea4c4f01e3c871b6cc9be1a10c89838360995a870"
+        },
+        {
+          "bytes" : 457,
+          "path" : "runners/native/README.md",
+          "sha256" : "545bcddd4c46a22303aa7893a64e42942a29a22a0ddceb5d5814403313da51b0"
+        },
+        {
+          "bytes" : 680,
+          "path" : "settings.toml",
+          "sha256" : "5a7473e747c75a169b7774e72e603ae9568c26cae15b0c9e91558b1032d76097"
+        }
+      ],
+      "manifest" : {
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "context" : 32768,
+        "description" : "Bielik 11B v3.0 Instruct is SpeakLeash's Polish language model: Mistral 7B v0.2's design depth-upscaled to 50 layers and 11 billion parameters, trained with ACK Cyfronet AGH on text in 32 European languages with Polish emphasis, then instruction-tuned, DPO-aligned and RL-tuned. Arsenal runs SpeakLeash's own MLX 8-bit release.",
+        "facets" : {
+          "modalities_in" : [
+            "text"
+          ],
+          "modalities_out" : [
+            "text"
+          ]
+        },
+        "format" : [
+          {
+            "bits_per_weight" : 16,
+            "id" : "bf16",
+            "runners" : [
+
+            ],
+            "source" : "vendor",
+            "storage" : "bf16"
+          },
+          {
+            "bits_per_weight" : 4.5,
+            "id" : "int4",
+            "profile" : {
+              "default_bits" : 4,
+              "group_size" : 64
+            },
+            "ram_mb" : 8000,
+            "runners" : [
+              "native"
+            ],
+            "source" : "vendor",
+            "storage" : "affine"
+          },
+          {
+            "bits_per_weight" : 8.5,
+            "id" : "int8",
+            "profile" : {
+              "default_bits" : 8,
+              "group_size" : 64
+            },
+            "ram_mb" : 14000,
+            "runners" : [
+              "native"
+            ],
+            "source" : "vendor",
+            "storage" : "affine"
+          }
+        ],
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "Writing and answering in natural Polish",
+          "Judging whether Polish text sounds native: calques, collocations, word order",
+          "Polish summaries and rewrites"
+        ],
+        "id" : "bielik-11b-v3.0-instruct",
+        "kind" : "chat",
+        "languages" : [
+          "pl",
+          "en",
+          "de",
+          "cs",
+          "sk",
+          "uk",
+          "ru",
+          "fr",
+          "es",
+          "it",
+          "nl",
+          "pt",
+          "sv",
+          "da",
+          "no",
+          "fi",
+          "et",
+          "lt",
+          "lv",
+          "hu",
+          "ro",
+          "bg",
+          "hr",
+          "sr",
+          "bs",
+          "sl",
+          "el",
+          "tr",
+          "sq",
+          "is",
+          "be"
+        ],
+        "licence" : {
+          "commercial" : true,
+          "name" : "Apache License 2.0",
+          "spdx" : "Apache-2.0",
+          "url" : "https://huggingface.co/speakleash/Bielik-11B-v3.0-Instruct-MLX-8bit/blob/d58d509797388a5e17b150b4ba5699c1f31882a0/README.md"
+        },
+        "limits" : [
+          "Runs SpeakLeash's own MLX 8-bit and 4-bit releases; the 16-bit release is gated on Hugging Face and has no runner in Arsenal. The 4-bit tier's quality is unchecked.",
+          "Text only: no images, tools or JSON mode; ask for JSON in the prompt.",
+          "32,768-token context.",
+          "Strongest in Polish; English and other European languages are weaker than in larger general models."
+        ],
+        "name" : "Bielik 11B v3.0 Instruct",
+        "native_context" : 32768,
+        "op" : [
+          {
+            "input" : "ops/chat.input.json",
+            "name" : "chat",
+            "output" : "text-stream",
+            "output_schema" : "ops/chat.output.json",
+            "stream" : true,
+            "title" : "Chat"
+          },
+          {
+            "input" : "ops/proofread.input.json",
+            "name" : "proofread",
+            "output" : "json",
+            "output_schema" : "ops/proofread.output.json",
+            "stream" : false,
+            "title" : "Proofread"
+          },
+          {
+            "input" : "ops/count_tokens.input.json",
+            "name" : "count_tokens",
+            "output" : "json",
+            "output_schema" : "ops/count_tokens.output.json",
+            "stream" : false,
+            "title" : "Count tokens"
+          }
+        ],
+        "params" : "11.2B",
+        "publisher" : "SpeakLeash",
+        "purpose" : "Polish chat and proofreading",
+        "released" : 2025,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "chat"
+          }
+        ],
+        "schema" : 2,
+        "selection" : {
+          "default" : "native"
+        },
+        "setting" : [
+          {
+            "applies" : "load",
+            "choices" : [
+              8192,
+              16384,
+              32768
+            ],
+            "default" : 8192,
+            "help" : "Longest conversation, in tokens. Memory grows with it: about 0.2 MB per token.",
+            "id" : "context_limit",
+            "maps_to" : "config.context_limit",
+            "title" : "Context",
+            "type" : "choice"
+          },
+          {
+            "applies" : "request",
+            "default" : 0.2,
+            "help" : "Randomness of the answer: lower is steadier, higher is more varied.",
+            "id" : "temperature",
+            "maps_to" : "request.temperature",
+            "max" : 2,
+            "min" : 0,
+            "step" : 0.1,
+            "title" : "Temperature",
+            "type" : "slider"
+          },
+          {
+            "applies" : "request",
+            "default" : 1,
+            "help" : "Samples only from the most likely words that add up to this share.",
+            "id" : "top_p",
+            "maps_to" : "request.top_p",
+            "max" : 1,
+            "min" : 0.05,
+            "step" : 0.05,
+            "title" : "Top P",
+            "type" : "slider"
+          },
+          {
+            "applies" : "request",
+            "default" : 1024,
+            "help" : "Longest answer, in tokens.",
+            "id" : "max_tokens",
+            "maps_to" : "request.max_tokens",
+            "max" : 8192,
+            "min" : 1,
+            "step" : 1,
+            "title" : "Answer limit",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "default" : "",
+            "help" : "Instructions placed before every conversation unless a request brings its own.",
+            "id" : "system_prompt",
+            "maps_to" : "request.system_prompt",
+            "title" : "System prompt",
+            "type" : "text"
+          }
+        ],
+        "suggested" : false,
+        "summary" : "Polish-first text chat from SpeakLeash and ACK Cyfronet AGH; reads and writes natural Polish.",
+        "tasks" : [
+          "chat",
+          "proofread"
+        ],
+        "tools" : [
+          "chat"
+        ],
+        "vendor" : {
+          "int4" : {
+            "bytes" : {
+              "README.md" : 1952,
+              "added_tokens.json" : 3475,
+              "chat_template.jinja" : 209,
+              "config.json" : 992,
+              "generation_config.json" : 143,
+              "model-00001-of-00002.safetensors" : 5364383592,
+              "model-00002-of-00002.safetensors" : 918791305,
+              "model.safetensors.index.json" : 99117,
+              "special_tokens_map.json" : 3426,
+              "tokenizer.json" : 3529655,
+              "tokenizer.model" : 493443,
+              "tokenizer_config.json" : 26923
+            },
+            "dtype" : "int4",
+            "files" : [
+              "README.md",
+              "added_tokens.json",
+              "chat_template.jinja",
+              "config.json",
+              "generation_config.json",
+              "model-00001-of-00002.safetensors",
+              "model-00002-of-00002.safetensors",
+              "model.safetensors.index.json",
+              "special_tokens_map.json",
+              "tokenizer.json",
+              "tokenizer.model",
+              "tokenizer_config.json"
+            ],
+            "format" : "affine",
+            "group" : 64,
+            "repo" : "speakleash/Bielik-11B-v3.0-Instruct-MLX-4bit",
+            "revision" : "4e62550d51d2e3f61e13d3752c25f630277f53a2",
+            "sha256" : {
+              "README.md" : "6121a10bd19176c7584d2da054546c2e764eb1030eddb782d918d1a45614605e",
+              "added_tokens.json" : "8f28140ec56f2e9cae233129b36c77e74f2e8b42ce130365c7eaad543efa7b52",
+              "chat_template.jinja" : "a805e50fed68938a076b07e2e602639611b50b1ced0e50f11eb92f1ba25be4dc",
+              "config.json" : "40944722dcdee45f457184b50f2bc3fd1c8212908b082b74b655c1eb7e693a98",
+              "generation_config.json" : "9ac4a2d6d657885d5776426beced9f50dbc6f997b0abf6463858dbeb1f58635c",
+              "model-00001-of-00002.safetensors" : "b862b53036400decf679320110ed2fbf2796c5090cb836baa1bd25d303740adf",
+              "model-00002-of-00002.safetensors" : "c963083786f81cfc1529f4a03344da47f82995d7d096096f69d38fc58d7d8aba",
+              "model.safetensors.index.json" : "7f347504079a4b72df96887bbac9355992cc9aa3ee39c148944a023332a9a8a4",
+              "special_tokens_map.json" : "91be16d5daab3387846d6c8c1eb7c7875a24c0d602250140b70fe9391cf24ff9",
+              "tokenizer.json" : "c3574b108114217bdfc00cb1de99bd84a71b218a360dc30671669c1e50c53604",
+              "tokenizer.model" : "dadfd56d766715c61d2ef780a525ab43b8e6da4de6865bda3d95fdef5e134055",
+              "tokenizer_config.json" : "b3dc540f83179a7121d70db126cd4fb271bbddc7aa10bdab6a9789d17a1a5d6a"
+            }
+          },
+          "int8" : {
+            "bytes" : {
+              "README.md" : 1952,
+              "added_tokens.json" : 3475,
+              "chat_template.jinja" : 209,
+              "config.json" : 992,
+              "generation_config.json" : 143,
+              "model-00001-of-00003.safetensors" : 5345372751,
+              "model-00002-of-00003.safetensors" : 5330349447,
+              "model-00003-of-00003.safetensors" : 1191644672,
+              "model.safetensors.index.json" : 99118,
+              "special_tokens_map.json" : 3426,
+              "tokenizer.json" : 3529655,
+              "tokenizer.model" : 493443,
+              "tokenizer_config.json" : 26923
+            },
+            "dtype" : "int8",
+            "files" : [
+              "README.md",
+              "added_tokens.json",
+              "chat_template.jinja",
+              "config.json",
+              "generation_config.json",
+              "model-00001-of-00003.safetensors",
+              "model-00002-of-00003.safetensors",
+              "model-00003-of-00003.safetensors",
+              "model.safetensors.index.json",
+              "special_tokens_map.json",
+              "tokenizer.json",
+              "tokenizer.model",
+              "tokenizer_config.json"
+            ],
+            "format" : "affine",
+            "group" : 64,
+            "repo" : "speakleash/Bielik-11B-v3.0-Instruct-MLX-8bit",
+            "revision" : "d58d509797388a5e17b150b4ba5699c1f31882a0",
+            "sha256" : {
+              "README.md" : "c26ef298dd8f36cbbdfd44a8d7f5cf67488d53e472e43dbb7d0a8473fc53ae24",
+              "added_tokens.json" : "8f28140ec56f2e9cae233129b36c77e74f2e8b42ce130365c7eaad543efa7b52",
+              "chat_template.jinja" : "a805e50fed68938a076b07e2e602639611b50b1ced0e50f11eb92f1ba25be4dc",
+              "config.json" : "6ee4b88ab1fefd930ebc6f40e9c99ed1db232bb0add11dfbcf2e259838e83810",
+              "generation_config.json" : "9ac4a2d6d657885d5776426beced9f50dbc6f997b0abf6463858dbeb1f58635c",
+              "model-00001-of-00003.safetensors" : "4e9dcd43a8c04cab8a7c6e2fc0839710e1c77f77ee5102c2955a32e2f60ad34e",
+              "model-00002-of-00003.safetensors" : "95e3cad96d72737fd4871acd0aec7d900e0fadb001c9a48efcdea8cec98a8db4",
+              "model-00003-of-00003.safetensors" : "23573ff40ece6c9215ea60f1223daa9fd1fbb3220856e43491c765d986a9b951",
+              "model.safetensors.index.json" : "7b1509da8afbae60dfbfab0078bae01facb24493fa792cac00570f2b8939993c",
+              "special_tokens_map.json" : "91be16d5daab3387846d6c8c1eb7c7875a24c0d602250140b70fe9391cf24ff9",
+              "tokenizer.json" : "c3574b108114217bdfc00cb1de99bd84a71b218a360dc30671669c1e50c53604",
+              "tokenizer.model" : "dadfd56d766715c61d2ef780a525ab43b8e6da4de6865bda3d95fdef5e134055",
+              "tokenizer_config.json" : "b3dc540f83179a7121d70db126cd4fb271bbddc7aa10bdab6a9789d17a1a5d6a"
+            }
+          }
+        },
+        "weights" : {
+          "bytes" : {
+            "README.md" : 11488,
+            "model-00001-of-00005.safetensors" : 4986129216,
+            "model-00002-of-00005.safetensors" : 4890723960,
+            "model-00003-of-00005.safetensors" : 4927466720,
+            "model-00004-of-00005.safetensors" : 4924339176,
+            "model-00005-of-00005.safetensors" : 2608986960,
+            "tokenizer.model" : 493443
+          },
+          "dtype" : "bf16",
+          "files" : [
+            "README.md",
+            "model-00001-of-00005.safetensors",
+            "model-00002-of-00005.safetensors",
+            "model-00003-of-00005.safetensors",
+            "model-00004-of-00005.safetensors",
+            "model-00005-of-00005.safetensors",
+            "tokenizer.model"
+          ],
+          "repo" : "speakleash/Bielik-11B-v3.0-Instruct",
+          "revision" : "735bfee1125fe8b497ac2769de94822a11f77167",
+          "sha256" : {
+            "README.md" : "1ca263268f2b70ce9c738c203f8d845db976303d7f7ff2d93be3f451da57e53f",
+            "model-00001-of-00005.safetensors" : "49a05548e43d8850f4c3178a5e557000cebfbcdac94da66f734aaa0c35eca031",
+            "model-00002-of-00005.safetensors" : "60b25efb361c16c2a6ee3d5c1de6e249256e70968b95db43c706aa52ef76eb5d",
+            "model-00003-of-00005.safetensors" : "dce0c22cfe54e0d7fb1a6ff241fa2878c28c644f81d7c2ebc4e3581ee65bf361",
+            "model-00004-of-00005.safetensors" : "9a122b2dd0a3da81ec26c968444e6d20a79d2e03a0e41b5ab693bf5f587daef8",
+            "model-00005-of-00005.safetensors" : "e5b04e4be4099c3938677be46c32e7abf75006646422c4fed6869ad17ea1325e",
+            "tokenizer.model" : "dadfd56d766715c61d2ef780a525ab43b8e6da4de6865bda3d95fdef5e134055"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
           "bytes" : 11501,
           "path" : "README.md",
           "sha256" : "2491bcee1ff8f5f789e8c96e352d41b82f652cb70beb97975a65ed8f0e5e4883"
@@ -1628,14 +2100,14 @@
           "sha256" : "24b370cf0bac0deba2daaf1ff85c7bf0c7f229164a78e9cff0e4630d47324d76"
         },
         {
-          "bytes" : 4433,
+          "bytes" : 4438,
           "path" : "log/003-repository-discovery.md",
-          "sha256" : "5431ecbab3a3877571dd43213ea0103c7c9a7425504d54ef1b19c362a4181b43"
+          "sha256" : "f91592b28e2dd9528fe7b6bcdeac54ec6a7771095656ffaca9a25ed5adf31da0"
         },
         {
-          "bytes" : 3360,
+          "bytes" : 3347,
           "path" : "log/004-native.md",
-          "sha256" : "a10390788d1a55a94b94de88ca0cceb2687adb040badd02768025d7a71f0b607"
+          "sha256" : "fb43aacf61c0d848f2b36bed8f7a62317bbd6a1ae4df494c0b8e272facd0cc10"
         },
         {
           "bytes" : 3803,
@@ -2510,9 +2982,258 @@
     {
       "files" : [
         {
-          "bytes" : 16762,
+          "bytes" : 5522,
           "path" : "README.md",
-          "sha256" : "10800d74e09563ef3a0c0dcab2f38fd2c37b1db80686ac22da8a8685f1f04ea7"
+          "sha256" : "79646d4463fbbe03321f7b180e341fb1bb940c40269df44926e0125031495646"
+        },
+        {
+          "bytes" : 181,
+          "path" : "bench/bench.toml",
+          "sha256" : "9b41157b4e4beb8ede2f26b42302e3f2315a7d5096e4244ac582b5c6ab4e10f4"
+        },
+        {
+          "bytes" : 396,
+          "path" : "gate/gate.toml",
+          "sha256" : "a5fc7f670e0c34a5ae29c6208e2dfcbf1ccf671b6c9f7298454583314524a63b"
+        },
+        {
+          "bytes" : 6620,
+          "path" : "log/001-port.md",
+          "sha256" : "e911f760ddae8a3584118295a30eb4c535b4a8da5fc12adbdfcf09da28ca86ab"
+        },
+        {
+          "bytes" : 6564,
+          "path" : "model.toml",
+          "sha256" : "a03c250cd7f45918a3b4a8808e4a5e8e544d48c9c2d00b05e15a70fe09a9c1c5"
+        },
+        {
+          "bytes" : 1074,
+          "path" : "ops/image_to_3d.input.json",
+          "sha256" : "6da027edb8200653d17c81c320f965202884349266fae37e14180ac812677f91"
+        },
+        {
+          "bytes" : 1776,
+          "path" : "ops/image_to_3d.output.json",
+          "sha256" : "cae14c80e3bac2bd66ed13880a21843765d69a9ca988d94f30609df86185cdde"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "cola3d",
+        "asset" : [
+          {
+            "bytes" : {
+              "config.json" : 745,
+              "model.safetensors" : 1212559808,
+              "preprocessor_config.json" : 585
+            },
+            "files" : [
+              "model.safetensors",
+              "config.json",
+              "preprocessor_config.json"
+            ],
+            "id" : "cola3d-dinov3",
+            "into" : "components/cola3d-dinov3",
+            "licence" : "LicenseRef-DINOv3",
+            "repo" : "facebook/dinov3-vitl16-pretrain-lvd1689m",
+            "repo_type" : "model",
+            "revision" : "ea8dc2863c51be0a264bab82070e3e8836b02d51",
+            "sha256" : {
+              "config.json" : "135ecd23e34a70b6fbed8b083fdecb319b7e3a54e3d849258bbe4ddcf1783bb5",
+              "model.safetensors" : "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179",
+              "preprocessor_config.json" : "960c41d1f3a7778b936365769a2d90550b318a6c0a53a0296957adacfe5e0dd7"
+            }
+          },
+          {
+            "bytes" : {
+              "ckpts/ss_dec_conv3d_16l8_fp16.json" : 245,
+              "ckpts/ss_dec_conv3d_16l8_fp16.safetensors" : 147591972
+            },
+            "files" : [
+              "ckpts/ss_dec_conv3d_16l8_fp16.safetensors",
+              "ckpts/ss_dec_conv3d_16l8_fp16.json"
+            ],
+            "id" : "cola3d-structure-decoder",
+            "into" : "components/cola3d-structure-decoder",
+            "licence" : "MIT",
+            "repo" : "microsoft/TRELLIS-image-large",
+            "repo_type" : "model",
+            "revision" : "25e0d31ffbebe4b5a97464dd851910efc3002d96",
+            "sha256" : {
+              "ckpts/ss_dec_conv3d_16l8_fp16.json" : "646781293f1cda74720de85d1cef50a957fb4aebd9a4bd014e454e32f2330ac5",
+              "ckpts/ss_dec_conv3d_16l8_fp16.safetensors" : "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a"
+            }
+          },
+          {
+            "bytes" : {
+              "utonia.pth" : 549168522
+            },
+            "files" : [
+              "utonia.pth"
+            ],
+            "id" : "cola3d-utonia",
+            "into" : "components/cola3d-utonia",
+            "licence" : "CC-BY-NC-4.0",
+            "repo" : "Pointcept/Utonia",
+            "repo_type" : "model",
+            "revision" : "9457f025e36c7001ee962a542f0d27a5b600e1e7",
+            "sha256" : {
+              "utonia.pth" : "a0a2e5e234ce943082ae9ba26bcff74e285f16ed8d04fed5c36ffe8dc30ea353"
+            }
+          },
+          {
+            "bytes" : {
+              "pipeline.json" : 4186
+            },
+            "files" : [
+              "pipeline.json"
+            ],
+            "id" : "cola3d-trellis2-pipeline",
+            "into" : "components/cola3d-trellis2-pipeline",
+            "licence" : "MIT",
+            "repo" : "microsoft/TRELLIS.2-4B",
+            "repo_type" : "model",
+            "revision" : "af44b45f2e35a493886929c6d786e563ec68364d",
+            "sha256" : {
+              "pipeline.json" : "222c359ab1ed9bc6735a640a34f95d47f8681b9bc4aaa101bfb80274676253c6"
+            }
+          }
+        ],
+        "assets" : [
+          "cola3d-dinov3",
+          "cola3d-structure-decoder",
+          "cola3d-utonia",
+          "cola3d-trellis2-pipeline"
+        ],
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "derive" : {
+          "fp16" : "cast:geometry-cola3d-v1"
+        },
+        "description" : "CoLa3D (NeurIPS 2026, Xudong Cai et al., Renmin University of China and NTU PVG) builds on TRELLIS.2: fine-tuned TRELLIS.2 flows generate the whole scene's latent, a decomposition transformer reads it together with Utonia point features and the image, and splits it into object latents that decode to one mesh each, in one shared frame. On 3D-FRONT scenes its paper reports Chamfer distance 0.0075 and F-score 0.926 against SAM 3D's 0.0104 and 0.889.",
+        "facets" : {
+          "modalities_in" : [
+            "image"
+          ],
+          "modalities_out" : [
+            "image"
+          ]
+        },
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "A room corner, a furniture group or a tabletop on a removed background: up to 8 objects, each its own mesh",
+          "One GLB with a node per object in the scene's own layout, ready to move, delete or re-arrange objects in any 3D tool"
+        ],
+        "id" : "cola3d",
+        "kind" : "geometry",
+        "languages" : [
+          "und"
+        ],
+        "licence" : {
+          "commercial" : false,
+          "conditions" : "CoLa3D's code is MIT, but its Hugging Face weights state no licence, so their terms are unclear: use them only for your own experiments. The Utonia point encoder it needs is CC BY-NC 4.0 (non-commercial). TRELLIS.2's structure decoder is MIT. Its DINOv3 image encoder is under Meta's DINOv3 License, accepted on Hugging Face (Meta approves each request): Arsenal downloads from facebook/dinov3-vitl16-pretrain-lvd1689m with your token. No ITAR or other trade-controlled uses; anything redistributed carries that licence.",
+          "name" : "No licence stated (weights)",
+          "spdx" : "LicenseRef-CoLa3D-Unstated",
+          "url" : "https://huggingface.co/mastercai/CoLa3D/blob/470083aafd36b64c79c78c8f0565aef5fc2dbf9c/README.md"
+        },
+        "limits" : [
+          "Free mode only (the model finds the objects); the maker's Point and Mask prompt modes are not ported",
+          "Geometry only: the objects come back in flat distinct colours, without textures",
+          "At most 8 objects (the q8 variant, the maker's default); the q20 variant is not offered",
+          "The background is removed first with BiRefNet; give a cutout with a transparent background, or keep BiRefNet on the Mac",
+          "Hidden backs and occluded parts are invented",
+          "A seed gives a different (equally valid) result than the maker's CUDA code with the same seed: the random numbers come from MLX",
+          "The sparse structure flow, shape flow and geometry decoder share TRELLIS.2's checked Arsenal code; the maker's CUDA-only sparse convolutions could not be run here for a direct comparison of the decoder",
+          "Precision: every weight FP16 (the maker ships FP32; Get casts it once); norms, rotary angles, attention softmax and mask scores compute in float32"
+        ],
+        "links" : {
+          "code" : "https://github.com/Master-cai/CoLa3D",
+          "homepage" : "https://master-cai.github.io/CoLa3D/",
+          "paper" : "https://arxiv.org/abs/2611.03533"
+        },
+        "name" : "CoLa3D",
+        "op" : [
+          {
+            "first_response_timeout_s" : 3600,
+            "input" : "ops/image_to_3d.input.json",
+            "name" : "image_to_3d",
+            "output" : "file",
+            "output_schema" : "ops/image_to_3d.output.json",
+            "prepare_image" : {
+              "file_id" : "foreground",
+              "model" : "birefnet",
+              "operation" : "remove_background"
+            },
+            "stream" : false,
+            "timeout_s" : 3600,
+            "title" : "Make 3D objects"
+          }
+        ],
+        "params" : "3.7B",
+        "publisher" : "Renmin University of China and NTU",
+        "purpose" : "One picture to a mesh per object",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "geometry"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "suggested" : false,
+        "summary" : "Turns one picture of a group of objects into a separate 3D mesh for each object, all in their real layout.",
+        "tasks" : [
+          "image-to-3d"
+        ],
+        "tools" : [
+          "operation"
+        ],
+        "weights" : {
+          "bytes" : {
+            "cola3d_free_q8.pt" : 499351431,
+            "geometry_decoder.pt" : 1897020563,
+            "slat_flow_q8.pt" : 5169227833,
+            "ss_flow_q8.pt" : 5171030350
+          },
+          "dtype" : "fp32",
+          "files" : [
+            "cola3d_free_q8.pt",
+            "ss_flow_q8.pt",
+            "slat_flow_q8.pt",
+            "geometry_decoder.pt"
+          ],
+          "repo" : "mastercai/CoLa3D",
+          "revision" : "470083aafd36b64c79c78c8f0565aef5fc2dbf9c",
+          "sha256" : {
+            "cola3d_free_q8.pt" : "56b8ec0585fb92d3950b62196eecd43d947aae12af9ed2b0cf7fdd6f9ef8d329",
+            "geometry_decoder.pt" : "02248274dc4298e329649c1d0e66658df2626c1c19887f0d8d49165bcbb8d433",
+            "slat_flow_q8.pt" : "f75bff8426141082097febb0914c1b5ff297ce7a9b0f4677036f9a1d4e0ce2f0",
+            "ss_flow_q8.pt" : "3dccf60d56f931997e7c6f6ecf374b73bb67fdd881f42877655c5e5c8a3760fb"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
+          "bytes" : 16841,
+          "path" : "README.md",
+          "sha256" : "789ede05939b168520021e9253446b33a265c28b16c9ee926a97d317df287af8"
         },
         {
           "bytes" : 212,
@@ -2530,9 +3251,9 @@
           "sha256" : "730845b61535269a0d4b9ac028a30321611f402a63fcf2090d38be16ace8f52d"
         },
         {
-          "bytes" : 1659,
+          "bytes" : 1645,
           "path" : "log/001-port.md",
-          "sha256" : "881b913e18952d61326bc6ef0eebd1387513ccc2d1b29b3ec7a7ded435f4c3e7"
+          "sha256" : "de1b6471d519d46ea47a35fb7702b59bdc4ae5d35b99c3b008586dacb976afd3"
         },
         {
           "bytes" : 3838,
@@ -4214,9 +4935,9 @@
           "sha256" : "671212522eee5b612f272cf5903cba93f86d63ad0a4095280f6a7ea590995679"
         },
         {
-          "bytes" : 4774,
+          "bytes" : 4761,
           "path" : "log/003-final-picks-1102.md",
-          "sha256" : "da225c256d60e381046ce36d1843fc8ef1462e92fec753182b0cae1d885e4d9e"
+          "sha256" : "eecbac832e2cf7f1173b2f7a1053d4ef41b74c37c419762093279de6654959e7"
         },
         {
           "bytes" : 3441,
@@ -5948,9 +6669,9 @@
           "sha256" : "6d390ca35c358abf038b534fa6b6ebf55ad4363aecbe75a8863583ba48ffb536"
         },
         {
-          "bytes" : 3136,
+          "bytes" : 3129,
           "path" : "log/002-source-scope-and-dependencies.md",
-          "sha256" : "0630f977a0467d7792c0d593f691c9a6a1d34f07d547c3076d6419ad425b87aa"
+          "sha256" : "0feab8992186635de17b46b9949ad7f143965068e6f7275c696e33e1327b00a0"
         },
         {
           "bytes" : 3155,
@@ -5968,9 +6689,9 @@
           "sha256" : "72746e1d44c6d3281608db1c92b3f1de7746041757eac488ea88d2f7babd3242"
         },
         {
-          "bytes" : 15935,
+          "bytes" : 15920,
           "path" : "log/006-swift-fp16.md",
-          "sha256" : "9ea27f10af0e2fcacafdd1eff4abcc1850aaa0e7d3d1e695083edb8f7284f403"
+          "sha256" : "f434b675300accad560b1cfa47dae24ccf77a6782e4bc6e75a282cd36ff3dd2b"
         },
         {
           "bytes" : 3368,
@@ -6033,9 +6754,9 @@
           "sha256" : "4a232d09478519580a5c00d6eb9aa402ba4f672ac15fb80edd459ba863769064"
         },
         {
-          "bytes" : 1761,
+          "bytes" : 2908,
           "path" : "runners/swift/PORTED-FROM.md",
-          "sha256" : "079c6f705dd76040d6682f0325de551c65d25342c121f6995b4d1e8cb255cdb5"
+          "sha256" : "35f7af76a7032fee59e335810ed3522cd66a5c0240e2634386b47843cedf33d2"
         },
         {
           "bytes" : 2234,
@@ -6043,9 +6764,9 @@
           "sha256" : "f9e163ee6b4d82d0f880552560667add1fd3ae38686431f9d98ac99e8eb810d0"
         },
         {
-          "bytes" : 3324,
+          "bytes" : 4078,
           "path" : "runners/swift/Package.swift",
-          "sha256" : "cb30052ea5bea90288c8d688cf9ff4df8da32f3c0c718b5cdb0c0fe21cd29d0c"
+          "sha256" : "4a61c7e7629bee88245bf39fc03ebbe849d8e01812e120c82037da2ec36ff6c3"
         },
         {
           "bytes" : 5431,
@@ -6073,9 +6794,9 @@
           "sha256" : "980d128ef30de2ec6dcf6533912dd43d37a742250382efe9ae007aea9bb04732"
         },
         {
-          "bytes" : 8414,
+          "bytes" : 8538,
           "path" : "runners/swift/Sources/Flux2Klein/VAE.swift",
-          "sha256" : "7fce5bbb3135f93b0b587ab1fcd499027862d0cee0c42b045ba20478b9c7b87b"
+          "sha256" : "53efc8c29f3411d2907f9b7975926ff4977dfb50d35a369431dea60147aa6252"
         },
         {
           "bytes" : 5915,
@@ -6093,9 +6814,9 @@
           "sha256" : "dba2b4fecae75f4a0a50a2a13fe60e48b03a02e0ad0161c5181319eb4e915ec6"
         },
         {
-          "bytes" : 9896,
+          "bytes" : 13275,
           "path" : "runners/swift/Sources/Flux3Klein/Pipeline.swift",
-          "sha256" : "69656d7517cc8916f0c0f6311be842b1b4631f6c9f551aac008e22d95ba1d14e"
+          "sha256" : "4c2afb4f27bd534e747aa036de403e31f7991ee98909ab84d81ec466355c1214"
         },
         {
           "bytes" : 6120,
@@ -6103,14 +6824,14 @@
           "sha256" : "3bd16c4532a88e2ca1accdd051b4ef72b3aba3a9f8b7a3651b6a6def5eac5709"
         },
         {
-          "bytes" : 8939,
+          "bytes" : 8946,
           "path" : "runners/swift/Sources/Flux3Klein/TextEncoder.swift",
-          "sha256" : "5adf796033fe4b150499427c39c727da8bc309833aabe676eb5ecde1008e44cb"
+          "sha256" : "1a14da13bbd9c7ad0c6f84299feec36de7079ca35dbaa9446303896489f8e3d0"
         },
         {
-          "bytes" : 13624,
+          "bytes" : 15620,
           "path" : "runners/swift/Sources/Flux3Klein/Transformer.swift",
-          "sha256" : "79e6c7e97d9e53771f6597c619e870bc6fcf820ec5b60342b8309281dcdc6611"
+          "sha256" : "38bcd84e724cf8ab43ed4a716ad5674e385de2eef788e77076d05d060f109a42"
         },
         {
           "bytes" : 4498,
@@ -6133,14 +6854,49 @@
           "sha256" : "53501fd86fda1b8b2e14974c6e43fe962f4602eead823c06542074b806f7a35d"
         },
         {
-          "bytes" : 16637,
+          "bytes" : 18967,
           "path" : "runners/swift/Sources/FluxWorker/Runner.swift",
-          "sha256" : "f84f42fd3c5da5b53fbe37bc33acbc761acf62015ff878255efbc98c32d49147"
+          "sha256" : "8c6e49e2f4d86d99a49c1dc532df11eea81d5219fc777d8121055f9c96a28045"
         },
         {
           "bytes" : 7361,
           "path" : "runners/swift/Sources/FluxWorker/Wire.swift",
           "sha256" : "202ccc5c2e116d9c06b466eae4da52870fdd84c75f13d94e0721ce96345e3b6a"
+        },
+        {
+          "bytes" : 7683,
+          "path" : "runners/swift/Sources/FluxWorker/ZImage.swift",
+          "sha256" : "9e00211e480ef80f8ba324fd74e8adc2ede55e123b343c5e3e2d4432a9238dc8"
+        },
+        {
+          "bytes" : 8587,
+          "path" : "runners/swift/Sources/ZImage/Config.swift",
+          "sha256" : "9c8e3632038cd87901bb586880f5fbb9834c7bbe7dffd4761b586af19653a4c5"
+        },
+        {
+          "bytes" : 6689,
+          "path" : "runners/swift/Sources/ZImage/Pipeline.swift",
+          "sha256" : "c821896fb5b827a457a5677efbeabc711db6e0816eacc96454732de630e7b444"
+        },
+        {
+          "bytes" : 3184,
+          "path" : "runners/swift/Sources/ZImage/TextEncoder.swift",
+          "sha256" : "c37d801017042e6f68621ca156f80f4138e2b15e71c1570600b6656a08790599"
+        },
+        {
+          "bytes" : 13934,
+          "path" : "runners/swift/Sources/ZImage/Transformer.swift",
+          "sha256" : "fc19df1fe0319e86fff3c548f254ca39256b230193819306c469010c42e48e01"
+        },
+        {
+          "bytes" : 1139,
+          "path" : "runners/swift/Sources/ZImage/VAE.swift",
+          "sha256" : "1b574014f60dae532e8fb015e1d65b6136a8f4479bf3ff9f8dae951dd1c611e5"
+        },
+        {
+          "bytes" : 9533,
+          "path" : "runners/swift/Sources/ZImage/Weights.swift",
+          "sha256" : "3942f2787518e2a6073f057f33ec7cd6d9eba42131beb51ab0460230e192096b"
         },
         {
           "bytes" : 123,
@@ -6153,9 +6909,14 @@
           "sha256" : "9d652d28190210f98e2c610a3ea18b7e4fbb978bd7f9b055789e4c3de3a9ecdd"
         },
         {
-          "bytes" : 7314,
+          "bytes" : 11365,
           "path" : "runners/swift/Sources/flux3-lab/main.swift",
-          "sha256" : "cb8643734f631b39fc2deaf3c4a4ec454b6d99bac4f26d01942ff635c738990b"
+          "sha256" : "549c0c6bd5eb88c62d9af2035f9182a58bdb1de3e0e362174906653618973fc9"
+        },
+        {
+          "bytes" : 3335,
+          "path" : "runners/swift/Sources/zimage-lab/main.swift",
+          "sha256" : "ebbdd6b65198d77cd5cb217345084bae9d00e7eea3c83989735d4eec45c8ae4f"
         },
         {
           "bytes" : 2406,
@@ -6391,9 +7152,9 @@
     {
       "files" : [
         {
-          "bytes" : 4293,
+          "bytes" : 7407,
           "path" : "README.md",
-          "sha256" : "ef0fbb795117054da2af65847932c5505d3fc2496b481c55679c7d3004e53fdf"
+          "sha256" : "ffdcecebcd98bd691c6cd2d51eb2eabed1727967e0ddb44d44d8c73127fbf96b"
         },
         {
           "bytes" : 221,
@@ -6416,9 +7177,14 @@
           "sha256" : "bac61f3d966ea3b825ded9b2bfba96a6aff23ae425004a42a2c073d6f875bec4"
         },
         {
-          "bytes" : 6454,
+          "bytes" : 1300,
+          "path" : "log/003-fast-path.md",
+          "sha256" : "cb678044fffad662a687b3d5a5aad6b03bd4b8d3ec39bffc80dab0088a46d765"
+        },
+        {
+          "bytes" : 6546,
           "path" : "model.toml",
-          "sha256" : "724b1d0c3e2eedf46b4f2024b2e8bf635bbc0f7b262c00d7bb9886c37d023ac4"
+          "sha256" : "eb1d728bdfce0e90ea421452b0cbc8b33fe10495ebaa07bd4d991c18e1c49d13"
         },
         {
           "bytes" : 2163,
@@ -6478,7 +7244,7 @@
         },
         "limits" : [
           "FLUX Kommunity License: non-commercial use; commercial output only for Qualifying Users under US$5M annual revenue; FLUX trademarks need permission",
-          "Takes full scene captions: the maker says not to use it without a prompt upsampler (its 9B Pup model, not included); a short prompt gives generic images",
+          "Takes full scene captions: write one yourself (medium and style, each subject with colours, materials and position, setting, light, framing), which replaces the maker's 9B Pup prompt upsampler (not included); a short prompt gives generic images",
           "No negative prompt or guidance (distilled, 16 steps)",
           "About 31 GB of memory at 1024 x 1024 in BF16 (the maker's figure); a 20 GB download from a gated repository"
         ],
@@ -7544,6 +8310,247 @@
     {
       "files" : [
         {
+          "bytes" : 5723,
+          "path" : "README.md",
+          "sha256" : "c8fe9403cad9f312a4d9a6ea66a4bd674c8bcb19130e439022eca92241050aee"
+        },
+        {
+          "bytes" : 187,
+          "path" : "bench/bench.toml",
+          "sha256" : "2c07af62d4da90c52a03be3d0945c324756f818022357e7b0191d4dfee094e9e"
+        },
+        {
+          "bytes" : 375,
+          "path" : "gate/gate.toml",
+          "sha256" : "31a0d928dec15db2342cd889f99dadb4e2344b53ad2a7766e17b4991997983c4"
+        },
+        {
+          "bytes" : 6961,
+          "path" : "log/001-port.md",
+          "sha256" : "e755e3f61d8ac144201ede481abf2869da4ff9b6c1432f534eb6538509bce2a5"
+        },
+        {
+          "bytes" : 6637,
+          "path" : "model.toml",
+          "sha256" : "10981217f4e0ba770156d4a0d6d82578da5821d2d75a30a1b89e7cad6400fda2"
+        },
+        {
+          "bytes" : 1794,
+          "path" : "ops/image_to_hair.input.json",
+          "sha256" : "e1b3246a562024f8ef8724d185066e22196d402610f60f9bf9bd4ec5612224c5"
+        },
+        {
+          "bytes" : 3053,
+          "path" : "ops/image_to_hair.output.json",
+          "sha256" : "b9bf2ffa49ba252cc3ef4e8548429bd9153583834c6cb13e5cbf6a6fa2c29768"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "hairdeck",
+        "asset" : [
+          {
+            "bytes" : {
+              "config.json" : 745,
+              "model.safetensors" : 1212559808
+            },
+            "files" : [
+              "model.safetensors",
+              "config.json"
+            ],
+            "id" : "hairdeck-dinov3",
+            "into" : "components/hairdeck-dinov3",
+            "licence" : "LicenseRef-DINOv3",
+            "repo" : "facebook/dinov3-vitl16-pretrain-lvd1689m",
+            "repo_type" : "model",
+            "revision" : "ea8dc2863c51be0a264bab82070e3e8836b02d51",
+            "sha256" : {
+              "config.json" : "135ecd23e34a70b6fbed8b083fdecb319b7e3a54e3d849258bbe4ddcf1783bb5",
+              "model.safetensors" : "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179"
+            }
+          },
+          {
+            "bytes" : {
+              "config.json" : 25843,
+              "sam3.1_multiplex.pt" : 3502755717
+            },
+            "files" : [
+              "sam3.1_multiplex.pt",
+              "config.json"
+            ],
+            "id" : "hairdeck-sam31",
+            "into" : "components/hairdeck-sam31",
+            "licence" : "LicenseRef-SAM",
+            "repo" : "facebook/sam3.1",
+            "repo_type" : "model",
+            "revision" : "daa63191845a41281374e725f4c9e51c7a824460",
+            "sha256" : {
+              "config.json" : "4616385e4b21f2e5e22c875b65679185cbccfa95de42542b9166f7dc3d57160f",
+              "sam3.1_multiplex.pt" : "0567debeec80ba4ac6369540c6c248025283cb3ff2b92827509e57e2b3541cb6"
+            }
+          },
+          {
+            "bytes" : {
+              "merges.txt" : 524657,
+              "vocab.json" : 862328
+            },
+            "files" : [
+              "merges.txt",
+              "vocab.json"
+            ],
+            "id" : "clip-bpe",
+            "licence" : "MIT",
+            "repo" : "openai/clip-vit-base-patch32",
+            "repo_type" : "model",
+            "revision" : "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+            "sha256" : {
+              "merges.txt" : "f526393189112391ce6f9795d4695f704121ce452c3aad1f5335cc41337eba85",
+              "vocab.json" : "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"
+            }
+          }
+        ],
+        "assets" : [
+          "hairdeck-dinov3",
+          "hairdeck-sam31",
+          "clip-bpe"
+        ],
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "derive" : {
+          "fp16" : "cast:geometry-hairdeck-v1"
+        },
+        "description" : "HairDeck (Yuze He, Yixiang Wei et al.; Tsinghua, CMU and CUHK, 2026) turns one picture of a character into stylised hair cards: textured strips with UVs, the way game and VTuber avatars build hair, plus the spring-bone chains that make them swing. SAM 3.1 finds the hair and the face and a 448 px head crop is read by DINOv3 ViT-L/16; a set diffusion transformer generates up to 192 cards at once, one token per card, which a card VAE decodes into curves with width and thickness. A colour model paints 16 colours along every card from the picture and a second set transformer places up to 48 spring-bone chains on the cards. Output is GLB in the head frame (metres, y up, face toward +z).",
+        "facets" : {
+          "modalities_in" : [
+            "image"
+          ],
+          "modalities_out" : [
+            "image"
+          ]
+        },
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "Anime, game and illustrated characters to hair cards for VRM or game avatars",
+          "Per-card UVs and colours along every card, two-tone hair and accessories included",
+          "Spring-bone chains (joints and stiffness) to animate the cards",
+          "Up to four hairstyle variations from one picture"
+        ],
+        "id" : "hairdeck",
+        "kind" : "geometry",
+        "languages" : [
+          "und"
+        ],
+        "licence" : {
+          "commercial" : false,
+          "conditions" : "HairDeck itself is Apache-2.0. Its DINOv3 image encoder is under Meta's DINOv3 License and its SAM 3.1 masks under Meta's SAM License, both accepted on Hugging Face (Meta approves each request): Arsenal downloads from facebook/dinov3-vitl16-pretrain-lvd1689m and facebook/sam3.1 with your token. No ITAR or other trade-controlled uses; anything redistributed carries those licences.",
+          "name" : "Apache 2.0",
+          "spdx" : "Apache-2.0",
+          "url" : "https://github.com/hyz317/HairDeck/blob/cb20f7073419a33c9ab88f22f686fcb9060a99f0/LICENSE"
+        },
+        "limits" : [
+          "GLB only: VRM export and the head-turn preview need Blender and are not ported",
+          "Hair in the model's canonical head frame; attaching it to your own avatar is up to you",
+          "Needs BiRefNet installed: it cuts the character out before HairDeck reads it",
+          "Get downloads SAM 3.1 (3.5 GB) for HairDeck even when the SAM 3.1 model is already installed: the copy lives inside HairDeck's own snapshot",
+          "A seed gives other cards than the maker's code with the same seed (MLX's random generator)",
+          "Hair and face masks come from SAM 3.1 instead of the maker's SAM 3; the person matte from BiRefNet instead of SAM 3 with BiRefNet-matting",
+          "Checked against the maker's code per component on one picture; not benchmarked here"
+        ],
+        "links" : {
+          "homepage" : "https://hyzcluster.github.io/HairDeck/"
+        },
+        "name" : "HairDeck",
+        "op" : [
+          {
+            "first_response_timeout_s" : 1800,
+            "input" : "ops/image_to_hair.input.json",
+            "name" : "image_to_hair",
+            "output" : "file",
+            "output_schema" : "ops/image_to_hair.output.json",
+            "prepare_image" : {
+              "file_id" : "foreground",
+              "model" : "birefnet",
+              "operation" : "remove_background"
+            },
+            "stream" : false,
+            "timeout_s" : 1800,
+            "title" : "Make hair cards"
+          }
+        ],
+        "params" : "1.6B",
+        "publisher" : "Tsinghua University, CMU and CUHK",
+        "purpose" : "One character picture to rigged 3D hair",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "geometry"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "suggested" : false,
+        "summary" : "One character picture to game-style hair cards with spring bones, as GLB.",
+        "tasks" : [
+          "image-to-3d"
+        ],
+        "tools" : [
+          "operation"
+        ],
+        "weights" : {
+          "bytes" : {
+            "ckpt/card_vae/latent_stats_head.json" : 1330,
+            "ckpt/card_vae/model.safetensors" : 32284540,
+            "ckpt/card_vae/stats.json" : 181,
+            "ckpt/chain_model/model.safetensors" : 122107892,
+            "ckpt/color_model/model.safetensors" : 734166304,
+            "ckpt/image_model/model.safetensors" : 729268136,
+            "data/spring/chain_stats_head.json" : 1176,
+            "data/token_stats_head.json" : 366
+          },
+          "dtype" : "fp32",
+          "files" : [
+            "ckpt/image_model/model.safetensors",
+            "ckpt/color_model/model.safetensors",
+            "ckpt/chain_model/model.safetensors",
+            "ckpt/card_vae/model.safetensors",
+            "ckpt/card_vae/stats.json",
+            "ckpt/card_vae/latent_stats_head.json",
+            "data/token_stats_head.json",
+            "data/spring/chain_stats_head.json"
+          ],
+          "repo" : "hyz317/HairDeck",
+          "revision" : "7d2e07c5b4b22fbffa2df58d20b242db035ed69c",
+          "sha256" : {
+            "ckpt/card_vae/latent_stats_head.json" : "85a8470491342675c5fd2b026d060efb8c2fa1cc67a0ee2a158d5244d92f0263",
+            "ckpt/card_vae/model.safetensors" : "c19a8149ca07ea0710729475543cdc21f2bc35fbac684b21adb23671cd2c6fd8",
+            "ckpt/card_vae/stats.json" : "a59083fbeff3151e9bbb24b029f0e520e59226adc0861706922893162dc6bd28",
+            "ckpt/chain_model/model.safetensors" : "4d2b44ea9c9b81fb5c9973e050ffecd32b5dc13a7e47c5ca6ecf903cd83d31bf",
+            "ckpt/color_model/model.safetensors" : "47126c70c06b32fd87e5d419109fee4ba4e23363eba090e3fee00a6ccd8264cc",
+            "ckpt/image_model/model.safetensors" : "7348fa7f1595a4560e836ae0db7fe2a14d2abfe7730db5665f9c976f942997be",
+            "data/spring/chain_stats_head.json" : "059b051ef2f3e9dd8980f95f08c3c7d067c05fcf3e705b2294beb77171f5b70b",
+            "data/token_stats_head.json" : "c7a1babaac873afd989f25c0f2b8b2d178499df31a4b70653973be3aaab070e2"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
           "bytes" : 8939,
           "path" : "README.md",
           "sha256" : "2f80ab3ad1307284337f4554ce8e3c6fad73ec486c2679875e0c8e32c16e7188"
@@ -8413,6 +9420,163 @@
     {
       "files" : [
         {
+          "bytes" : 7294,
+          "path" : "README.md",
+          "sha256" : "f71b5f6a9d2893ac74a1d636840d6b5ac6a623cac8c36f3bb074b7e580f6233b"
+        },
+        {
+          "bytes" : 174,
+          "path" : "bench/bench.toml",
+          "sha256" : "f22ccfcd0e875c07adc336049a49014bd5ae439cdb31abd77bcb104d5de5cccc"
+        },
+        {
+          "bytes" : 659,
+          "path" : "gate/gate.toml",
+          "sha256" : "8be61a90fedcdc4a21dffe17e1d06c7997b3201e1dc7e8ade935765d0e4f0cc0"
+        },
+        {
+          "bytes" : 4121,
+          "path" : "log/001-port.md",
+          "sha256" : "063ebc9a3b6e03e7e9bd2243e35a15016cbdf568652065605096a049da943197"
+        },
+        {
+          "bytes" : 5092,
+          "path" : "log/002-speed.md",
+          "sha256" : "0a729c8040ab04586cf9e47147a5447bb52a4c9d7f462d58f3728a981159ba17"
+        },
+        {
+          "bytes" : 3716,
+          "path" : "log/003-comparison.md",
+          "sha256" : "3dd29628653c029a5985fb63d02b3f233e5a52bda85b8ec7c40ea03904137230"
+        },
+        {
+          "bytes" : 3717,
+          "path" : "model.toml",
+          "sha256" : "2d6ffc7d246522ea0083592c74479277106f5ac968229314d99485cb9b8a4335"
+        },
+        {
+          "bytes" : 1270,
+          "path" : "ops/separate_audio.input.json",
+          "sha256" : "337737e0bf092773596672c393be3c4190d6fa376e3bd5d422b97807f43d5cee"
+        },
+        {
+          "bytes" : 1707,
+          "path" : "ops/separate_audio.output.json",
+          "sha256" : "83bd5f555bc59aa4e90e677cf89958a439a69e036a723081eb8e1b45302cee3e"
+        }
+      ],
+      "manifest" : {
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "derive" : {
+          "fp16" : "cast:arsenal-kit-half-v1"
+        },
+        "description" : "Inworld Voice Isolator v1 is Inworld AI's offline 48 kHz voice isolation model (64.0M parameters, 2026): a band-split dual-path network over the STFT that cuts each 10 ms frame into 46 bands and refines them with four time-and-band attention blocks and three bidirectional Mamba blocks, then predicts a bounded complex mask and residual per frequency bin. Inworld trained it on about 10,000 hours of clean speech paired with noise, music, competing talkers, room echo and telephony. It removes background noise, music, quieter other voices and room tail while keeping the speaker's timbre and full bandwidth; the only published evaluation is Inworld's own VIBE benchmark, scored on an internal set that is not distributed.",
+        "facets" : {
+          "modalities_in" : [
+            "audio",
+            "video"
+          ],
+          "modalities_out" : [
+            "audio"
+          ]
+        },
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "Removing background noise, music and room echo from speech recordings, calls, podcasts, interviews and voice memos",
+          "Cleaning the soundtrack of a video file: the voice comes back as one file and everything that was removed as another",
+          "Keeping the speaker's own timbre and full 48 kHz bandwidth, for publishing or for voice datasets",
+          "Pulling the backing track or ambience out of a recording: the background file is exactly input minus voice",
+          "Long recordings up to an hour: it cleans 8 s windows overlapping by 2 s, so GPU memory stays near 2.5 GB; the whole file's samples stay in memory (about 3.2 GB peak for a minute, 3.4 GB for ten, measured on an M5 Max)"
+        ],
+        "id" : "inworld-voice-isolator",
+        "kind" : "audio",
+        "languages" : [
+          "mul"
+        ],
+        "licence" : {
+          "commercial" : true,
+          "name" : "Apache License 2.0",
+          "spdx" : "Apache-2.0",
+          "url" : "https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/LICENSE"
+        },
+        "limits" : [
+          "Not a speaker selector: when two people talk at once it keeps the louder voice, and voices at similar levels usually both stay.",
+          "Does not restore missing bandwidth, clipping or codec damage; muffled or telephone audio stays muffled.",
+          "Works at 48 kHz mono: other rates are resampled with Core Audio's converter (the maker uses torchaudio's Kaiser resampler) and stereo is averaged to mono; both outputs come back as 48 kHz mono float WAV.",
+          "Up to one hour per request; the whole file is cleaned before the two files are written.",
+          "Offline model only: no streaming or real-time interface."
+        ],
+        "links" : {
+          "code" : "https://github.com/inworld-ai/voice-isolator",
+          "homepage" : "https://huggingface.co/inworld/voice-isolator"
+        },
+        "name" : "Inworld Voice Isolator v1",
+        "op" : [
+          {
+            "first_response_timeout_s" : 1800,
+            "input" : "ops/separate_audio.input.json",
+            "name" : "separate_audio",
+            "output" : "file",
+            "output_schema" : "ops/separate_audio.output.json",
+            "stream" : false,
+            "timeout_s" : 1800,
+            "title" : "Isolate voice"
+          }
+        ],
+        "params" : "64.0M",
+        "publisher" : "Inworld AI",
+        "purpose" : "Isolate the voice from noise and music",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "kit",
+            "protocol" : 1,
+            "worker" : "kit-inworld-voice-isolator"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "kit"
+        },
+        "suggested" : false,
+        "summary" : "Takes the voice out of a noisy recording or video and returns the clean voice and the removed background as two 48 kHz files.",
+        "tasks" : [
+          "audio-to-audio",
+          "denoise",
+          "voice-isolation"
+        ],
+        "weights" : {
+          "bytes" : {
+            "denoiser.safetensors" : 256260128
+          },
+          "dtype" : "fp32",
+          "files" : [
+            "denoiser.safetensors"
+          ],
+          "repo" : "inworld/voice-isolator",
+          "revision" : "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+          "sha256" : {
+            "denoiser.safetensors" : "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
           "bytes" : 10971,
           "path" : "README.md",
           "sha256" : "83ae89d084270e621927a2147f6f81026a99066ec899fbeb19a34632e27424b9"
@@ -8789,9 +9953,9 @@
           "sha256" : "1e4285ee7962206f1f02559ab0b6cce316695acb1c6d0c8740530328a2e5d84f"
         },
         {
-          "bytes" : 1432,
+          "bytes" : 1253,
           "path" : "gate/gate.toml",
-          "sha256" : "db27101108b628e2bd2fba542e734ab6013582ed8068780262028ff5bd7b3e7a"
+          "sha256" : "8694fe24c49c81e58fc7cc230d1fc560da3b0c61912d16128c21dce101a2ff53"
         },
         {
           "bytes" : 1534,
@@ -8834,14 +9998,14 @@
           "sha256" : "0e4fc321c221f5c1a2d7f9026525fb1db956921b3330195eff4e01eec559729e"
         },
         {
-          "bytes" : 2349,
+          "bytes" : 2376,
           "path" : "log/003-v2-folder.md",
-          "sha256" : "d928c724353200e72846a17994056a44eb1b408d02f0bef518f38da7fce68eb1"
+          "sha256" : "49b036fbf7c758ebc7057737bda7be879cbe08bdff94c91fc41eff104639af3b"
         },
         {
-          "bytes" : 2678,
+          "bytes" : 2694,
           "path" : "log/004-folder-kernel-smallm-tile.md",
-          "sha256" : "c669b0c8401402ee8e110228234d9b56d271715c3ef4fc4e42a7a665befa8f75"
+          "sha256" : "0c03893be7d7b70b7fee063e1c4d127be1e557ee724473763c6f79923ef872ca"
         },
         {
           "bytes" : 2929,
@@ -9039,9 +10203,9 @@
           "sha256" : "970d6efa6563a5cb1b1cd87847357c33b0a14c43bbcaf27b74a23612be9a1d82"
         },
         {
-          "bytes" : 1457,
+          "bytes" : 1263,
           "path" : "gate/gate.toml",
-          "sha256" : "5dc33f5e0bf5dee4af7ce36a1366059a925e83b228318e555f2605bbb655af08"
+          "sha256" : "c5bcc15967a0986d9c922569f271aceba5086619f554160a6bece354c42f8f7b"
         },
         {
           "bytes" : 1553,
@@ -9079,9 +10243,9 @@
           "sha256" : "8099602eb1460452f02d83608a4175e4a32b09f0bb84d6a8f29b60fcfbbf00ab"
         },
         {
-          "bytes" : 2179,
+          "bytes" : 2206,
           "path" : "log/002-v2-folder.md",
-          "sha256" : "e20c7cdafeef3193d5b06a80550f4fe056d654e26e5882f880ba94eb00861779"
+          "sha256" : "5bcc94eeec1a0625ecb32c951d6542a0f28a9877559d8a46a8848a08bbf3cf2b"
         },
         {
           "bytes" : 1537,
@@ -9278,9 +10442,9 @@
           "sha256" : "2042520caa0e68a3008f42a7a91fa5e52615cc92e2f9a0df67e54e623c8f775a"
         },
         {
-          "bytes" : 1472,
+          "bytes" : 1269,
           "path" : "gate/gate.toml",
-          "sha256" : "86ca2d921461aeba9a20851b92d4901714043f2bacf32ace258976c4696920ac"
+          "sha256" : "dc252e678165288a5af9e348b2b1410271298bca63a07604f3bad78c8c1b3a21"
         },
         {
           "bytes" : 1534,
@@ -9318,9 +10482,9 @@
           "sha256" : "1711946f22d6e0ab8f6c4073d93893bf252472dc232c5af9725eccc6f47a5c7d"
         },
         {
-          "bytes" : 2179,
+          "bytes" : 2206,
           "path" : "log/002-v2-folder.md",
-          "sha256" : "e20c7cdafeef3193d5b06a80550f4fe056d654e26e5882f880ba94eb00861779"
+          "sha256" : "5bcc94eeec1a0625ecb32c951d6542a0f28a9877559d8a46a8848a08bbf3cf2b"
         },
         {
           "bytes" : 1263,
@@ -9662,6 +10826,412 @@
             "model-00004-of-00004.safetensors" : "8c30926072397c39ed68e3ac30616388e2f3d44555e15263b36392c1bb3f1655",
             "tokenizer.json" : "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
             "tokenizer_config.json" : "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
+          "bytes" : 7120,
+          "path" : "README.md",
+          "sha256" : "9914629fc7cf166dd805ed573cc62653444363da95048aacf2b9fc59f7ff5012"
+        },
+        {
+          "bytes" : 224,
+          "path" : "bench/bench.toml",
+          "sha256" : "90e6301d118774358fd370ec0c6da1c4c82bc672436420f426096e01c1e947a3"
+        },
+        {
+          "bytes" : 990,
+          "path" : "gate/gate.toml",
+          "sha256" : "84738400265adb45f580953cadbe9a5141195edc0b3343b10dd0c0b21b5ed381"
+        },
+        {
+          "bytes" : 3901,
+          "path" : "log/001-port.md",
+          "sha256" : "5881994302f88b6c0f6701adea843a2b7d7facfba53e91996b5cf7144dd777ab"
+        },
+        {
+          "bytes" : 13727,
+          "path" : "model.toml",
+          "sha256" : "a1c5efe0b49e100ddf2c353d2fc905746d8f4d7e34d6d1ac5767b6c2d111f75b"
+        },
+        {
+          "bytes" : 1053,
+          "path" : "ops/generate_video.input.json",
+          "sha256" : "e092fb9b12bf6a681def5a73937aa3d8a41953b336aee8e4fb83eb8dfcef808a"
+        },
+        {
+          "bytes" : 1534,
+          "path" : "ops/image_to_video.input.json",
+          "sha256" : "f932b32c67f6cfe1bc4bdf83b396f61f225a9cf27102d46c0740ff433d592e74"
+        },
+        {
+          "bytes" : 1032,
+          "path" : "settings.toml",
+          "sha256" : "1e5c4891a45fb6c292c78124006cf70bc340c3f34629ad55dd48541a270d84ab"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "ltx2.5",
+        "asset" : [
+          {
+            "bytes" : {
+              "LICENSE.md" : 30938,
+              "QUANT-RECIPE.json" : 254,
+              "README.md" : 2803,
+              "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf" : 110423,
+              "transformer-distilled.safetensors" : 20595218444
+            },
+            "files" : [
+              "LICENSE.md",
+              "QUANT-RECIPE.json",
+              "README.md",
+              "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf",
+              "transformer-distilled.safetensors"
+            ],
+            "id" : "transformer",
+            "licence" : "LicenseRef-LTX-2-Community-License",
+            "repo" : "mlx-community/ltx-2.5-mlx-ditq8",
+            "repo_type" : "model",
+            "revision" : "5724211c8d1600f15062c9c9667440325f252220",
+            "sha256" : {
+              "LICENSE.md" : "4e7dd26d9c9294e1e0549587505dcf4ba40c7c82c50850559f846f92245f6120",
+              "QUANT-RECIPE.json" : "65d23cbb1466b73e635277e732a0c0718364b1c1b23c6617cb4a15772e8b2cac",
+              "README.md" : "4ad74b594a8a9bd920fd76758c98d1a4e674e8acecbb7da1270bfaaa28fbf5d7",
+              "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf" : "054b9e6e9d4b8632dd13abe64faded682c344cf9e514813b8d262d0ea94329f1",
+              "transformer-distilled.safetensors" : "3ec5ee0bdf03c00bcbd28e3770994267b028054991e015d1875a8e74cc0aea80"
+            }
+          }
+        ],
+        "assets" : [
+          "transformer"
+        ],
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "facets" : {
+          "modalities_in" : [
+            "text",
+            "image"
+          ],
+          "modalities_out" : [
+            "video",
+            "audio"
+          ]
+        },
+        "format" : [
+          {
+            "bits_per_weight" : 16,
+            "id" : "bf16",
+            "runners" : [
+
+            ],
+            "source" : "vendor",
+            "storage" : "bf16"
+          },
+          {
+            "bits_per_weight" : 8.5,
+            "id" : "int8",
+            "profile" : {
+              "default_bits" : 8,
+              "group_size" : 64
+            },
+            "ram_mb" : 24000,
+            "runners" : [
+              "native"
+            ],
+            "source" : "vendor",
+            "storage" : "affine"
+          }
+        ],
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "Short clips with matching sound (speech, ambience, effects) from one prompt",
+          "Vertical Shorts: 512 x 896, 5 seconds in about 50 s on an M5 Max",
+          "Animating a still from a first frame"
+        ],
+        "id" : "ltx-2.5-fast",
+        "kind" : "video",
+        "languages" : [
+          "en"
+        ],
+        "licence" : {
+          "commercial" : false,
+          "conditions" : "LTX-2.x Community License (Lightricks): free to use, including commercially, for individuals and companies with yearly revenue under US$10M (affiliates counted together); at or above it, any use beyond non-commercial research or personal projects needs a paid licence from Lightricks. Attachment A and Lightricks' Acceptable Use Policy apply to the clips: among others no deepfakes of people without consent, and AI-generated content placed in public must be disclosed as such. No use in a product or service that directly competes with Lightricks' commercial offerings without a commercial licence. Watermarks, provenance or disclosure features must not be removed. The licence and the policy snapshot download with the weights.",
+          "name" : "LTX-2.x Community License Agreement",
+          "spdx" : "LicenseRef-LTX-2-Community-License",
+          "url" : "https://huggingface.co/mlx-community/ltx-2.5-mlx-q8/blob/e7834275f7467b9b3c9425e308db815947e77b27/LICENSE.md"
+        },
+        "limits" : [
+          "LTX-2.x Community License: free for people and companies under US$10M yearly revenue; above it a paid licence from Lightricks; no use in a product that competes with Lightricks' own",
+          "At most 10 seconds and 512 x 896 for 10 s at 24 fps (sides 256 to 1280 in steps of 64); longer or larger requests are refused",
+          "Distilled: fixed 8 + 3 steps, no guidance or negative prompt",
+          "Prompts in English; describe the sound in the prompt or it is left to chance",
+          "About 24 GB of memory (measured at 512 x 896, 5 and 10 s); a 43 GB download"
+        ],
+        "name" : "LTX-2.5 Fast",
+        "op" : [
+          {
+            "annotations" : {
+              "primary" : true
+            },
+            "default" : true,
+            "first_response_timeout_s" : 900,
+            "input" : "ops/generate_video.input.json",
+            "name" : "generate_video",
+            "output" : "file",
+            "output_schema" : "kinds/video/ops/video.output.json",
+            "stream" : true,
+            "timeout_s" : 3600,
+            "title" : "Make a video"
+          },
+          {
+            "first_response_timeout_s" : 900,
+            "input" : "ops/image_to_video.input.json",
+            "name" : "image_to_video",
+            "output" : "file",
+            "output_schema" : "kinds/video/ops/video.output.json",
+            "stream" : true,
+            "timeout_s" : 3600,
+            "title" : "Animate an image"
+          }
+        ],
+        "params" : "22B",
+        "publisher" : "Lightricks",
+        "purpose" : "Video with sound from text or an image",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "video"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "setting" : [
+          {
+            "applies" : "request",
+            "default" : 512,
+            "help" : "Frame width in pixels, a multiple of 64.",
+            "id" : "width",
+            "maps_to" : "request.width",
+            "max" : 1280,
+            "min" : 256,
+            "step" : 64,
+            "title" : "Width",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "default" : 896,
+            "help" : "Frame height in pixels, a multiple of 64.",
+            "id" : "height",
+            "maps_to" : "request.height",
+            "max" : 1280,
+            "min" : 256,
+            "step" : 64,
+            "title" : "Height",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "default" : 5,
+            "help" : "Length of the clip in seconds; 512 x 896 at most for 10 s at 24 fps.",
+            "id" : "duration",
+            "maps_to" : "request.duration",
+            "max" : 10,
+            "min" : 1,
+            "step" : 1,
+            "title" : "Duration",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "choices" : [
+              24,
+              25,
+              30
+            ],
+            "default" : 24,
+            "help" : "Frames per second.",
+            "id" : "fps",
+            "maps_to" : "request.fps",
+            "title" : "Frame rate",
+            "type" : "choice"
+          },
+          {
+            "applies" : "request",
+            "help" : "Starting noise: empty is a new random seed each request; the same seed and prompt give the same clip.",
+            "id" : "seed",
+            "maps_to" : "request.seed",
+            "max" : 4294967295,
+            "min" : 0,
+            "step" : 1,
+            "title" : "Seed",
+            "type" : "number"
+          }
+        ],
+        "suggested" : false,
+        "summary" : "Lightricks' distilled 22B video model: a clip of up to 10 seconds with its own soundtrack, from a prompt or a first frame; 5 seconds at 512 x 896 in about 50 s on an M5 Max.",
+        "tasks" : [
+          "generate_video",
+          "text_to_video",
+          "image_to_video"
+        ],
+        "vendor" : {
+          "int8" : {
+            "bytes" : {
+              "LICENSE.md" : 30938,
+              "audio_vae.safetensors" : 106509020,
+              "config.json" : 1039,
+              "connector.safetensors" : 6344495770,
+              "duration_head.safetensors" : 3808819,
+              "embedded_config.json" : 2529,
+              "gemma4-12b-ltx-v1/README.md" : 81,
+              "gemma4-12b-ltx-v1/chat_template.jinja" : 18683,
+              "gemma4-12b-ltx-v1/config.json" : 5360,
+              "gemma4-12b-ltx-v1/generation_config.json" : 255,
+              "gemma4-12b-ltx-v1/model-00001-of-00003.safetensors" : 5322643035,
+              "gemma4-12b-ltx-v1/model-00002-of-00003.safetensors" : 5315094838,
+              "gemma4-12b-ltx-v1/model-00003-of-00003.safetensors" : 2958432413,
+              "gemma4-12b-ltx-v1/model.safetensors.index.json" : 133795,
+              "gemma4-12b-ltx-v1/tokenizer.json" : 32169626,
+              "gemma4-12b-ltx-v1/tokenizer_config.json" : 3736,
+              "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf" : 110423,
+              "spatial_upscaler_x2_v1_1.safetensors" : 995745061,
+              "spatial_upscaler_x2_v1_1_config.json" : 275,
+              "vae_decoder.safetensors" : 814349515,
+              "vae_encoder.safetensors" : 637885335,
+              "vocoder.safetensors" : 258314115
+            },
+            "dtype" : "int8",
+            "files" : [
+              "LICENSE.md",
+              "audio_vae.safetensors",
+              "config.json",
+              "connector.safetensors",
+              "duration_head.safetensors",
+              "embedded_config.json",
+              "gemma4-12b-ltx-v1/README.md",
+              "gemma4-12b-ltx-v1/chat_template.jinja",
+              "gemma4-12b-ltx-v1/config.json",
+              "gemma4-12b-ltx-v1/generation_config.json",
+              "gemma4-12b-ltx-v1/model-00001-of-00003.safetensors",
+              "gemma4-12b-ltx-v1/model-00002-of-00003.safetensors",
+              "gemma4-12b-ltx-v1/model-00003-of-00003.safetensors",
+              "gemma4-12b-ltx-v1/model.safetensors.index.json",
+              "gemma4-12b-ltx-v1/tokenizer.json",
+              "gemma4-12b-ltx-v1/tokenizer_config.json",
+              "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf",
+              "spatial_upscaler_x2_v1_1.safetensors",
+              "spatial_upscaler_x2_v1_1_config.json",
+              "vae_decoder.safetensors",
+              "vae_encoder.safetensors",
+              "vocoder.safetensors"
+            ],
+            "format" : "affine",
+            "group" : 64,
+            "repo" : "mlx-community/ltx-2.5-mlx-q8",
+            "revision" : "e7834275f7467b9b3c9425e308db815947e77b27",
+            "sha256" : {
+              "LICENSE.md" : "4e7dd26d9c9294e1e0549587505dcf4ba40c7c82c50850559f846f92245f6120",
+              "audio_vae.safetensors" : "d5cde5980a1e27c49188c6b1a17056ec5c06d333e5ecb66ef3e09d6e9e8cc011",
+              "config.json" : "8a2b961cd343473ad73915dbca041a1257aca86807e36c4922dec97337333568",
+              "connector.safetensors" : "028792ba757f509fef60b364a72976a86990930f29757f616a29149150476243",
+              "duration_head.safetensors" : "6a528ee9a20d4b11c19e8f5e53bfe2a683c1c2184074fdc08b2e060494f22bd4",
+              "embedded_config.json" : "a59ff335d763109068ace8475d41038ef6d4d7841307dd25e9bb1dbe0d5b0757",
+              "gemma4-12b-ltx-v1/README.md" : "748c964f9b7e5f2c3770ce013bbc0153be7c54311d9692c343b6188eefe77ac6",
+              "gemma4-12b-ltx-v1/chat_template.jinja" : "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+              "gemma4-12b-ltx-v1/config.json" : "79ae6463a26ef26b9c2b6387c196467db791e1d95a4507ef2fc86ced557795e9",
+              "gemma4-12b-ltx-v1/generation_config.json" : "c70f87dc2995fc43406c0bcfb41b69c6d31c2d0c033fa09e536ffabc091ae24c",
+              "gemma4-12b-ltx-v1/model-00001-of-00003.safetensors" : "8df4b6af847f62d8766600b8f30997dc977cd3f89967e7661f5a706c04c19435",
+              "gemma4-12b-ltx-v1/model-00002-of-00003.safetensors" : "44c3d0b2309a0182c78f9cdb9f7077f6ce019b41cb6e6fae4afe2f72397e14c1",
+              "gemma4-12b-ltx-v1/model-00003-of-00003.safetensors" : "05a72ace62325e5947b012160e8c401dc8881b2755d2fe52348541942c038178",
+              "gemma4-12b-ltx-v1/model.safetensors.index.json" : "37b6949a577fc3d17ae238c42c272027f31db800633a223d3bfa06bcb7dfdd2a",
+              "gemma4-12b-ltx-v1/tokenizer.json" : "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+              "gemma4-12b-ltx-v1/tokenizer_config.json" : "794a39f8330ce05020774c70c091225bc5f031b9cacf41fc20e52eb54b4b52d8",
+              "ltx-acceptable-use-policy-snapshot-2026-08-12.pdf" : "054b9e6e9d4b8632dd13abe64faded682c344cf9e514813b8d262d0ea94329f1",
+              "spatial_upscaler_x2_v1_1.safetensors" : "755f69dcb8a3f9589045925eb4a2237e9969f9c026a016393bc395e65ebd5788",
+              "spatial_upscaler_x2_v1_1_config.json" : "c0646d97bf1bc3fa6e66ec7d17f16ef31b717e64bf86474b7dc3993b6c42346a",
+              "vae_decoder.safetensors" : "edcc3294126fc3ec9f11e83088cc39026b8efdce0fd17987f2c90661da2e0ddb",
+              "vae_encoder.safetensors" : "101970a6cdc83345fa591027d0e5106ae53a1b291220f76640b58c2177e407a5",
+              "vocoder.safetensors" : "7316de9d2700a91497a833cb572ded629b0d2709b964917525acc22c7439a3f8"
+            }
+          }
+        },
+        "weights" : {
+          "bytes" : {
+            "LICENSE.md" : 30938,
+            "audio_vae.safetensors" : 106509020,
+            "config.json" : 1039,
+            "connector.safetensors" : 6344495770,
+            "duration_head.safetensors" : 3808819,
+            "embedded_config.json" : 2529,
+            "gemma4-12b-ltx-v1/config.json" : 4377,
+            "gemma4-12b-ltx-v1/model.safetensors" : 23814788105,
+            "gemma4-12b-ltx-v1/tokenizer.json" : 32169626,
+            "gemma4-12b-ltx-v1/tokenizer_config.json" : 3736,
+            "spatial_upscaler_x2_v1_1.safetensors" : 995745061,
+            "spatial_upscaler_x2_v1_1_config.json" : 275,
+            "transformer-distilled.safetensors" : 37985774111,
+            "vae_decoder.safetensors" : 814349515,
+            "vae_encoder.safetensors" : 637885335,
+            "vocoder.safetensors" : 258314115
+          },
+          "dtype" : "bf16",
+          "files" : [
+            "LICENSE.md",
+            "audio_vae.safetensors",
+            "config.json",
+            "connector.safetensors",
+            "duration_head.safetensors",
+            "embedded_config.json",
+            "gemma4-12b-ltx-v1/config.json",
+            "gemma4-12b-ltx-v1/model.safetensors",
+            "gemma4-12b-ltx-v1/tokenizer.json",
+            "gemma4-12b-ltx-v1/tokenizer_config.json",
+            "spatial_upscaler_x2_v1_1.safetensors",
+            "spatial_upscaler_x2_v1_1_config.json",
+            "transformer-distilled.safetensors",
+            "vae_decoder.safetensors",
+            "vae_encoder.safetensors",
+            "vocoder.safetensors"
+          ],
+          "repo" : "mlx-community/ltx-2.5-mlx",
+          "revision" : "891eef810a598b93817afd2b592501a911290e21",
+          "sha256" : {
+            "LICENSE.md" : "4e7dd26d9c9294e1e0549587505dcf4ba40c7c82c50850559f846f92245f6120",
+            "audio_vae.safetensors" : "d5cde5980a1e27c49188c6b1a17056ec5c06d333e5ecb66ef3e09d6e9e8cc011",
+            "config.json" : "8a2b961cd343473ad73915dbca041a1257aca86807e36c4922dec97337333568",
+            "connector.safetensors" : "028792ba757f509fef60b364a72976a86990930f29757f616a29149150476243",
+            "duration_head.safetensors" : "6a528ee9a20d4b11c19e8f5e53bfe2a683c1c2184074fdc08b2e060494f22bd4",
+            "embedded_config.json" : "a59ff335d763109068ace8475d41038ef6d4d7841307dd25e9bb1dbe0d5b0757",
+            "gemma4-12b-ltx-v1/config.json" : "379a888cc321a8bf7c4e7252fb725965f0ff5d34e6979fdcd54d19a3ed8c3cbc",
+            "gemma4-12b-ltx-v1/model.safetensors" : "9e792735ebfb76fa2c0dc8526aa1a11485a0e340da9dd2f4d90f95af140358bb",
+            "gemma4-12b-ltx-v1/tokenizer.json" : "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+            "gemma4-12b-ltx-v1/tokenizer_config.json" : "794a39f8330ce05020774c70c091225bc5f031b9cacf41fc20e52eb54b4b52d8",
+            "spatial_upscaler_x2_v1_1.safetensors" : "755f69dcb8a3f9589045925eb4a2237e9969f9c026a016393bc395e65ebd5788",
+            "spatial_upscaler_x2_v1_1_config.json" : "c0646d97bf1bc3fa6e66ec7d17f16ef31b717e64bf86474b7dc3993b6c42346a",
+            "transformer-distilled.safetensors" : "61e392660e21843b19301cefe02995c0ae329639d3e66d93ae22dc6eaf7ee32f",
+            "vae_decoder.safetensors" : "edcc3294126fc3ec9f11e83088cc39026b8efdce0fd17987f2c90661da2e0ddb",
+            "vae_encoder.safetensors" : "101970a6cdc83345fa591027d0e5106ae53a1b291220f76640b58c2177e407a5",
+            "vocoder.safetensors" : "7316de9d2700a91497a833cb572ded629b0d2709b964917525acc22c7439a3f8"
           }
         }
       }
@@ -10191,6 +11761,169 @@
     {
       "files" : [
         {
+          "bytes" : 6949,
+          "path" : "README.md",
+          "sha256" : "51f2a9eb80077501717cb0b5ca636ebbda1b5c41994645d373bc7fba6f90a926"
+        },
+        {
+          "bytes" : 164,
+          "path" : "bench/bench.toml",
+          "sha256" : "3bdfa6613154b86b8f370382621dd991f5dac72e9de58126dc2d2d56b0c50da0"
+        },
+        {
+          "bytes" : 365,
+          "path" : "gate/gate.toml",
+          "sha256" : "f503f562a9c15bf0758caf339660e9cb762f210afb492056c1027ed4df4b6e9c"
+        },
+        {
+          "bytes" : 9367,
+          "path" : "log/001-port.md",
+          "sha256" : "93b2cd256f7637556fba0ffaace198a9e872d9dc0b9ab0d6b4b2947d1d001b7d"
+        },
+        {
+          "bytes" : 3280,
+          "path" : "model.toml",
+          "sha256" : "58a6321a0b3e0c1d3243d29c585e4a5963f01e12fc845533d27c55b4fb5c18bb"
+        },
+        {
+          "bytes" : 4064,
+          "path" : "ops/describe_image.input.json",
+          "sha256" : "3c1238570ea549dbc010633cd00c76f4a9ae6ecf6ef8ecea5916f9ddd8fe1559"
+        },
+        {
+          "bytes" : 2740,
+          "path" : "ops/describe_image.output.json",
+          "sha256" : "7e4112ca417c9e27b90b1c76428dec43147d6f650d377f732f16ad7f57fb1b06"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "mirage",
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "derive" : {
+          "fp16" : "cast:mirage-v1"
+        },
+        "description" : "Mirage from Cactus Compute: a 51.3M-parameter multi-task vision model. A convolutional and attention image encoder feeds detection, mask and OCR heads and an 8-layer text decoder that names and grounds what it sees, so one call returns scene, objects, masks, OCR lines with boxes, relations and a short reasoning trace. The maker publishes no detection, OCR or caption benchmark.",
+        "facets" : {
+          "modalities_in" : [
+            "image"
+          ],
+          "modalities_out" : [
+            "text"
+          ]
+        },
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "One structured record per image: scene, objects with 0-1000 boxes, polygon or RLE masks, attributes, relations and OCR lines in one call",
+          "Reading printed text with line boxes: the 5 lines of a rendered invoice came back word for word",
+          "Writing its names and attributes in another language with `language` (11 languages, Polish included)"
+        ],
+        "id" : "mirage",
+        "kind" : "perception",
+        "languages" : [
+          "en",
+          "es",
+          "fr",
+          "pt",
+          "de",
+          "it",
+          "nl",
+          "pl",
+          "ru",
+          "ar",
+          "zh"
+        ],
+        "licence" : {
+          "commercial" : true,
+          "name" : "Apache-2.0",
+          "spdx" : "Apache-2.0",
+          "url" : "https://huggingface.co/Cactus-Compute/mirage/blob/3d03cee88c0acbe4e71b94b567ab14e6e55f40c9/README.md"
+        },
+        "limits" : [
+          "Object names are often wrong: it called the two cats of the COCO two-cats photo puppies.",
+          "Only the decoder's names are grounded to its own detector's boxes; there is no class list and no score calibration.",
+          "The form/extract mode of the maker's engine (constrained fields with probabilities) is not offered.",
+          "Arsenal runs the maker's full-precision weights rounded to FP16; the maker's own app runs a 2-bit export of them, so Arsenal's records differ from the app's for the same image.",
+          "Each image is fitted into 512x512, so small objects and small text in large photos are easy to miss."
+        ],
+        "links" : {
+          "homepage" : "https://huggingface.co/Cactus-Compute/mirage"
+        },
+        "name" : "Mirage",
+        "op" : [
+          {
+            "first_response_timeout_s" : 300,
+            "input" : "ops/describe_image.input.json",
+            "name" : "describe_image",
+            "output" : "json",
+            "output_schema" : "ops/describe_image.output.json",
+            "stream" : false,
+            "timeout_s" : 300,
+            "title" : "Describe image"
+          }
+        ],
+        "params" : "51.3M",
+        "publisher" : "Cactus-Compute",
+        "purpose" : "Describe an image as structured JSON",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "perception"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "suggested" : false,
+        "summary" : "Describes one image as a JSON record: scene, named objects with boxes, masks and attributes, relations, and the text it can read.",
+        "tasks" : [
+          "image-to-text",
+          "object-detection",
+          "image-segmentation"
+        ],
+        "tools" : [
+          "operation"
+        ],
+        "weights" : {
+          "bytes" : {
+            "config.json" : 1430,
+            "mirage.cact" : 21611043,
+            "mirage.safetensors" : 216370504
+          },
+          "dtype" : "fp32",
+          "files" : [
+            "mirage.safetensors",
+            "mirage.cact",
+            "config.json"
+          ],
+          "repo" : "Cactus-Compute/mirage",
+          "revision" : "3d03cee88c0acbe4e71b94b567ab14e6e55f40c9",
+          "sha256" : {
+            "config.json" : "f7a3c37642086f954b1000fe80edb544a153c76fe68fb1b8173ddb97d465e915",
+            "mirage.cact" : "4249a0f7515272ff76b9414bec17d7e7daf84b15b66c7fb4f17fce1e66f9f237",
+            "mirage.safetensors" : "6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
           "bytes" : 4055,
           "path" : "README.md",
           "sha256" : "dfb554441478644d5ee4211f79b69ef9a2e43d4c95286c85876793d3ba0692d1"
@@ -10343,6 +12076,11 @@
           "bytes" : 864,
           "path" : "log/001-integration.md",
           "sha256" : "42ed9537d522d3e42d0913c32204a1ca096d3078477ede63ae5cfbd8d062d2d3"
+        },
+        {
+          "bytes" : 887,
+          "path" : "log/002-profile-no-lever.md",
+          "sha256" : "bd304be9e21982091368dead7d77729b56ead40830de1d83934c621631e811d1"
         },
         {
           "bytes" : 1746,
@@ -11104,6 +12842,282 @@
     {
       "files" : [
         {
+          "bytes" : 2275,
+          "path" : "README.md",
+          "sha256" : "f14f5af340fe1a2bf5a991fc3265fef735bc9234eabc2c875af4d0f4f3c89faa"
+        },
+        {
+          "bytes" : 215,
+          "path" : "bench/bench.toml",
+          "sha256" : "123383e27c59727586c3314ccb6ddb53120240433b81c2e01677b368a6fb002e"
+        },
+        {
+          "bytes" : 884,
+          "path" : "gate/gate.toml",
+          "sha256" : "8099259d76bf8d759ef9b4823fafcef83fb4dbab715842a7fff4fa5142ab6670"
+        },
+        {
+          "bytes" : 150,
+          "path" : "gate/runner-check.json",
+          "sha256" : "0f5a8a4d9d534f6646d42679cfb4a457b8cb20d300ed2d668849d8e7e6304255"
+        },
+        {
+          "bytes" : 4583,
+          "path" : "log/001-port.md",
+          "sha256" : "42fe496e7142e4148d49992b0eaee8f125f1cce0e7c4de01fd81d66581b64df4"
+        },
+        {
+          "bytes" : 7379,
+          "path" : "model.toml",
+          "sha256" : "0ce7f020adfa01afbbc8152a60769a1098cc376f07d53636d3435a6143f0352b"
+        },
+        {
+          "bytes" : 1269,
+          "path" : "ops/generate.input.json",
+          "sha256" : "039ed8ac2ef9d7989cd78afdf7ebb6c1487203450a7c5041b5b5c0cf3498a54c"
+        },
+        {
+          "bytes" : 1406,
+          "path" : "ops/image.output.json",
+          "sha256" : "eec5a14cdfcc01014e035184840e76cb99b26b6ba1bd5e9db3d41a7493969371"
+        },
+        {
+          "bytes" : 943,
+          "path" : "settings.toml",
+          "sha256" : "a4fd32117f4d618c02a26ee1b5762a5a13c40127d526c085124bc5d16e7c366e"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "nitrofusion2",
+        "asset" : [
+          {
+            "bytes" : {
+              "text_encoder/config.json" : 1536,
+              "text_encoder/model-00001-of-00002.safetensors" : 4967215360,
+              "text_encoder/model-00002-of-00002.safetensors" : 3077766632,
+              "tokenizer/tokenizer.json" : 11422654,
+              "tokenizer/tokenizer_config.json" : 5404
+            },
+            "files" : [
+              "text_encoder/config.json",
+              "text_encoder/model-00001-of-00002.safetensors",
+              "text_encoder/model-00002-of-00002.safetensors",
+              "tokenizer/tokenizer.json",
+              "tokenizer/tokenizer_config.json"
+            ],
+            "id" : "qwen3-4b-text-encoder",
+            "licence" : "Apache-2.0",
+            "repo" : "black-forest-labs/FLUX.2-klein-4B",
+            "repo_type" : "model",
+            "revision" : "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+            "sha256" : {
+              "text_encoder/config.json" : "214b4c29a0d975e9fddf9994a5673f22cb2c4c5750352f9227c2c3251ebeab40",
+              "text_encoder/model-00001-of-00002.safetensors" : "8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea",
+              "text_encoder/model-00002-of-00002.safetensors" : "82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07",
+              "tokenizer/tokenizer.json" : "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+              "tokenizer/tokenizer_config.json" : "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0"
+            }
+          },
+          {
+            "bytes" : {
+              "vae/config.json" : 805,
+              "vae/diffusion_pytorch_model.safetensors" : 167666902
+            },
+            "files" : [
+              "vae/config.json",
+              "vae/diffusion_pytorch_model.safetensors"
+            ],
+            "id" : "z-image-vae",
+            "licence" : "Apache-2.0",
+            "repo" : "Tongyi-MAI/Z-Image-Turbo",
+            "repo_type" : "model",
+            "revision" : "f332072aa78be7aecdf3ee76d5c247082da564a6",
+            "sha256" : {
+              "vae/config.json" : "e80af1e64a71883a9d10c3159d2e493e5934508da57852f6a180ae6ae63b14bd",
+              "vae/diffusion_pytorch_model.safetensors" : "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3"
+            }
+          }
+        ],
+        "assets" : [
+          "qwen3-4b-text-encoder",
+          "z-image-vae"
+        ],
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "facets" : {
+          "modalities_in" : [
+            "text"
+          ],
+          "modalities_out" : [
+            "image"
+          ]
+        },
+        "format" : [
+          {
+            "bits_per_weight" : 16,
+            "id" : "bf16",
+            "ram_mb" : 44000,
+            "runners" : [
+              "native"
+            ],
+            "source" : "vendor",
+            "storage" : "bf16"
+          }
+        ],
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "Images from a prompt in 1 or 2 passes, up to 2048 x 2048",
+          "Quick drafts of a composition before an 8-step Z-Image Turbo render",
+          "Commercial use: Apache-2.0 weights"
+        ],
+        "id" : "nitrofusion2",
+        "kind" : "images",
+        "languages" : [
+          "en"
+        ],
+        "licence" : {
+          "commercial" : true,
+          "name" : "Apache License 2.0",
+          "spdx" : "Apache-2.0",
+          "url" : "https://huggingface.co/ChenDY/NitroFusion2/blob/62d1a7000af9c46a0c4348d936bd7670ff33c1b9/LICENSE"
+        },
+        "limits" : [
+          "Text inside images is weaker than Z-Image Turbo's 8 steps, especially at 1 step (the paper's LongText-EN: 43 at 1 step, 76 at 2, against 92 for Turbo)",
+          "No negative prompt, guidance, editing or reference images",
+          "About 21 GB of weights in BF16 (a 12.7 GB transformer and LoRA plus the 8 GB text encoder and VAE it shares with Z-Image Turbo)"
+        ],
+        "name" : "NitroFusion 2",
+        "op" : [
+          {
+            "annotations" : {
+              "primary" : true
+            },
+            "default" : true,
+            "first_response_timeout_s" : 900,
+            "input" : "ops/generate.input.json",
+            "name" : "generate",
+            "output" : "image",
+            "output_schema" : "ops/image.output.json",
+            "stream" : false,
+            "timeout_s" : 3600,
+            "title" : "Generate"
+          }
+        ],
+        "params" : "6B",
+        "publisher" : "Dar-Yen Chen, Yi-Zhe Song (University of Surrey)",
+        "purpose" : "Fast image generation",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "flux"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "setting" : [
+          {
+            "applies" : "request",
+            "default" : 1024,
+            "help" : "Image width in pixels, a multiple of 16.",
+            "id" : "width",
+            "maps_to" : "request.width",
+            "max" : 2048,
+            "min" : 256,
+            "step" : 16,
+            "title" : "Width",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "default" : 1024,
+            "help" : "Image height in pixels, a multiple of 16.",
+            "id" : "height",
+            "maps_to" : "request.height",
+            "max" : 2048,
+            "min" : 256,
+            "step" : 16,
+            "title" : "Height",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "default" : 2,
+            "help" : "Denoising passes per image: 1 or 2 (distilled for both; 2 renders text better), up to 4.",
+            "id" : "steps",
+            "maps_to" : "request.steps",
+            "max" : 4,
+            "min" : 1,
+            "step" : 1,
+            "title" : "Steps",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "help" : "Starting noise: empty is a new random seed each request; the same seed and prompt give the same image.",
+            "id" : "seed",
+            "maps_to" : "request.seed",
+            "max" : 4294967295,
+            "min" : 0,
+            "step" : 1,
+            "title" : "Seed",
+            "type" : "number"
+          }
+        ],
+        "suggested" : false,
+        "summary" : "Z-Image Turbo distilled to 1 or 2 steps: an image from a prompt in a quarter of Turbo's passes, Apache-2.0.",
+        "tasks" : [
+          "text-to-image"
+        ],
+        "tools" : [
+          "image"
+        ],
+        "weights" : {
+          "bytes" : {
+            "LICENSE" : 11398,
+            "nf2-dedistill-lora.safetensors" : 381553336,
+            "transformer/diffusion_pytorch_model-00001-of-00003.safetensors" : 4986858288,
+            "transformer/diffusion_pytorch_model-00002-of-00003.safetensors" : 4986868776,
+            "transformer/diffusion_pytorch_model-00003-of-00003.safetensors" : 2336146728
+          },
+          "dtype" : "bf16",
+          "files" : [
+            "LICENSE",
+            "nf2-dedistill-lora.safetensors",
+            "transformer/diffusion_pytorch_model-00001-of-00003.safetensors",
+            "transformer/diffusion_pytorch_model-00002-of-00003.safetensors",
+            "transformer/diffusion_pytorch_model-00003-of-00003.safetensors"
+          ],
+          "repo" : "ChenDY/NitroFusion2",
+          "revision" : "62d1a7000af9c46a0c4348d936bd7670ff33c1b9",
+          "sha256" : {
+            "LICENSE" : "dd900c7ac958803991ca90e102054906c65ebe4c19c8c8e85c6fca7c006159a7",
+            "nf2-dedistill-lora.safetensors" : "22658dff2284c343cbd2a6f02abb8373472611c3d5d657bf30f20db992d35693",
+            "transformer/diffusion_pytorch_model-00001-of-00003.safetensors" : "6c232b5c5ba8075e05a9575cb8cdf2e86be3d42315aef512b1b4549811424d48",
+            "transformer/diffusion_pytorch_model-00002-of-00003.safetensors" : "1ee13205d82ddfe8b24c518813177b247ce97ffcaa9794afbc31d54a71234a64",
+            "transformer/diffusion_pytorch_model-00003-of-00003.safetensors" : "50796960cead7a04a4517eb481bc2f0a8bfb3d0a0d368c7ea90e3af84c468cfa"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
           "bytes" : 14651,
           "path" : "README.md",
           "sha256" : "8747159fb8cc510038876d486103ff1722e1ed3eb7dbad06a766719309e38e69"
@@ -11838,9 +13852,9 @@
           "sha256" : "f6b31ef0c8295de385a7a732f84d14d3bf5227327ea505cd0ece9d577e13c867"
         },
         {
-          "bytes" : 212,
+          "bytes" : 213,
           "path" : "gate/runner-check.json",
-          "sha256" : "b2cbde19dd70308a479cc72764640e982ca88a5275a67535e7c0586d80569b04"
+          "sha256" : "ef7edafbbfa13dc5f6469764f9a847644b957c67ce26b574f0da17009c4e721c"
         },
         {
           "bytes" : 883,
@@ -12972,9 +14986,9 @@
     {
       "files" : [
         {
-          "bytes" : 8677,
+          "bytes" : 9658,
           "path" : "README.md",
-          "sha256" : "97b51fa7ad8326084ef1722cbc123b8add121e5eab3e3a721db6374dd8b61b0b"
+          "sha256" : "fec549dec8640394d730b2337472127a1ef274d5de838d968d465f5784276a37"
         },
         {
           "bytes" : 175,
@@ -12997,9 +15011,14 @@
           "sha256" : "e1d9cb34ef55abb87533b924dec8756479e0ffe98001813439514f6d55f13627"
         },
         {
-          "bytes" : 2826,
+          "bytes" : 5143,
+          "path" : "log/002-fast-path.md",
+          "sha256" : "6d58f556c056f0ec97e0e704014ef57e967ce439002904d161680597fae086a4"
+        },
+        {
+          "bytes" : 3131,
           "path" : "model.toml",
-          "sha256" : "4ae31d9422c99e56d35f25dc09c4fea0aaed0f0dfdf74b0308bcea2ab68a35ff"
+          "sha256" : "d327a3c8368054cd047b3373cb85a14366fa93cb18b69a2e25ff237474d019f2"
         },
         {
           "bytes" : 724,
@@ -13063,7 +15082,8 @@
           "url" : "https://huggingface.co/Qwen/Qwen3-Reranker-8B/tree/77d193c791ed757ca307ee72715aa132723da912"
         },
         "limits" : [
-          "Checked live on 20 Oct at FP16 and int8: the relevant document ranked first. int4 ran without errors; its ranking was not judged."
+          "Checked live on 20 Oct at FP16 and int8: the relevant document ranked first. int4 ran without errors; its ranking was not judged.",
+          "Runs a fast path by default (shared prompt computed once, documents batched): scores stay within about 0.0065 of the one-prompt path, so near-tied items may swap places; 1.94 times faster on 400 job ads (measured 12 Nov). ARSENAL_RERANK_PATH=stock in Arsenal's environment selects the one-prompt path."
         ],
         "name" : "Qwen3 Reranker 8B",
         "op" : [
@@ -13165,9 +15185,9 @@
           "sha256" : "f6b31ef0c8295de385a7a732f84d14d3bf5227327ea505cd0ece9d577e13c867"
         },
         {
-          "bytes" : 354,
+          "bytes" : 356,
           "path" : "gate/runner-check.json",
-          "sha256" : "c31aedaec223e3637b08e876d92ceb739c2260d030079673e4fd30288bfe38cd"
+          "sha256" : "7e981f318eaaf6a1eb87aa534bd64dab0be0872beed3ca35041044f5d95c6c31"
         },
         {
           "bytes" : 387,
@@ -14152,6 +16172,335 @@
           "revision" : "5fd49b7b278836f48af63ecd314d0f98ab336105",
           "sha256" : {
             "RealESRGAN_x4plus.safetensors" : "37f9a931c215f040aa6d50f711f2cb115f713c46df1d0d6469a8bd7bfe9a60bb"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
+          "bytes" : 8019,
+          "path" : "README.md",
+          "sha256" : "3d6b92b6d0b8ac6b8ba7829b7ee5d058a58f10f219a88aa7da8c60ce8c3d5c1b"
+        },
+        {
+          "bytes" : 184,
+          "path" : "bench/bench.toml",
+          "sha256" : "98a0640b3f2741b553bed0b107bde6869f5b620f64da54f2b6d6d1f173239a15"
+        },
+        {
+          "bytes" : 713,
+          "path" : "gate/gate.toml",
+          "sha256" : "9cbe7bf9982a31cca86ba59cea459118b04eaf0332c38de2caf92df39d986189"
+        },
+        {
+          "bytes" : 7263,
+          "path" : "log/001-native.md",
+          "sha256" : "7b918f3faef660196cbb32aa5167ee1e8770bcfedb533ef2af51073d666cf83c"
+        },
+        {
+          "bytes" : 2576,
+          "path" : "model.toml",
+          "sha256" : "c2edfffa6943f9b9024a1c99a3e6508469b4d25afb9ac737aa4306440e980e9b"
+        },
+        {
+          "bytes" : 1003,
+          "path" : "ops/upscale_video.input.json",
+          "sha256" : "e9ea6498bc2b26ac90963049717002ea8e56ba1034e891a67cbfe42e373d5ec7"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "relayvsr",
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "derive" : {
+          "fp16" : "cast:restoration-relayvsr"
+        },
+        "facets" : {
+          "modalities_in" : [
+            "video"
+          ],
+          "modalities_out" : [
+            "video"
+          ]
+        },
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "Real-world and compressed footage",
+          "Steady detail over long clips"
+        ],
+        "id" : "relayvsr",
+        "kind" : "restoration",
+        "languages" : [
+          "und"
+        ],
+        "licence" : {
+          "commercial" : false,
+          "conditions" : "RelayVSR's code is Apache-2.0 and its Wan2.2-TI2V-5B base is Apache-2.0, but the RelayVSR weights on Hugging Face carry no licence, so their terms are unclear: use them only for your own experiments.",
+          "name" : "No licence stated (weights)",
+          "spdx" : "LicenseRef-RelayVSR-Unstated",
+          "url" : "https://huggingface.co/kopper/RelayVSR/tree/d43dc5545f9a3bd1c7730b68ebff4ab1f9199bd1"
+        },
+        "limits" : [
+          "Invents detail; not for anime, cartoons, graphics or text",
+          "Output is four times a model input of at most about 262,000 pixels (about 4.2 megapixels out)",
+          "Job files are limited by the host to 4 GiB"
+        ],
+        "name" : "RelayVSR",
+        "op" : [
+          {
+            "first_response_timeout_s" : 3600,
+            "input" : "ops/upscale_video.input.json",
+            "name" : "upscale_video",
+            "output" : "file",
+            "output_schema" : "kinds/restoration/ops/upscale_video.output.json",
+            "stream" : false,
+            "timeout_s" : 3600,
+            "title" : "Upscale video"
+          }
+        ],
+        "params" : "5B",
+        "publisher" : "USTC",
+        "purpose" : "Video super-resolution",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "restoration"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "suggested" : false,
+        "summary" : "Enlarge real-world video four times: a large model draws sparse keyframes, a small one every frame.",
+        "tasks" : [
+          "upscale_video"
+        ],
+        "weights" : {
+          "bytes" : {
+            "flash.safetensors" : 127759784,
+            "wan.safetensors" : 10066399024
+          },
+          "dtype" : "bf16",
+          "files" : [
+            "flash.safetensors",
+            "wan.safetensors"
+          ],
+          "repo" : "kopper/RelayVSR",
+          "revision" : "d43dc5545f9a3bd1c7730b68ebff4ab1f9199bd1",
+          "sha256" : {
+            "flash.safetensors" : "7b8b8c99275fd5c4501b0589cc7b4c4506456a5df83160ef4e207e147b30f714",
+            "wan.safetensors" : "638acb6a27c17ba87b2e66a1770f17e61a99ad87cfff6fa3d3e05c2d57f2eb98"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
+          "bytes" : 6069,
+          "path" : "README.md",
+          "sha256" : "ba52d2a036ade72a7fd24072eb8cf72eeb4732093e1a999f7fb9323226991885"
+        },
+        {
+          "bytes" : 181,
+          "path" : "bench/bench.toml",
+          "sha256" : "46bfcec272352d845ad76814d405c2ff786af48375fff31729cdda81b3585aec"
+        },
+        {
+          "bytes" : 469,
+          "path" : "gate/gate.toml",
+          "sha256" : "d37edcfbd5fb074f7804320a548f42d3f7d56c3a790f2f67db1c50a18d3a6086"
+        },
+        {
+          "bytes" : 7497,
+          "path" : "log/001-port.md",
+          "sha256" : "bbb61837dba38aca4936b8cc9f4def24c27586ae3ed5075a7bb869f3647651a9"
+        },
+        {
+          "bytes" : 5122,
+          "path" : "model.toml",
+          "sha256" : "b3760ede6b14ff278636edf36429456cdf511402819cc618f57562508a0bc071"
+        },
+        {
+          "bytes" : 2393,
+          "path" : "ops/track_points_3d.input.json",
+          "sha256" : "f8540d8ed73fb3f55097c219e30489f2030e301e9bc4554764dd42accb363e1b"
+        },
+        {
+          "bytes" : 3258,
+          "path" : "ops/track_points_3d.output.json",
+          "sha256" : "905d9e4095d36ded4fa6d909c375309e3257bf35a874f319dbe9b626f35a5e2a"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "relift",
+        "asset" : [
+          {
+            "bytes" : {
+              "solv3r.safetensors" : 469484684
+            },
+            "files" : [
+              "solv3r.safetensors"
+            ],
+            "id" : "solv3r",
+            "into" : "components/solv3r",
+            "licence" : "LicenseRef-NVIDIA-License",
+            "repo" : "jgkwak/solv3r",
+            "repo_type" : "model",
+            "revision" : "c95998a2458e49232b2fbef7a247a2de9edb03fe",
+            "sha256" : {
+              "solv3r.safetensors" : "3cf9f215e6fee4639547cea482081be8103f7be5fdea57f58c795f552a624cb4"
+            }
+          },
+          {
+            "bytes" : {
+              "released_checkpoint.pt" : 76634315
+            },
+            "files" : [
+              "released_checkpoint.pt"
+            ],
+            "id" : "relift-corrector",
+            "into" : "components/relift-corrector",
+            "licence" : "MIT",
+            "repo" : "ReLift3D/ReLift",
+            "repo_type" : "url",
+            "revision" : "f940c103274943d0e7081cbe1eec9df17d8ae23b",
+            "sha256" : {
+              "released_checkpoint.pt" : "29b93f3241f5282a5d6dd61e8f0e2f7b218991ec7d2845a16cf30e2f075c9e26"
+            },
+            "urls" : {
+              "released_checkpoint.pt" : "https://github.com/ReLift3D/ReLift/releases/download/v1.0/released_checkpoint.pt"
+            }
+          }
+        ],
+        "assets" : [
+          "solv3r",
+          "relift-corrector"
+        ],
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "derive" : {
+          "fp16" : "cast:geometry-relift-v1"
+        },
+        "description" : "ReLift (Singer, Khriesh, Rotstein, Kasten and Litany; Technion and NVIDIA, 2026) turns a dense 2D point tracker and a video depth and camera model into 3D trajectories: tracked pixels are lifted along their camera rays at the predicted depth, and a 19.1M-parameter transformer, the corrector, repairs the lifted paths and fills them in where the tracker lost the point. Arsenal runs it with AllTracker (Harley et al., MIT) for the 2D tracks and Solv3R (UBC, Wayve and Sony) for depth and cameras of every frame. The corrector was trained on PointOdyssey; with AllTracker and VGGT-Omega it scores 86.57 mean APD3D on the WorldTrack benchmark (paper Table 1).",
+        "facets" : {
+          "modalities_in" : [
+            "video"
+          ],
+          "modalities_out" : [
+            "video"
+          ]
+        },
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "3D trajectories of a grid of points (or chosen points) of the first frame through up to 84 frames, in the first camera's coordinates",
+          "Points that are hidden for a while: their path is filled in, and each frame says whether the tracker saw the point",
+          "Camera poses and intrinsics per frame, with the 2D tracks in video pixels, for match-moving or motion analysis",
+          "A preview video of the tracks projected into every frame"
+        ],
+        "id" : "relift",
+        "kind" : "perception",
+        "languages" : [
+          "mul"
+        ],
+        "licence" : {
+          "commercial" : false,
+          "conditions" : "The ReLift corrector and AllTracker are MIT, but the depth and camera front end, Solv3R, ships weights built on NVIDIA's DVLT that may be used only non-commercially, for research or evaluation; redistribution must carry the NVIDIA License and keep its notices.",
+          "name" : "NVIDIA License (non-commercial), through the Solv3R front end",
+          "spdx" : "LicenseRef-NVIDIA-License",
+          "url" : "https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE"
+        },
+        "limits" : [
+          "Relative scale: distances are consistent within one result but not in metres",
+          "Points come from the first frame only; things that enter later are not tracked",
+          "Depth and cameras come from Solv3R, not the paper's DA3 nested giant; clips over 32 frames are solved in windows that share the first frame, joined by its depth scale",
+          "At most 84 frames per request (the corrector's training window); frames are processed at 504 pixels on the long side",
+          "Weights of the depth and camera model (Solv3R) are for non-commercial research and evaluation only (NVIDIA License)",
+          "Rotated videos are turned upright; mirrored videos are refused",
+          "Checked per component against the makers' code (AllTracker on 24 frames at 256 x 232, the corrector on synthetic tracks) and on one 48-frame clip; not benchmarked here"
+        ],
+        "links" : {
+          "code" : "https://github.com/ReLift3D/ReLift",
+          "homepage" : "https://relift3d.github.io/",
+          "paper" : "https://arxiv.org/abs/2610.42136"
+        },
+        "name" : "ReLift",
+        "op" : [
+          {
+            "first_response_timeout_s" : 900,
+            "input" : "ops/track_points_3d.input.json",
+            "name" : "track_points_3d",
+            "output" : "file",
+            "output_schema" : "ops/track_points_3d.output.json",
+            "stream" : false,
+            "timeout_s" : 900,
+            "title" : "Track points in 3D"
+          }
+        ],
+        "params" : "153M",
+        "publisher" : "Technion and NVIDIA",
+        "purpose" : "Video to 3D point tracks",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "geometry"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "suggested" : false,
+        "summary" : "A video to the 3D path of every tracked point, including while it is hidden.",
+        "tasks" : [
+          "video-point-tracking",
+          "depth-estimation"
+        ],
+        "tools" : [
+          "operation"
+        ],
+        "weights" : {
+          "bytes" : {
+            "alltracker.pth" : 66005722
+          },
+          "dtype" : "fp32",
+          "files" : [
+            "alltracker.pth"
+          ],
+          "repo" : "aharley/alltracker",
+          "revision" : "c8ba31225828cab9ec512d0627f0f826e641a877",
+          "sha256" : {
+            "alltracker.pth" : "ffd9ebcfb6d206d594b646999a150540f92c049cf9b2bf940facf7123f62aa1d"
           }
         }
       }
@@ -15406,6 +17755,11 @@
           "sha256" : "8c44fbe9dee5b652eb8b57bec8f4f03d62d9e7058b8c68ef4af949230355083f"
         },
         {
+          "bytes" : 1865,
+          "path" : "log/003-fast-path.md",
+          "sha256" : "99178456214885705461201412221b27cc15c5cf1611418d16d3955ea368d65c"
+        },
+        {
           "bytes" : 2562,
           "path" : "model.toml",
           "sha256" : "bf162691a540d7215b571362e784cdc4cc6587a3cd7b0354b304cef1acfb33f7"
@@ -15686,6 +18040,155 @@
           "sha256" : {
             "config.json" : "44492cae08ddac368d225a153db31e570af46e0d62b7aff459ae2b19b01caed7",
             "model.safetensors" : "12d072e170f17145340ffcc4318530249faca9704748d16130a325ddb7ac2cd6"
+          }
+        }
+      }
+    },
+    {
+      "files" : [
+        {
+          "bytes" : 5226,
+          "path" : "README.md",
+          "sha256" : "a3e7f0ba92a576f0603479b68587e6ccb523e02c809ac3e8767aa2c3c4319085"
+        },
+        {
+          "bytes" : 190,
+          "path" : "bench/bench.toml",
+          "sha256" : "16d8b141ded8298fc64991b8dc6617442c65f9d523bb7564b091b116a7653413"
+        },
+        {
+          "bytes" : 373,
+          "path" : "gate/gate.toml",
+          "sha256" : "60e97dc333c61f6fdfeec13e3e3f1ad7df2e53bb8c5eb1e8d0ca7b3dbcb91b32"
+        },
+        {
+          "bytes" : 7523,
+          "path" : "log/001-port.md",
+          "sha256" : "7348c732d15f9b48a7ade1da52b6decf632351edc6b34cff43cde69b447b17a8"
+        },
+        {
+          "bytes" : 3427,
+          "path" : "model.toml",
+          "sha256" : "2e8e9af1a00b74a5720567180e8194621ecbcc3af6dfe40bee71cb90275d6a02"
+        },
+        {
+          "bytes" : 2313,
+          "path" : "ops/reconstruct.input.json",
+          "sha256" : "1c06f595843154ec5c401b9bc6c8545a4e93420d13f5180e192b4664e5042c30"
+        },
+        {
+          "bytes" : 5050,
+          "path" : "ops/reconstruct.output.json",
+          "sha256" : "3fec0ecb01015b33165e11daa17f58489c0c8ad3ce33b6211292ed97a8b25a6a"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "solv3r",
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "derive" : {
+          "fp16" : "cast:geometry-solv3r-v1"
+        },
+        "description" : "Solv3R (UBC, Wayve and Sony, 2026) reconstructs a scene from a set of photos or video frames: a camera position, orientation and lens for every view, a depth map and confidence per view, and one fused coloured point cloud in the frame of the first view. A DINOv2 ViT-B/14 encodes each view; one small transformer block (attention within each view, then across all views) is applied again and again, like the iterations of a classical solver, until the state stops changing; heads from NVIDIA's DVLT decode depth, rays and cameras. Adaptive mode stops when one call changes the state by less than 2 % (4 to 64 calls); fixed mode runs a set number of calls.",
+        "facets" : {
+          "modalities_in" : [
+            "image"
+          ],
+          "modalities_out" : [
+            "image"
+          ]
+        },
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "A folder of photos or frames of one static scene to camera poses, intrinsics and a coloured PLY point cloud",
+          "Starting cameras and points for Gaussian splatting or NeRF, without a COLMAP run",
+          "Camera tracking for match-moving: a camera per frame, later frames correcting earlier ones",
+          "2 to 64 views per request; more views make every camera more accurate"
+        ],
+        "id" : "solv3r",
+        "kind" : "geometry",
+        "languages" : [
+          "und"
+        ],
+        "licence" : {
+          "commercial" : false,
+          "conditions" : "The weights, built on NVIDIA's DVLT, may be used only non-commercially, for research or evaluation; redistribution must carry the NVIDIA License and keep its notices. Solv3R's code is Apache-2.0.",
+          "name" : "NVIDIA License (non-commercial)",
+          "spdx" : "LicenseRef-NVIDIA-License",
+          "url" : "https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE"
+        },
+        "limits" : [
+          "Relative scale: distances are consistent within one result but not in metres",
+          "Static scenes: moving objects are not modelled",
+          "Views with little overlap can be placed wrongly and stay there",
+          "Images are processed at 504 px on the long side; all views take the first view's size (other aspect ratios are stretched)",
+          "Offline only: streaming video, adding views to a saved solve and relocalisation are not ported",
+          "Weights are for non-commercial research and evaluation only (NVIDIA License)",
+          "Checked against the makers' code on four 504 x 378 views; not benchmarked here"
+        ],
+        "links" : {
+          "homepage" : "https://ubc-vision.github.io/solv3r/"
+        },
+        "name" : "Solv3R",
+        "op" : [
+          {
+            "first_response_timeout_s" : 1800,
+            "input" : "ops/reconstruct.input.json",
+            "name" : "reconstruct",
+            "output" : "file",
+            "output_schema" : "ops/reconstruct.output.json",
+            "stream" : false,
+            "timeout_s" : 1800,
+            "title" : "Reconstruct a scene"
+          }
+        ],
+        "params" : "117M",
+        "publisher" : "University of British Columbia",
+        "purpose" : "Photos of a scene to cameras and 3D",
+        "released" : 2026,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "geometry"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "suggested" : false,
+        "summary" : "Photos of one scene to cameras, depth and a coloured 3D point cloud.",
+        "tasks" : [
+          "image-to-3d"
+        ],
+        "tools" : [
+          "operation"
+        ],
+        "weights" : {
+          "bytes" : {
+            "solv3r.safetensors" : 469484684
+          },
+          "dtype" : "fp32",
+          "files" : [
+            "solv3r.safetensors"
+          ],
+          "repo" : "jgkwak/solv3r",
+          "revision" : "c95998a2458e49232b2fbef7a247a2de9edb03fe",
+          "sha256" : {
+            "solv3r.safetensors" : "3cf9f215e6fee4639547cea482081be8103f7be5fdea57f58c795f552a624cb4"
           }
         }
       }
@@ -16479,9 +18982,9 @@
           "sha256" : "2da7e40b53d41a1f5c7a553b4b3993fb533fa130e5769e9684756e32bf8d6d09"
         },
         {
-          "bytes" : 2618,
+          "bytes" : 2605,
           "path" : "log/001-plan.md",
-          "sha256" : "1ee6908e9de9530671ff4db471efb3643faa0c1e970d36e2d4d5d5a8493f0a99"
+          "sha256" : "4607333ef4cbd68540bb0e08092035e41e71afe338a2a70e63d2da8edb99da8d"
         },
         {
           "bytes" : 2323,
@@ -17633,6 +20136,11 @@
           "bytes" : 1957,
           "path" : "log/002-dinov3-float32-residual.md",
           "sha256" : "f1223c600049a6c650871db4c28ce362913d40c49bc83c7cbce9b58f060791c1"
+        },
+        {
+          "bytes" : 1342,
+          "path" : "log/003-fused-elementwise-rejected.md",
+          "sha256" : "d0b943ad4ad4555b53d7912ba54699fc51c23375f911ec9003cf7246c7b4eb92"
         },
         {
           "bytes" : 7096,
@@ -19037,9 +21545,9 @@
           "sha256" : "f41618fed73ea05edce6e1520e5809f9792e4b5fff07c7bf1a149c12cb891e4d"
         },
         {
-          "bytes" : 1073,
+          "bytes" : 1021,
           "path" : "gate/gate.toml",
-          "sha256" : "48ca0a7c645d3b040a4b5a2c0659f39eb5520c453f58a8eacc590adbb71731c4"
+          "sha256" : "62d419248414595d5b838096b9ec29087d4b2ed1d8f1359d37e0167f65801eca"
         },
         {
           "bytes" : 1534,
@@ -19052,9 +21560,9 @@
           "sha256" : "09144ce3c300991cf71fef32e129c557bf90792afc5ebdb7e037ffd52f290695"
         },
         {
-          "bytes" : 2179,
+          "bytes" : 2206,
           "path" : "log/002-v2-folder.md",
-          "sha256" : "e20c7cdafeef3193d5b06a80550f4fe056d654e26e5882f880ba94eb00861779"
+          "sha256" : "5bcc94eeec1a0625ecb32c951d6542a0f28a9877559d8a46a8848a08bbf3cf2b"
         },
         {
           "bytes" : 4466,
@@ -19219,9 +21727,9 @@
           "sha256" : "bb4fbe4189753645e853a870d6c14354c943bae384e6dd3714af80f4625fc26c"
         },
         {
-          "bytes" : 1073,
+          "bytes" : 1021,
           "path" : "gate/gate.toml",
-          "sha256" : "d550a79688ec9dc8a5da35808364e7905d458e5cb8c94785d48987ffa017207d"
+          "sha256" : "18b3d310ae59163b41cf8b3e0c9e4071c0b81529e346bcafdd827633948d7e66"
         },
         {
           "bytes" : 1534,
@@ -19234,9 +21742,9 @@
           "sha256" : "22c7af72e42e5cc1a1d7a335fbd31fb374a5e596507108b59fc8123a56bdd303"
         },
         {
-          "bytes" : 2179,
+          "bytes" : 2206,
           "path" : "log/002-v2-folder.md",
-          "sha256" : "e20c7cdafeef3193d5b06a80550f4fe056d654e26e5882f880ba94eb00861779"
+          "sha256" : "5bcc94eeec1a0625ecb32c951d6542a0f28a9877559d8a46a8848a08bbf3cf2b"
         },
         {
           "bytes" : 4473,
@@ -19665,9 +22173,9 @@
           "sha256" : "0aad0373fbbb7de387fbc04147c723e3e13e89146b0bf5d8c5be6cf642b826e2"
         },
         {
-          "bytes" : 1025,
+          "bytes" : 1016,
           "path" : "log/002-integrated.md",
-          "sha256" : "f4084b2b5fe4851eb8891700306448f6bd7cfe4e2fc477df6153aa4cd12203b9"
+          "sha256" : "fa3b181a2d70476a6421508139bcb88eaff6d44478114438691284bc69c5e624"
         },
         {
           "bytes" : 627,
@@ -19846,13 +22354,285 @@
           }
         }
       }
+    },
+    {
+      "files" : [
+        {
+          "bytes" : 2350,
+          "path" : "README.md",
+          "sha256" : "12de0145201677cd284ab54de39b1f2ba9bd7c296cbeb3cc8a81a05a27cd97f2"
+        },
+        {
+          "bytes" : 216,
+          "path" : "bench/bench.toml",
+          "sha256" : "2f80de925b38e59cf4c4df2fffc22015f4de8fd49d31e240fa26e5c5961d4b82"
+        },
+        {
+          "bytes" : 885,
+          "path" : "gate/gate.toml",
+          "sha256" : "f8666066c434d34c352cff74452bc6b3a7eb39a09594b22e78bef0f93988e42a"
+        },
+        {
+          "bytes" : 150,
+          "path" : "gate/runner-check.json",
+          "sha256" : "0f5a8a4d9d534f6646d42679cfb4a457b8cb20d300ed2d668849d8e7e6304255"
+        },
+        {
+          "bytes" : 10742,
+          "path" : "log/001-port.md",
+          "sha256" : "d70ccf2f951187fe48458e6310ea788c57ec5b6220d38b257727e1fb6534efc2"
+        },
+        {
+          "bytes" : 7101,
+          "path" : "model.toml",
+          "sha256" : "4e810598037db306d4d6053fe9ec440f671f715f65d6e062e3fe74fb809601d3"
+        },
+        {
+          "bytes" : 1235,
+          "path" : "ops/generate.input.json",
+          "sha256" : "de3dd3e227ed3a2a996b9455b8a811559c5d2bf8cbe19e36e447ff9cc220b86b"
+        },
+        {
+          "bytes" : 1406,
+          "path" : "ops/image.output.json",
+          "sha256" : "eec5a14cdfcc01014e035184840e76cb99b26b6ba1bd5e9db3d41a7493969371"
+        },
+        {
+          "bytes" : 1095,
+          "path" : "settings.toml",
+          "sha256" : "1ef480548481572de1674175a57f0d44640ba173d20661792bd02a47f0adbdc1"
+        }
+      ],
+      "manifest" : {
+        "architecture" : "z-image-turbo",
+        "asset" : [
+          {
+            "bytes" : {
+              "text_encoder/config.json" : 1536,
+              "text_encoder/model-00001-of-00002.safetensors" : 4967215360,
+              "text_encoder/model-00002-of-00002.safetensors" : 3077766632,
+              "tokenizer/tokenizer.json" : 11422654,
+              "tokenizer/tokenizer_config.json" : 5404
+            },
+            "files" : [
+              "text_encoder/config.json",
+              "text_encoder/model-00001-of-00002.safetensors",
+              "text_encoder/model-00002-of-00002.safetensors",
+              "tokenizer/tokenizer.json",
+              "tokenizer/tokenizer_config.json"
+            ],
+            "id" : "qwen3-4b-text-encoder",
+            "licence" : "Apache-2.0",
+            "repo" : "black-forest-labs/FLUX.2-klein-4B",
+            "repo_type" : "model",
+            "revision" : "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+            "sha256" : {
+              "text_encoder/config.json" : "214b4c29a0d975e9fddf9994a5673f22cb2c4c5750352f9227c2c3251ebeab40",
+              "text_encoder/model-00001-of-00002.safetensors" : "8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea",
+              "text_encoder/model-00002-of-00002.safetensors" : "82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07",
+              "tokenizer/tokenizer.json" : "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+              "tokenizer/tokenizer_config.json" : "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0"
+            }
+          },
+          {
+            "bytes" : {
+              "vae/config.json" : 805,
+              "vae/diffusion_pytorch_model.safetensors" : 167666902
+            },
+            "files" : [
+              "vae/config.json",
+              "vae/diffusion_pytorch_model.safetensors"
+            ],
+            "id" : "z-image-vae",
+            "licence" : "Apache-2.0",
+            "repo" : "Tongyi-MAI/Z-Image-Turbo",
+            "repo_type" : "model",
+            "revision" : "f332072aa78be7aecdf3ee76d5c247082da564a6",
+            "sha256" : {
+              "vae/config.json" : "e80af1e64a71883a9d10c3159d2e493e5934508da57852f6a180ae6ae63b14bd",
+              "vae/diffusion_pytorch_model.safetensors" : "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3"
+            }
+          }
+        ],
+        "assets" : [
+          "qwen3-4b-text-encoder",
+          "z-image-vae"
+        ],
+        "bench" : {
+          "recipe" : "bench/bench.toml"
+        },
+        "facets" : {
+          "modalities_in" : [
+            "text"
+          ],
+          "modalities_out" : [
+            "image"
+          ]
+        },
+        "format" : [
+          {
+            "bits_per_weight" : 16,
+            "id" : "bf16",
+            "ram_mb" : 44000,
+            "runners" : [
+              "native"
+            ],
+            "source" : "vendor",
+            "storage" : "bf16"
+          }
+        ],
+        "gate" : {
+          "recipe" : "gate/gate.toml"
+        },
+        "good_for" : [
+          "Photographs and illustrations from a prompt in 8 steps, up to 2048 x 2048",
+          "Text rendered inside the image, in English and Chinese: signs, labels, posters",
+          "Commercial use: Apache-2.0 weights"
+        ],
+        "id" : "z-image-turbo",
+        "kind" : "images",
+        "languages" : [
+          "en",
+          "zh"
+        ],
+        "licence" : {
+          "commercial" : true,
+          "name" : "Apache License 2.0",
+          "spdx" : "Apache-2.0",
+          "url" : "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/README.md"
+        },
+        "limits" : [
+          "No negative prompt or guidance (distilled, 8 steps)",
+          "No editing or reference images",
+          "Different seeds of one prompt give similar images (low seed variance, a trait of the model)",
+          "About 21 GB of weights in BF16 (a 12.3 GB transformer plus the 8 GB text encoder and VAE it shares with NitroFusion 2)"
+        ],
+        "name" : "Z-Image Turbo",
+        "op" : [
+          {
+            "annotations" : {
+              "primary" : true
+            },
+            "default" : true,
+            "first_response_timeout_s" : 900,
+            "input" : "ops/generate.input.json",
+            "name" : "generate",
+            "output" : "image",
+            "output_schema" : "ops/image.output.json",
+            "stream" : false,
+            "timeout_s" : 3600,
+            "title" : "Generate"
+          }
+        ],
+        "params" : "6B",
+        "publisher" : "Tongyi-MAI (Alibaba)",
+        "purpose" : "Image generation",
+        "released" : 2025,
+        "runner" : [
+          {
+            "chips" : [
+              "*"
+            ],
+            "fast_exact" : false,
+            "features" : [
+              "sequentialOnly"
+            ],
+            "language" : "swift",
+            "min_macos" : "26.0",
+            "name" : "native",
+            "protocol" : 1,
+            "worker" : "flux"
+          }
+        ],
+        "schema" : 3,
+        "selection" : {
+          "default" : "native"
+        },
+        "setting" : [
+          {
+            "applies" : "request",
+            "default" : 1024,
+            "help" : "Image width in pixels, a multiple of 16.",
+            "id" : "width",
+            "maps_to" : "request.width",
+            "max" : 2048,
+            "min" : 256,
+            "step" : 16,
+            "title" : "Width",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "default" : 1024,
+            "help" : "Image height in pixels, a multiple of 16.",
+            "id" : "height",
+            "maps_to" : "request.height",
+            "max" : 2048,
+            "min" : 256,
+            "step" : 16,
+            "title" : "Height",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "default" : 8,
+            "help" : "Denoising passes per image: the model is distilled for 8.",
+            "id" : "steps",
+            "maps_to" : "request.steps",
+            "max" : 50,
+            "min" : 1,
+            "step" : 1,
+            "title" : "Steps",
+            "type" : "number"
+          },
+          {
+            "applies" : "request",
+            "help" : "Starting noise: empty is a new random seed each request; the same seed and prompt give the same image.",
+            "id" : "seed",
+            "maps_to" : "request.seed",
+            "max" : 4294967295,
+            "min" : 0,
+            "step" : 1,
+            "title" : "Seed",
+            "type" : "number"
+          }
+        ],
+        "suggested" : false,
+        "summary" : "Alibaba's 8-step 6B image model under Apache-2.0: photographic images and legible English and Chinese text from a prompt.",
+        "tasks" : [
+          "text-to-image"
+        ],
+        "tools" : [
+          "image"
+        ],
+        "weights" : {
+          "bytes" : {
+            "transformer/diffusion_pytorch_model-00001-of-00003.safetensors" : 4986858288,
+            "transformer/diffusion_pytorch_model-00002-of-00003.safetensors" : 4986868776,
+            "transformer/diffusion_pytorch_model-00003-of-00003.safetensors" : 2336146728
+          },
+          "dtype" : "bf16",
+          "files" : [
+            "transformer/diffusion_pytorch_model-00001-of-00003.safetensors",
+            "transformer/diffusion_pytorch_model-00002-of-00003.safetensors",
+            "transformer/diffusion_pytorch_model-00003-of-00003.safetensors"
+          ],
+          "repo" : "mlx-community/Z-Image-Turbo-bf16",
+          "revision" : "0855b22d6384adae91cc365621c7c8f12c602070",
+          "sha256" : {
+            "transformer/diffusion_pytorch_model-00001-of-00003.safetensors" : "d951913d91e986f773fdc91068c899bb05e509c35d3b966a42cc2d09615fd1ab",
+            "transformer/diffusion_pytorch_model-00002-of-00003.safetensors" : "3a729995f12c2167215e8034320e5888caad95290feb6a95245b3095f7baeae7",
+            "transformer/diffusion_pytorch_model-00003-of-00003.safetensors" : "f55225d74a9e0d8208c8a5f9c9e22e35af00caac150b67316e4205f579de15ef"
+          }
+        }
+      }
     }
   ],
   "ranking" : {
 
   },
   "schema" : 2,
-  "sequence" : 80,
-  "source_commit" : "763402c6e356295a1b68a6608b0af033947dd766",
-  "source_date" : "2026-11-04T05:15:33+01:00"
+  "sequence" : 89,
+  "source_commit" : "063a055b4cfda249bd364ee3847e388b6528cf5e",
+  "source_date" : "2026-11-28T21:37:04+01:00"
 }

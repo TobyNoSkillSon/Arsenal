@@ -32,3 +32,14 @@ struct ReUseMakerLayoutTests {
         #expect(ReUseMakerLayout.channelsLastAxes(rank: 2) == nil && ReUseMakerLayout.channelsLastAxes(rank: 1) == nil)
     }
 }
+
+/// RE-USE's convolution path is chosen by the load's kernels cell alone: SpeechLens's undeclared
+/// SPEECHLENS_DISABLE_METAL_CONV1D switch used to send it down the stock path behind a verdict qualified for Metal.
+struct ReUseConvSelectionTests {
+    @Test func environmentDoesNotChangeTheConvolutionPath() {
+        setenv("SPEECHLENS_DISABLE_METAL_CONV1D", "1", 1)
+        defer { unsetenv("SPEECHLENS_DISABLE_METAL_CONV1D") }
+        #expect(ReUseMamba.usesMetalConv(.metal, hasBias: true))
+        #expect(!ReUseMamba.usesMetalConv(.stock, hasBias: true))
+    }
+}

@@ -139,7 +139,8 @@ struct Int4PolicyTests {
             guard CatalogShipping.includes(model) else { continue }
             count += 1
             // A tier removed after a failed quality check is not declared (removedQualityTiers).
-            if !declaredTiers(model).contains("int4") || offersSixteenBitOnly(model) { continue }
+            // Base plus pinned vendor tiers only (Bielik, LTX-2.5 Fast): the int8/int4 pair rule covers derived tiers.
+            if !declaredTiers(model).contains("int4") || offersSixteenBitOnly(model) || offersBaseAndVendorTiersOnly(model) { continue }
             #expect(model.precisions.contains("int4"), "Missing int4: \(model.id)")
             #expect(model.derive?["int4"] != nil || model.vendor?["int4"] != nil)
         }

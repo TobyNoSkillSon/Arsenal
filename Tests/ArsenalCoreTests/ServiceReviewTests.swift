@@ -14,7 +14,7 @@ struct ProtocolFixtureArtifact: WorkerArtifact {
         let code =
             "import sys; sys.path.insert(0, \(String(reflecting: repo.appendingPathComponent("Tests/Fixtures/Workers").path))); sys.argv=[\(String(reflecting: repo.appendingPathComponent("Tests/Fixtures/Workers/service_worker.py").path)),\(String(reflecting: model.kind)),\(String(reflecting: scenario)),\(String(reflecting: marker.path))]; exec(open(sys.argv[0]).read())"
         return WorkerLaunch(
-            executable: URL(fileURLWithPath: "/opt/homebrew/bin/python3"), arguments: ["-I", "-c", code], kind: model.kind, runner: "native",
+            executable: URL(fileURLWithPath: "/usr/bin/python3"), arguments: ["-I", "-c", code], kind: model.kind, runner: "native",
             environment: ["ARSENAL_SUPPORT_DIR": paths.support.path], log: paths.directory("logs").appendingPathComponent("protocol-fixture.log"))
     }
 }

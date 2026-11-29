@@ -18,6 +18,25 @@ func flux3Rope(_ x: MLXArray, cos: MLXArray, sin: MLXArray) -> MLXArray {
     return stacked([cos * x0 - sin * x1, sin * x0 + cos * x1], axis: -1).reshaped(s)
 }
 
+/// The optimized path's fused element-wise stages (Arsenal fast path, `FastPathGate`): each is one compiled MLX graph
+/// over the stock expressions, so the arithmetic is the same ops in the same order with the intermediates kept on chip
+/// instead of written out between kernels. Norms stay MLX's fused kernels (LayerNorm without affine, RMSNorm with its
+/// weight). Compiled per input shape; a model holds one instance.
+public final class Flux3FastOps: @unchecked Sendable {
+    /// [x, scale, shift] → (1 + scale) · LayerNorm(x) + shift.
+    let modulate = compile { (a: [MLXArray]) -> [MLXArray] in [(1 + a[1]) * MLXFast.layerNorm(a[0], weight: nil, bias: nil, eps: 1e-6) + a[2]] }
+    /// [t (B, H, L, D), weight (D), cos, sin] → RoPE(RMSNorm(t)).
+    let normRope = compile { (a: [MLXArray]) -> [MLXArray] in [flux3Rope(MLXFast.rmsNorm(a[0], weight: a[1], eps: 1e-6), cos: a[2], sin: a[3])] }
+    /// [linear_in output] → silu(first half) · second half.
+    let swiglu = compile { (a: [MLXArray]) -> [MLXArray] in
+        let parts = MLX.split(a[0], parts: 2, axis: -1)
+        return [silu(parts[0]) * parts[1]]
+    }
+    /// [x, gate, attention, feed-forward] → x + gate · (attention + feed-forward).
+    let gatedResidual = compile { (a: [MLXArray]) -> [MLXArray] in [a[0] + a[1] * (a[2] + a[3])] }
+    public init() {}
+}
+
 public final class Flux3Attention: Module {
     let heads: Int, headDim: Int
     @ModuleInfo(key: "to_q") var toQ: Linear
@@ -32,11 +51,17 @@ public final class Flux3Attention: Module {
         _toV.wrappedValue = Linear(c.inner, c.inner, bias: false); _toOut.wrappedValue = Linear(c.inner, c.inner, bias: false)
         _normQ.wrappedValue = RMSNorm(dimensions: c.headDim, eps: 1e-6); _normK.wrappedValue = RMSNorm(dimensions: c.headDim, eps: 1e-6)
     }
-    func callAsFunction(_ x: MLXArray, cos: MLXArray, sin: MLXArray) -> MLXArray {
+    func callAsFunction(_ x: MLXArray, cos: MLXArray, sin: MLXArray, fast: Flux3FastOps? = nil) -> MLXArray {
         let (b, l) = (x.dim(0), x.dim(1))
         func split(_ t: MLXArray) -> MLXArray { t.reshaped(b, l, heads, headDim).transposed(0, 2, 1, 3) }
-        let q = flux3Rope(normQ(split(toQ(x))), cos: cos, sin: sin)
-        let k = flux3Rope(normK(split(toK(x))), cos: cos, sin: sin)
+        let q: MLXArray, k: MLXArray
+        if let fast {
+            q = fast.normRope([split(toQ(x)), normQ.weight, cos, sin])[0]
+            k = fast.normRope([split(toK(x)), normK.weight, cos, sin])[0]
+        } else {
+            q = flux3Rope(normQ(split(toQ(x))), cos: cos, sin: sin)
+            k = flux3Rope(normK(split(toK(x))), cos: cos, sin: sin)
+        }
         let out = MLXFast.scaledDotProductAttention(queries: q, keys: k, values: split(toV(x)), scale: 1 / Float(headDim).squareRoot(), mask: .none)
         return toOut(out.transposed(0, 2, 1, 3).reshaped(b, l, heads * headDim))
     }
@@ -49,7 +74,8 @@ public final class Flux3FeedForward: Module {
         _linearIn.wrappedValue = Linear(c.inner, c.mlpHidden * 2, bias: false)
         _linearOut.wrappedValue = Linear(c.mlpHidden, c.inner, bias: false)
     }
-    func callAsFunction(_ x: MLXArray) -> MLXArray {
+    func callAsFunction(_ x: MLXArray, fast: Flux3FastOps? = nil) -> MLXArray {
+        if let fast { return linearOut(fast.swiglu([linearIn(x)])[0]) }
         let parts = MLX.split(linearIn(x), parts: 2, axis: -1)
         return linearOut(silu(parts[0]) * parts[1])
     }
@@ -66,7 +92,11 @@ public final class Flux3Block: Module {
         _norm.wrappedValue = LayerNorm(dimensions: c.inner, eps: 1e-6, affine: false)
         _attn.wrappedValue = Flux3Attention(c); _ff.wrappedValue = Flux3FeedForward(c)
     }
-    public func callAsFunction(_ x: MLXArray, cos: MLXArray, sin: MLXArray, mod: Flux3Mod) -> MLXArray {
+    public func callAsFunction(_ x: MLXArray, cos: MLXArray, sin: MLXArray, mod: Flux3Mod, fast: Flux3FastOps? = nil) -> MLXArray {
+        if let fast {
+            let h = fast.modulate([x, mod.scale, mod.shift])[0]
+            return fast.gatedResidual([x, mod.gate, attn(h, cos: cos, sin: sin, fast: fast), ff(h, fast: fast)])[0]
+        }
         let h = (1 + mod.scale) * norm(x) + mod.shift
         return x + mod.gate * (attn(h, cos: cos, sin: sin) + ff(h))
     }
@@ -213,7 +243,7 @@ public final class Flux3Transformer: Module {
     /// nil, t and next [B] float32. Returns [B, N, 128] in the weights' dtype. `stages` records every intermediate.
     public func callAsFunction(
         _ x: MLXArray, text: MLXArray, cond: MLXArray?, t: MLXArray, next: MLXArray, rope: Flux3RopeTables,
-        stages: ((Stages) -> Void)? = nil
+        fast: Flux3FastOps? = nil, stages: ((Stages) -> Void)? = nil
     ) -> MLXArray {
         let dtype = projOut.weight.dtype
         let vec = timeVectors(t: t, next: next)
@@ -234,7 +264,7 @@ public final class Flux3Transformer: Module {
         for d in 0..<config.numLayers {
             for (i, m) in modes.enumerated() {
                 let block = m.name == "txt" ? txtBlocks[d] : m.name == "image" ? modeBlocks.image[d] : modeBlocks.imageCond[d]
-                streams[i] = block(streams[i], cos: tables[i].cos, sin: tables[i].sin, mod: m.early)
+                streams[i] = block(streams[i], cos: tables[i].cos, sin: tables[i].sin, mod: m.early, fast: fast)
             }
             record?.modes.append(Dictionary(uniqueKeysWithValues: modes.enumerated().map { ($1.name, streams[$0]) }))
         }
@@ -247,7 +277,7 @@ public final class Flux3Transformer: Module {
             concatenated(modes.enumerated().map { broadcast($1.single.gate, to: [b, streams[$0].dim(1), dim]) }, axis: 1)
         )
         for block in singleBlocks {
-            h = block(h, cos: rope.all.cos, sin: rope.all.sin, mod: mod)
+            h = block(h, cos: rope.all.cos, sin: rope.all.sin, mod: mod, fast: fast)
             record?.singles.append(h)
         }
         if let record { stages?(record) }

@@ -16,7 +16,8 @@ struct MetaGatedModelsTests {
         ("sam3.1", "facebook/sam3.1", "daa63191845a41281374e725f4c9e51c7a824460"),
         ("sam-audio-large", "facebook/sam-audio-large", "5f2cd3a9471a08c7282c06036be6893e18de8b70"),
         ("trellis2-4b", "facebook/dinov3-vitl16-pretrain-lvd1689m", "ea8dc2863c51be0a264bab82070e3e8836b02d51"),
-        ("idol", "facebook/dinov3-vith16plus-pretrain-lvd1689m", "c807c9eeea853df70aec4069e6f56b28ddc82acc")
+        ("idol", "facebook/dinov3-vith16plus-pretrain-lvd1689m", "c807c9eeea853df70aec4069e6f56b28ddc82acc"),
+        ("cola3d", "facebook/dinov3-vitl16-pretrain-lvd1689m", "ea8dc2863c51be0a264bab82070e3e8836b02d51")
     ]
 
     @Test(arguments: cases.map(\.id)) func downloadsOnlyFromMetasOwnGatedRepository(id: String) throws {
@@ -39,8 +40,9 @@ struct MetaGatedModelsTests {
         let conditions = try #require(model.licence.conditions)
         #expect(conditions.contains("on Hugging Face") && conditions.contains("Meta approves each request") && conditions.contains("ITAR"))
         #expect(conditions.contains("downloads from \(c.gated) with your") && conditions.contains("token"))
-        if id == "trellis2-4b" || id == "idol" {
-            #expect(model.licence.spdx == (id == "idol" ? "Apache-2.0" : "MIT") && conditions.contains("DINOv3 License"))
+        if id == "trellis2-4b" || id == "idol" || id == "cola3d" {
+            let spdx = ["idol": "Apache-2.0", "cola3d": "LicenseRef-CoLa3D-Unstated"][id] ?? "MIT"
+            #expect(model.licence.spdx == spdx && conditions.contains("DINOv3 License"))
             let dino = try #require(model.selectedAssets.first { $0.repo == c.gated })
             #expect(dino.licence == .spdx("LicenseRef-DINOv3"))
         } else {
@@ -82,10 +84,32 @@ struct MetaGatedModelsTests {
         let dino = try Data(contentsOf: notices.appendingPathComponent("LICENSE-Meta-DINOv3.md"))
         #expect(dino == (try Data(contentsOf: repo.appendingPathComponent("models/trellis2-4b/LICENSE-DINOv3.md"))))
         #expect(dino == (try Data(contentsOf: repo.appendingPathComponent("models/idol/LICENSE-DINOv3.md"))))
+        #expect(dino == (try Data(contentsOf: repo.appendingPathComponent("models/cola3d/LICENSE-DINOv3.md"))))
         #expect(String(decoding: dino, as: UTF8.self).hasPrefix("# DINOv3 License"))
         let notice = try String(contentsOf: notices.appendingPathComponent("meta-gated.md"), encoding: .utf8)
         for c in Self.cases { #expect(notice.contains(c.gated)) }
         #expect(notice.contains("Licenses/LICENSE-Meta-SAM") && notice.contains("Licenses/LICENSE-Meta-DINOv3.md"))
+    }
+
+    /// HairDeck (Apache-2.0) uses two Meta encoders, each only from Meta's own gated repository at the same revisions as
+    /// TRELLIS.2's DINOv3 and the SAM 3.1 folder; its terms name both, and its folder carries the DINOv3 licence text.
+    @Test func hairDeckDownloadsBothEncodersFromMeta() throws {
+        let model = try load("hairdeck")
+        #expect(model.licence.spdx == "Apache-2.0" && !model.licence.commercial)
+        let conditions = try #require(model.licence.conditions)
+        #expect(conditions.contains("on Hugging Face") && conditions.contains("Meta approves each request") && conditions.contains("ITAR"))
+        #expect(conditions.contains("DINOv3 License") && conditions.contains("SAM License") && conditions.contains("with your token"))
+        let sources = PinnedFilesCheck.baseSources(model)
+        for c in Self.cases where c.id == "trellis2-4b" || c.id == "sam3.1" {
+            let gated = try #require(sources.first { $0.repo == c.gated }, "hairdeck does not download from \(c.gated)")
+            #expect(gated.revision == c.revision && conditions.contains(c.gated))
+            #expect(!gated.files.isEmpty && gated.files.allSatisfy { ModelManifest.isHex(gated.sha256?[$0] ?? "", count: 64) && (gated.bytes?[$0] ?? 0) > 0 })
+        }
+        #expect(model.selectedAssets.first { $0.repo == "facebook/dinov3-vitl16-pretrain-lvd1689m" }?.licence == .spdx("LicenseRef-DINOv3"))
+        #expect(model.selectedAssets.first { $0.repo == "facebook/sam3.1" }?.licence == .spdx("LicenseRef-SAM"))
+        for source in sources { #expect(!source.repo.hasPrefix("mlx-community/") && !source.repo.hasPrefix("camenduru/")) }
+        let dino = try Data(contentsOf: repo.appendingPathComponent("docs/notices/LICENSE-Meta-DINOv3.md"))
+        #expect(dino == (try Data(contentsOf: repo.appendingPathComponent("models/hairdeck/LICENSE-DINOv3.md"))))
     }
 
     /// IDOL's FLUX.2 VAE is FLUX.2 klein 4B's (Apache-2.0), never FLUX.2-dev's (non-commercial): with IDOL's BF16 cast

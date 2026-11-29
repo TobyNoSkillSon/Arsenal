@@ -4,17 +4,6 @@ import Foundation
 import MLX
 import MLXNN
 
-public enum DA3ModelLoadingError: Error, CustomStringConvertible {
-    case missingWeights(String)
-
-    public var description: String {
-        switch self {
-        case let .missingWeights(path):
-            return "Could not find DA3 weights at '\(path)'"
-        }
-    }
-}
-
 // MARK: - Key Remapping
 
 /// Split a string at the first occurrence of a separator.
@@ -143,24 +132,9 @@ public func remapKey(_ key: String) -> String? {
 
 // MARK: - Conv Transposition
 
-/// Check if a 4D weight tensor needs NCHW -> NHWC transposition.
-func isConvWeight(key: String, shape: [Int]) -> Bool {
-    key.hasSuffix(".weight") && shape.count == 4
-}
-
 /// Check if key belongs to a ConvTranspose2d layer.
 public func isConvTranspose(key: String) -> Bool {
     key.contains("resize_layer0") || key.contains("resize_layer1")
-}
-
-/// Transpose Conv2d weight: PyTorch (O, I, kH, kW) -> MLX (O, kH, kW, I).
-func transposeConv2d(_ value: MLXArray) -> MLXArray {
-    value.transposed(axes: [0, 2, 3, 1])
-}
-
-/// Transpose ConvTranspose2d weight: PyTorch (I, O, kH, kW) -> MLX (O, kH, kW, I).
-func transposeConvTranspose2d(_ value: MLXArray) -> MLXArray {
-    value.transposed(axes: [1, 2, 3, 0])
 }
 
 // swiftlint:enable all

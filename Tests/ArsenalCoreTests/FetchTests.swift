@@ -58,7 +58,7 @@ import Darwin
         return (folder, try ModelManifest.load(folder))
     }
     func file(hash: String? = nil) -> DerivedFile { DerivedFile(path: "weights.bin", bytes: Int64(Self.payload.count), sha256: hash ?? FileDigest.sha256(Self.payload)) }
-    private func client(_ server: StandIn) -> HuggingFaceClient { var c = HuggingFaceClient(baseURL: server.url); c.deadline = 10; c.token = { nil }; return c }
+    private func client(_ server: StandIn) -> HuggingFaceClient { var c = HuggingFaceClient(baseURL: server.url); c.stallTimeout = 10; c.token = { nil }; return c }
     @Test func testCorruptAndOversizedPartsDoNotPoisonNextGet() async throws {
         let root = try temp(); defer { try? FileManager.default.removeItem(at: root) }; let server = try await StandIn(root: root); defer { server.stop() }
         for size in [Self.payload.count, Self.payload.count + 1] {
@@ -765,6 +765,30 @@ import Darwin
         try Data("changed source".utf8).write(to: blob)
         expectEqual(try Data(contentsOf: result.weightsDirectory.appendingPathComponent("weights.bin")), Self.payload)
     }
+    /// The add-a-model kit downloads into `<support>/kit-downloads`, never the Hugging Face cache. Get clones from there
+    /// with no network even when `get.localSources` is empty, and leaves the kit's file as it was.
+    @Test func testKitDownloadsAreAlwaysALocalSource() async throws {
+        let root = try temp(); defer { try? FileManager.default.removeItem(at: root) }
+        let (folder, model) = try fixture(root); let support = root.appendingPathComponent("support")
+        let downloads = LocalModelSources.kitDownloads(support: support)
+        #expect(downloads.lastPathComponent == "kit-downloads")
+        let staged = downloads.appendingPathComponent("models--test--good/snapshots/\(model.weights.revision)/weights.bin")
+        try FileManager.default.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true); try Self.payload.write(to: staged)
+        let events = ProgressCapture(); var offline = HuggingFaceClient(baseURL: URL(string: "http://127.0.0.1:9")!); offline.maximumAttempts = 1
+        let fetcher = ModelFetcher(support: support, client: offline, localSources: [])
+        let plan = try await fetcher.availabilityPlan(model: model, precision: "fp16")
+        #expect(plan.networkBytes == 0); #expect(plan.localCopyBytes == Int64(Self.payload.count))
+        let result = try await fetcher.get(model: model, modelDirectory: folder, precision: "fp16", progress: { events.add($0) })
+        #expect(try Data(contentsOf: result.weightsDirectory.appendingPathComponent("weights.bin")) == Self.payload)
+        expectFalse(events.read().contains { $0.phase == "downloading" })
+        #expect(try Data(contentsOf: staged) == Self.payload)
+        // Configured sources keep their order; the kit's folder is added once, last.
+        let sources = LocalModelSources(paths: [root.appendingPathComponent("hub").path], alsoSearching: [downloads, downloads])
+        #expect(sources.directories.map(\.lastPathComponent) == ["hub", "kit-downloads"])
+        await fetcher.setLocalSources(nil)
+        let last = await fetcher.localSources.directories.last
+        #expect(last?.path == downloads.standardizedFileURL.path)
+    }
     /// Another app once linked its own Drama 3 conversion into the Fish Audio snapshot path, and a download of Arsenal's
     /// Fish pins wrote through the link over that app's weights. A cache path that resolves into another app's folder is neither a
     /// donor nor a destination: Get downloads into its own store and leaves the other folder byte for byte as it was.
@@ -976,16 +1000,6 @@ import Darwin
         expectEqual(model.context, 32768); expectEqual(model.nativeContext, 262144)
         let encoded = try JSONEncoder().encode(model); expectTrue(String(data: encoded, encoding: .utf8)!.contains("native_context"))
         var invalid = model; invalid.nativeContext = 0; expectFalse(invalid.problems(folder: folder).isEmpty)
-    }
-    @Test func testRunnerChoiceUsesOnlyAcceptedFolderDefaultAndWritesNoCache() async throws {
-        let root = try temp(); defer { try? FileManager.default.removeItem(at: root) }; let (_, original) = try fixture(root)
-        let selector = RunnerSelector(support: root); var model = original
-        model.selection = RunnerSelection(defaultRunner: "native", chips: ["m4": "native"])
-        let env = RunnerSelectionEnvironment(chip: "m4-max", macOS: "26.6", installedWorkers: ["chat"])
-        let choice = try await selector.select(model: model, environment: env, fast: true); expectEqual(choice.runner, "native")
-        expectFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("state/runner-choice.json").path))
-        model.selection = RunnerSelection(defaultRunner: "missing")
-        do { _ = try await selector.select(model: model, environment: env, fast: false); Issue.record("missing accepted runner fell back") } catch {}
     }
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ARSENAL_REAL_HF"] == "1")) func testRealHuggingFaceKokoro() async throws {
         let root = try temp(); let c = HuggingFaceClient()

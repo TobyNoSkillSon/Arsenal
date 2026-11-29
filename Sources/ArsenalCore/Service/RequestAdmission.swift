@@ -69,7 +69,8 @@ extension RealModelsService {
         if let old = recoveryRevision(id) { try checkLoadMemory(old.manifest, precision: old.preference.precision, requirement: revisionMemoryRequirement(old)); return true }
         let (model, precision, _) = try await loadSelection(id: id, precision: nil, notifyChanges: notifyChanges)
         try requireLoadAssets(model, precision: precision)
-        try checkLoadMemory(model, precision: precision)
+        // Heimdall may make the room when the Load itself asks (docs/HEIMDALL.md); this query never asks.
+        try checkLoadMemoryUnlessHeimdallMayYield(model, precision: precision)
         return true
     }
 
@@ -105,8 +106,8 @@ extension RealModelsService {
     /// the model's 16-bit format (or another runnable format that is not retired).
     func servablePrecision(_ m: ModelManifest, _ dtype: String) -> String {
         let resolved = m.runnablePrecision(dtype)
-        guard RetiredDtype.isRetired(resolved) else { return resolved }
-        let runnable = m.formats.filter { !$0.runners.isEmpty && !RetiredDtype.isRetired($0.id) }.map(\.id)
+        guard RetiredDtype.isRetired(resolved, in: m) else { return resolved }
+        let runnable = m.formats.filter { !$0.runners.isEmpty && !RetiredDtype.isRetired($0.id, in: m) }.map(\.id)
         return runnable.first { ["fp16", "bf16"].contains($0) } ?? runnable.first ?? m.basePrecision
     }
     static func retiredRefusal(_ dtype: String) -> WorkerFailure {
@@ -118,8 +119,9 @@ extension RealModelsService {
         guard loadable(id) else { throw Self.notOnTable(id) }
         try admitWork()
         try await checkLocalCode(id, notifyChanges: notifyChanges)
-        if let requested = precision, RetiredDtype.isRetired(requested) { throw Self.retiredRefusal(requested) }
-        let m = try manifest(id); let p = precision ?? servablePrecision(m, modelRows[id]?.selectedPrecision ?? m.defaultPrecision)
+        let m = try manifest(id)
+        if let requested = precision, RetiredDtype.isRetired(requested, in: m) { throw Self.retiredRefusal(requested) }
+        let p = precision ?? servablePrecision(m, modelRows[id]?.selectedPrecision ?? m.defaultPrecision)
         guard m.precisions.contains(p) else { throw WorkerFailure(code: "precision", message: "That dtype is not offered.") }
         guard let selected = selectedRunner(m), m.supports(dtype: p, runner: selected.name) else {
             throw WorkerFailure(code: "unsupported_format", message: modelRows[id]?.dtypeUnavailableReason(p) ?? "No runner in this Arsenal yet.")

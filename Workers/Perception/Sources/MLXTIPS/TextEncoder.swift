@@ -101,15 +101,12 @@ public class TextResBlock: Module {
 /// `tips/pytorch/run_text_encoder_inference.py:get_config`.
 public enum TextVariant: String, CaseIterable {
     // swiftlint:disable:next identifier_name
-    case S, B, L, So400m, g
+    case B, L
 
     public var config: TextVariantConfig {
         switch self {
-        case .S: return .init(hiddenSize: 384, mlpDim: 1536, numHeads: 6, numLayers: 12)
         case .B: return .init(hiddenSize: 768, mlpDim: 3072, numHeads: 12, numLayers: 12)
         case .L: return .init(hiddenSize: 1024, mlpDim: 4096, numHeads: 16, numLayers: 12)
-        case .So400m: return .init(hiddenSize: 1152, mlpDim: 4304, numHeads: 16, numLayers: 27)
-        case .g: return .init(hiddenSize: 1536, mlpDim: 6144, numHeads: 24, numLayers: 12)
         }
     }
 }

@@ -24,11 +24,6 @@ enum EG2Mel {
         return max(0, (padded + frameLength / 2 - (frameLength + 1)) / hop + 1)
     }
 
-    /// Frames whose whole analysis window is real audio (the extractor's mask).
-    static func validFrames(samples: Int) -> Int {
-        (0..<frames(samples: samples)).filter { $0 * hop + frameLength / 2 < samples }.count
-    }
-
     /// Soft tokens after the two stride-2 convolutions: the processor's `compute_sscp` on the frame mask.
     static func tokens(samples: Int) -> Int {
         var mask = (0..<frames(samples: samples)).map { $0 * hop + frameLength / 2 < samples }

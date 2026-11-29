@@ -63,6 +63,7 @@ A **kind** groups models that do the same job; an **operation** is one thing a m
 | `voices` | `speak`, `voices`, `design_voice`, `clone_voice` |
 | `sound` | `generate_sound`, `generate_music` |
 | `images` | `generate` |
+| `video` | `generate_video` (text to a clip with sound), `image_to_video` |
 | `geometry` | `image_to_3d` |
 | `decisions` | `decide`, `judge` |
 | `chat` | `translate`, `read_document`, `extract` |
@@ -77,7 +78,7 @@ When no operation fits (classifying an image or a sound, estimating pose, foreca
 python3 kit/new-model.py scaffold owner/repo --id ID --kind KIND --op OP [--input TYPE]
 ```
 
-The id is lowercase with dashes, e.g. `vit-base-patch16-224`. This downloads the pinned files once into the Hugging Face cache (`~/.cache/huggingface/hub`, reusing files already there; Arsenal's Get later copies them from there) and writes:
+The id is lowercase with dashes, e.g. `vit-base-patch16-224`. This downloads the pinned files once into Arsenal's support folder, `$SUPPORT/kit-downloads/models--owner--repo/snapshots/REVISION/`, and never into the Hugging Face cache (a pinned file already in `~/.cache/huggingface/hub` is cloned from there, read only, instead of downloaded again; Arsenal's Get later clones the files from `kit-downloads`). It writes:
 
 - the model folder `~/Library/Caches/Arsenal-new-models/models/ID/`, with every pin, hash, size and the licence filled in, and `TODO` where you must write;
 - for a local kind, its operations in `kinds/local.<name>.toml` with schemas in `kinds/local.<name>/ops/`, not in `model.toml`; for an Arsenal kind, the `[[op]]` in `model.toml` and the kind's schemas copied to `ops/`;
@@ -207,10 +208,10 @@ A comparison with the maker's own Python code is optional. It needs PyTorch and 
 
 ### 6. Describe it
 
-Replace every `TODO` in `model.toml`, `README.md` and, for a local kind, `kinds/`:
+Replace every `TODO` in `model.toml`, `README.md` (its sections are described in [MODEL-README.md](MODEL-README.md)) and, for a local kind, `kinds/`:
 
 - `name`: the full official name with family, size and version, in the maker's words ("ViT Base Patch16 224", "All MiniLM L6 v2"). The name only.
-- `summary` (one sentence, what it does for the owner), `description` (2 to 4 sentences: what it is, who made it, what it was trained on, a benchmark claim from the card), `purpose` (a few words, at most 40 characters), `good_for`, `limits` (where it fails; for language models, whether it handles Polish).
+- `summary` (one sentence, what it does for the owner), `description` (2 to 4 sentences: what it is, who made it, what it was trained on, a benchmark claim from the card), `purpose` (a few words, at most 40 characters), `good_for`, `limits` (where it fails; for language models, the languages it handles poorly).
 - `params`: the plan's count; check it against the card.
 - `tasks`, and `languages` as ISO codes: the languages the model reads or writes (a classifier whose labels are English is `en`); `mul` only for a model with no language at all, such as depth.
 - `[facets]`: `modalities_in` and `modalities_out`, each from text, audio, image, video.
@@ -251,10 +252,10 @@ It runs `check`, copies the folder into `local-models/`, refreshes Arsenal and p
 Ask the owner once: "May Arsenal run this model's code (digest …)?" On their yes:
 
 1. `arsenal_settings(action:"approve_code", model:"ID", content_digest:"…")`
-2. `arsenal_download(model:"ID", allow_download:true)`, then `arsenal_wait(job:"…")` (it copies the Hugging Face cache files; no second download). The model now appears in the owner's Models table.
+2. `arsenal_download(model:"ID", allow_download:true)`, then `arsenal_wait(job:"…")` (it clones the files from `kit-downloads` into Arsenal's weights store; no second download). The model now appears in the owner's Models table.
 3. One real `arsenal_run(model:"ID", operation:"OP", input:{…}, format:"json")`, with the same example as in step 5. Check the answer again.
 
-Report to the owner: what the model does, the example and its answer, the measured load time, request time and peak memory from step 5, and what was not checked (parity with the maker's code, benchmark quality). Then run `python3 kit/new-model.py clean ID`, only after `install` succeeded (the installed copy in `local-models/ID` is then the only copy of your code); it deletes the kit's working folders and keeps the weights in the Hugging Face cache. For an FP32 or BF16 checkpoint those originals are a second copy beside Arsenal's FP16 one: say so, and delete them only with the owner's yes.
+Report to the owner: what the model does, the example and its answer, the measured load time, request time and peak memory from step 5, and what was not checked (parity with the maker's code, benchmark quality). Then run `python3 kit/new-model.py clean ID`, only after `install` succeeded (the installed copy in `local-models/ID` is then the only copy of your code); it deletes the kit's working folders, and the download in `kit-downloads` once Arsenal reports the model downloaded (Arsenal's copy is a clone, so nothing is lost; before that it keeps them and says so). For an FP32 or BF16 checkpoint those originals are a second copy beside Arsenal's FP16 one: `clean` keeps them; say so, and run `python3 kit/new-model.py clean ID --originals` only with the owner's yes.
 
 If you change `Model.swift` after installing, run `try` and `install` again; Arsenal then asks for a new approval, because the code changed.
 

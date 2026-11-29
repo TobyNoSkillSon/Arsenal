@@ -13,15 +13,14 @@ A runner is an executable process that reads requests on stdin and writes framed
 The installed app exposes its checker as `Arsenal.app/Contents/MacOS/Arsenal runner-check`. Catalog tools use `Arsenal.app/Contents/MacOS/Arsenal catalog`. Both dispatch headlessly before AppKit and the single-instance claim, so they work while the menu-bar app is running. The checker still launches each runner in a separate child process with isolated support/cache directories; the service retains local-code consent. For development, build the app executable from the repository root:
 
 ```sh
-scripts/mlock work runner-check-build -- env DEVELOPER_DIR=/Library/Developer/CommandLineTools \
-  swift build --product Arsenal
+DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --product Arsenal
 .build/debug/Arsenal runner-check path/to/native-runner --model models/<id> \
   --weights /absolute/verified/snapshot --kind-dir kinds --timeout 30
 ```
 
 All runner command arguments precede `--model`; checker options follow it. `--fast` selects Fast; the default is Exact. A structured fixture's `load.dtype` selects a dtype. `--weights` defaults to the model folder (useful only for the no-weights toy). `--kind-dir` names the top-level `Resources/kinds/` directory; otherwise the checker searches ancestors of the model folder. `--timeout` bounds each exchange to strictly above 0 and at most 180 seconds, default 30. `--results DIR` keeps stderr and outputs in that directory; otherwise the checker creates `/tmp/arsenal-runner-check/<uuid>/`. It sets isolated `ARSENAL_SUPPORT_DIR` and `ARSENAL_CACHE_DIR` for every child.
 
-On this shared development Mac, CPU builds/tests run through `scripts/mlock work`. A checker that loads real GPU weights must run under `scripts/mlock gpulock <label> -- perl -e 'alarm 180; exec @ARGV' …`, with current authority and local copies; neither this document nor a fixture authorizes a model run. Ordinary CI CPU toy checks need no GPU lock.
+A checker that loads real GPU weights runs one at a time, bounded in time (for example `perl -e 'alarm 180; exec @ARGV' …`), with the user's yes and local copies of the weights; neither this document nor a fixture authorizes a model run. Ordinary CI CPU toy checks need none of this.
 
 ## New family adapters
 

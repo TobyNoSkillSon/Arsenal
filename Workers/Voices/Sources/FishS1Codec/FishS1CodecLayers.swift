@@ -2,7 +2,6 @@
 // Fish S1 DAC codec for Drama 3. Derived from mlx-audio-swift MLXAudioCodecs/FishS1DAC at
 // 01dec7c9bdce3088a6b6b7ab9f2e403458195efb (MIT), restructured to follow the reference implementation,
 // mlx-audio Python mlx_audio/codec/models/fish_s1_dac at dad2087f, including its causal streaming decode.
-// Provenance and every deliberate change: lab/drama3-port/codec-notes.md.
 import Foundation
 import MLX
 import MLXNN

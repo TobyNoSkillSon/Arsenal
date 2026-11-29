@@ -1,0 +1,85 @@
+schema = 3
+id = "inworld-voice-isolator"
+name = "Inworld Voice Isolator v1"
+kind = "audio"
+summary = "Takes the voice out of a noisy recording or video and returns the clean voice and the removed background as two 48 kHz files."
+description = "Inworld Voice Isolator v1 is Inworld AI's offline 48 kHz voice isolation model (64.0M parameters, 2026): a band-split dual-path network over the STFT that cuts each 10 ms frame into 46 bands and refines them with four time-and-band attention blocks and three bidirectional Mamba blocks, then predicts a bounded complex mask and residual per frequency bin. Inworld trained it on about 10,000 hours of clean speech paired with noise, music, competing talkers, room echo and telephony. It removes background noise, music, quieter other voices and room tail while keeping the speaker's timbre and full bandwidth; the only published evaluation is Inworld's own VIBE benchmark, scored on an internal set that is not distributed."
+purpose = "Isolate the voice from noise and music"
+publisher = "Inworld AI"
+released = 2026
+params = "64.0M"
+tasks = ["audio-to-audio", "denoise", "voice-isolation"]
+languages = ["mul"]
+good_for = [
+  "Removing background noise, music and room echo from speech recordings, calls, podcasts, interviews and voice memos",
+  "Cleaning the soundtrack of a video file: the voice comes back as one file and everything that was removed as another",
+  "Keeping the speaker's own timbre and full 48 kHz bandwidth, for publishing or for voice datasets",
+  "Pulling the backing track or ambience out of a recording: the background file is exactly input minus voice",
+  "Long recordings up to an hour: it cleans 8 s windows overlapping by 2 s, so GPU memory stays near 2.5 GB; the whole file's samples stay in memory (about 3.2 GB peak for a minute, 3.4 GB for ten, measured on an M5 Max)",
+]
+limits = [
+  "Not a speaker selector: when two people talk at once it keeps the louder voice, and voices at similar levels usually both stay.",
+  "Does not restore missing bandwidth, clipping or codec damage; muffled or telephone audio stays muffled.",
+  "Works at 48 kHz mono: other rates are resampled with Core Audio's converter (the maker uses torchaudio's Kaiser resampler) and stereo is averaged to mono; both outputs come back as 48 kHz mono float WAV.",
+  "Up to one hour per request; the whole file is cleaned before the two files are written.",
+  "Offline model only: no streaming or real-time interface.",
+]
+suggested = false
+
+[links]
+homepage = "https://huggingface.co/inworld/voice-isolator"
+code = "https://github.com/inworld-ai/voice-isolator"
+
+[licence]
+spdx = "Apache-2.0"
+name = "Apache License 2.0"
+commercial = true
+url = "https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/LICENSE"
+
+[facets]
+modalities_in = ["audio", "video"]
+modalities_out = ["audio"]
+
+[weights]
+repo = "inworld/voice-isolator"
+revision = "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970"
+dtype = "fp32"
+files = ["denoiser.safetensors"]
+
+[weights.sha256]
+"denoiser.safetensors" = "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53"
+
+[weights.bytes]
+"denoiser.safetensors" = 256260128
+
+[derive]
+fp16 = "cast:arsenal-kit-half-v1"
+
+[selection]
+default = "kit"
+
+[[runner]]
+name = "kit"
+language = "swift"
+worker = "kit-inworld-voice-isolator"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+
+[[op]]
+name = "separate_audio"
+title = "Isolate voice"
+input = "ops/separate_audio.input.json"
+output = "file"
+output_schema = "ops/separate_audio.output.json"
+stream = false
+timeout_s = 1800
+first_response_timeout_s = 1800
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"

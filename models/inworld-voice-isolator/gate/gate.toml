@@ -1,0 +1,9 @@
+schema = 1
+id = "inworld-voice-isolator-kit-v1"
+reference_runner = "pinned-maker-implementation"
+precision = "fp16"
+independent_vendor_qualified = false
+passing_requires = [
+  "Exact port: MLX float32 with MLX_ENABLE_TF32=0 matches the maker's inworld-voice-isolation 1.0.0 (PyTorch CPU float32) on 7 clips at final-audio max abs <= 1e-4 and rel L2 <= 1e-4; per stage at float32 rounding (passed 2026-11-20, log/001-port.md)",
+  "Shipped FP16 path (float32 Mamba tail, compiled blocks): final audio rel L2 <= 3e-3 and cosine >= 0.99999 against the same reference on every clip, tolerance frozen before candidates ran (passed 2026-11-20, log/002-speed.md)",
+]

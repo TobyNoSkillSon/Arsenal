@@ -18,7 +18,9 @@ public enum ActivityRequestContext {
     /// becomes its product's name, and any other all-lowercase slug ("my-agent") reads as words ("My Agent"). Names a
     /// client already spells for people are kept.
     public static func displayName(_ raw: String) -> String {
-        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Client names are untrusted and appear in text other agents read: control characters and line breaks become spaces.
+        let name = String(String.UnicodeScalarView(raw.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) ? " " : $0 }))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         if let known = knownClients[name.lowercased()] { return known }
         guard !name.isEmpty, name == name.lowercased(), name.contains(where: { $0 == "-" || $0 == "_" }), !name.contains(" ") else { return name }
         return name.split(whereSeparator: { $0 == "-" || $0 == "_" }).map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")

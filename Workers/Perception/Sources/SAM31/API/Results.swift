@@ -119,7 +119,7 @@ public struct Detection: Sendable {
     public let mask: Mask
 }
 
-/// Identifies an object within one ``TrackingSession``.
+/// Identifies an object within one tracking session.
 public struct ObjectID: Hashable, Sendable {
     /// The session-unique number of the object, assigned in the order objects are added.
     public let rawValue: Int
@@ -142,18 +142,6 @@ public struct TrackedFrame: Sendable {
     public let frameIndex: Int
     /// Every object in the session.
     public let objects: [ObjectID: TrackedObject]
-}
-
-/// A frame to track: an image, a pixel buffer, or features from ``SAM31Model`` `encode`.
-///
-/// Images and pixel buffers are encoded on the fly and only the propagation head is computed.
-public enum FrameInput: @unchecked Sendable {
-    /// An RGB image.
-    case image(CGImage)
-    /// A `32BGRA` or 4:2:0 bi-planar Y'CbCr pixel buffer.
-    case pixelBuffer(CVPixelBuffer)
-    /// A frame that was already encoded.
-    case features(FrameFeatures)
 }
 
 /// Logistic sigmoid of a logit.

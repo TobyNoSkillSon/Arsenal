@@ -48,10 +48,6 @@ final class Model {
         let logits = net.classLogits(feats, queries: queryEmbeds)[0]  // [3600, Q] float32
         let boxes = net.boxes(feats, bias: boxBias)[0]  // [3600, 4] cx cy w h of the padded square
         eval(logits, boxes)
-        if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-            try save(arrays: ["pixel_values": pixels, "logits": logits, "pred_boxes": boxes],
-                     url: URL(fileURLWithPath: dump).appendingPathComponent("owlv2-\(UUID().uuidString.prefix(8)).safetensors"))
-        }
         // post_process_object_detection: sigmoid of the best query's logit per box, boxes scaled by the padded side.
         let best = logits.max(axis: -1), label = argMax(logits, axis: -1)
         let scores = sigmoid(best).asArray(Float.self), labels = label.asArray(Int32.self)

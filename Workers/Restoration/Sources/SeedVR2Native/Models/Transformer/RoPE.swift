@@ -103,4 +103,35 @@ public final class SeedVR2RoPE: Module {
             Self.applyRotary(txtFreqs, txtQ), Self.applyRotary(txtFreqs, txtK)
         )
     }
+
+    // MARK: optimized path (Arsenal fast path, `SeedVR2FastPath`)
+
+    /// The cos/sin tables of `applyMM`, computed once per window layout (blocks alternate two layouts) instead of once
+    /// per block and per q/k; the same float32 values stock computes.
+    func mmTables(windowShapes: [[Int]], txtLens: [Int]) -> (vidCos: MLXArray, vidSin: MLXArray, txtCos: MLXArray, txtSin: MLXArray) {
+        var vidParts: [MLXArray] = [], txtParts: [MLXArray] = []
+        for (i, s) in windowShapes.enumerated() {
+            let (f, h, w) = (s[0], s[1], s[2])
+            let tl = txtLens[i]
+            vidParts.append(axialFreqs([tl + f, h, w])[tl..<(tl + f)].reshaped([-1, freqDimPerAxis * ropeAxes]))
+            txtParts.append(tiled(axialFreqs([tl]), repetitions: [1, ropeAxes]))
+        }
+        let vid = concatenated(vidParts, axis: 0).expandedDimensions(axis: 1).asType(.float32)
+        let txt = concatenated(txtParts, axis: 0).expandedDimensions(axis: 1).asType(.float32)
+        let out = (cos(vid), sin(vid), cos(txt), sin(txt))
+        eval(out.0, out.1, out.2, out.3)
+        return out
+    }
+
+    /// The host copy of this block's frequencies (layouts are shared between blocks whose frequencies are equal).
+    var frequencyKey: [Float] { freqs.asType(.float32).asArray(Float.self) }
+
+    /// `applyRotary` with precomputed cos/sin, as one compiled graph: [t, cos, sin] → rotated t (first rotDim dims).
+    static let rotaryCompiled = compile { (a: [MLXArray]) -> [MLXArray] in
+        let t = a[0], c = a[1], s = a[2]
+        let rotDim = c.shape[c.ndim - 1], dim = t.shape[t.ndim - 1]
+        let tMid = t[.ellipsis, 0..<rotDim].asType(.float32)
+        let out = (tMid * c + rotateHalf(tMid) * s).asType(t.dtype)
+        return [dim > rotDim ? concatenated([out, t[.ellipsis, rotDim..<dim]], axis: -1) : out]
+    }
 }

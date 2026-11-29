@@ -20,7 +20,7 @@ public indirect enum TOMLValue: Sendable, Equatable {
     }
 }
 
-/// Deliberately non-executable TOML subset from CONTRACTS §3; dates and multiline strings are not supported.
+/// Deliberately non-executable TOML subset described in docs/MODEL-FOLDER.md; dates and multiline strings are not supported.
 public struct TOMLParser {
     private var chars: [Character]
     private var index = 0

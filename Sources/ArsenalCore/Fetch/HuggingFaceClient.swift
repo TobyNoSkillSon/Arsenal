@@ -53,11 +53,6 @@ public struct HuggingFaceClient: Sendable {
     public let baseURL: URL
     public var maximumAttempts = 4
     public var stallTimeout: TimeInterval = 60
-    /// Compatibility alias: now an inactivity deadline, never a total file budget.
-    public var deadline: TimeInterval {
-        get { stallTimeout }
-        set { stallTimeout = newValue }
-    }
     /// The read token: Arsenal's Keychain item, else HF_TOKEN, else the Hugging Face CLI's token file (`HFTokenSource`).
     public var token: @Sendable () -> String? = { HFTokenSource.resolve() }
     /// Tests: send the token to a loopback stand-in too (it goes only to huggingface.co otherwise).
@@ -65,7 +60,26 @@ public struct HuggingFaceClient: Sendable {
     /// Tests: a write to the partial fails with the returned error (a full disk, simulated without filling one). Given the bytes
     /// on disk after that write. Nil in the app.
     public var writeFault: (@Sendable (Int64) -> Error?)?
+    /// Hosts a pinned-URL asset may start on and be redirected to (`PinnedURL`); tests add a loopback stand-in.
+    var pinnedHosts = PinnedURL.hosts, pinnedRedirectHosts = PinnedURL.redirectHosts
+    /// Tests: fetch a validated pinned URL's path from this loopback stand-in instead (as `baseURL` does for Hugging Face).
+    var pinnedBase: URL?
     public init(baseURL: URL = URL(string: "https://huggingface.co")!) { self.baseURL = baseURL }
+    /// A `repo_type = "url"` asset's pinned file URL: HTTPS on an allowed host (a loopback stand-in only in tests).
+    func checkedPinned(_ url: URL) throws -> URL {
+        let loopback = ["127.0.0.1", "localhost"].contains(url.host ?? "")
+        guard let host = url.host, pinnedHosts.contains(host), url.scheme == "https" || loopback, url.user == nil, url.password == nil else {
+            throw ManifestError.invalid("pinned download URL is not on an allowed host")
+        }
+        return url
+    }
+    private func rebased(_ url: URL) throws -> URL {
+        guard let base = pinnedBase else { return url }
+        guard ["127.0.0.1", "localhost"].contains(base.host ?? "") else { throw ManifestError.invalid("pinned stand-in must be loopback") }
+        var out = base
+        for segment in url.path.split(separator: "/") { out.appendPathComponent(String(segment)) }
+        return out
+    }
     public func resolve(repo: String, revision: String, path: String, repoType: String = "model") throws -> URL {
         guard repo.split(separator: "/").count == 2, SafePath.isRelative(repo), ModelManifest.isHex(revision, count: 40), SafePath.isRelative(path),
             baseURL.scheme == "https" || ["127.0.0.1", "localhost"].contains(baseURL.host ?? "")
@@ -79,10 +93,13 @@ public struct HuggingFaceClient: Sendable {
     ) async throws -> URL {
         try await downloadVerified(repo: repo, revision: revision, file: file, directory: directory, repoType: repoType, progress: progress).url
     }
+    /// `pinnedURL`: a `repo_type = "url"` asset's file, fetched with no token and redirects only to `pinnedRedirectHosts`;
+    /// resume, verification and staging are the same as for Hugging Face files.
     public func downloadVerified(
-        repo: String, revision: String, file: DerivedFile, directory: URL, repoType: String = "model", progress: @escaping @Sendable (DownloadProgress) -> Void = { _ in }
+        repo: String, revision: String, file: DerivedFile, directory: URL, repoType: String = "model", pinnedURL: URL? = nil,
+        progress: @escaping @Sendable (DownloadProgress) -> Void = { _ in }
     ) async throws -> VerifiedDownload {
-        let url = try resolve(repo: repo, revision: revision, path: file.path, repoType: repoType)
+        let url = try pinnedURL.map { try rebased(checkedPinned($0)) } ?? resolve(repo: repo, revision: revision, path: file.path, repoType: repoType)
         guard ModelManifest.isHex(file.sha256, count: 64), file.bytes >= 0, maximumAttempts > 0, stallTimeout > 0 else {
             throw ManifestError.invalid("invalid download pin or retry/stall policy")
         }
@@ -136,11 +153,11 @@ public struct HuggingFaceClient: Sendable {
             if current > 0 {
                 request.setValue("bytes=\(current)-", forHTTPHeaderField: "Range"); if let etag = journal.etag { request.setValue(etag, forHTTPHeaderField: "If-Range") }
             }
-            let token = withoutToken ? nil : requestToken()
+            let token = withoutToken || pinnedURL != nil ? nil : requestToken()
             if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
             let transfer = HFTransfer(
                 part: part, journalURL: journalURL, journal: journal, progress: progress, stallTimeout: stallTimeout, hashState: state, writeFault: writeFault,
-                sentToken: token != nil)
+                sentToken: token != nil, redirectHosts: pinnedURL == nil ? nil : pinnedRedirectHosts)
             do {
                 try await transfer.run(request); state = transfer.hashState
                 guard state.bytes == file.bytes, state.digest == file.sha256.lowercased() else {
@@ -164,7 +181,9 @@ public struct HuggingFaceClient: Sendable {
                 }
                 if let e = error as? HFDownloadError, e.status == 401, token != nil, !withoutToken { withoutToken = true; continue }
                 // The pinned revision is immutable: a 404 for its file never turns into bytes on a later Get.
-                if let e = error as? HFDownloadError, e.status == 404 { throw HFMissingFileError(repo: repo, revision: revision, path: file.path) }
+                if let e = error as? HFDownloadError, e.status == 404 {
+                    throw HFMissingFileError(repo: repo, revision: revision, path: file.path, url: pinnedURL?.absoluteString)
+                }
                 if let e = error as? HFDownloadError, !e.retryable { throw e }
                 if error is ManifestError { throw error }
                 failures = state.bytes > current ? 0 : failures + 1
@@ -225,8 +244,8 @@ private struct HFDownloadError: Error, LocalizedError {
 /// A transfer's gate refusal, turned into `HFGateError` (with the repository's gate mode) by the client.
 private struct HFGateRefusal: Error { let sentToken: Bool }
 
-/// Streaming chunked URLSession delegate. Inspired by Vella Catalog/Downloads/NativeModelDownload.swift
-/// reimplemented for SHA256 catalog pins rather than Hub ETags. Vella source is read-only and not changed.
+/// Streaming chunked URLSession delegate, after Vella's NativeModelDownload, reimplemented for SHA256 catalog pins rather
+/// than Hub ETags.
 private struct HFHashState: @unchecked Sendable {
     var hash = SHA256(); var bytes: Int64 = 0
     mutating func add(_ data: Data) { hash.update(data: data); bytes += Int64(data.count) }
@@ -238,6 +257,10 @@ private final class HFTransfer: NSObject, URLSessionDataDelegate, @unchecked Sen
     private let writeFault: (@Sendable (Int64) -> Error?)?
     private let sentToken: Bool
     private(set) var hashState: HFHashState
+    /// Pinned-URL downloads: the only hosts a redirect may lead to (nil: Hugging Face's own redirects).
+    private let redirectHosts: Set<String>?
+    /// Who answers this download, for its error messages: a pinned URL is a GitHub release download, not Hugging Face.
+    private var server: String { redirectHosts == nil ? "Hugging Face" : "GitHub" }
     private var stallTimer: DispatchSourceTimer?
     private let lock = NSLock(); private var task: URLSessionDataTask?; private var cancelled = false
     private var session: URLSession?; private var continuation: CheckedContinuation<Void, Error>?
@@ -245,9 +268,9 @@ private final class HFTransfer: NSObject, URLSessionDataDelegate, @unchecked Sen
     private var started = Date(); private var startBytes: Int64 = 0; private var lastReport = Date.distantPast
     init(
         part: URL, journalURL: URL, journal: DownloadJournal, progress: @escaping @Sendable (DownloadProgress) -> Void, stallTimeout: TimeInterval,
-        hashState: HFHashState, writeFault: (@Sendable (Int64) -> Error?)? = nil, sentToken: Bool = false
+        hashState: HFHashState, writeFault: (@Sendable (Int64) -> Error?)? = nil, sentToken: Bool = false, redirectHosts: Set<String>? = nil
     ) {
-        self.sentToken = sentToken
+        self.sentToken = sentToken; self.redirectHosts = redirectHosts
         self.part = part; self.journalURL = journalURL; self.journal = journal; self.progress = progress; self.stallTimeout = stallTimeout; self.hashState = hashState
         self.writeFault = writeFault
     }
@@ -287,6 +310,11 @@ private final class HFTransfer: NSObject, URLSessionDataDelegate, @unchecked Sen
     ) {
         var clean = request
         if request.url?.host != "huggingface.co" { clean.setValue(nil, forHTTPHeaderField: "Authorization") }
+        // A pinned URL follows only HTTPS redirects to its allowed hosts; any other reply is refused as a failed download.
+        if let redirectHosts, !(redirectHosts.contains(request.url?.host ?? "") && (request.url?.scheme == "https" || ["127.0.0.1", "localhost"].contains(request.url?.host ?? "")))
+        {
+            completionHandler(nil); return
+        }
         completionHandler(clean)
     }
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
@@ -307,11 +335,11 @@ private final class HFTransfer: NSObject, URLSessionDataDelegate, @unchecked Sen
                     http.expectedContentLength < 0 || http.expectedContentLength == journal.bytes - journal.received
                 else { throw HFDownloadError(message: "download Range reply rejected", retryable: false) }
             case 401, 403:
-                if HFGateError.isGate(status: http.statusCode, errorCode: http.value(forHTTPHeaderField: "X-Error-Code"), sentToken: sentToken) {
+                if redirectHosts == nil, HFGateError.isGate(status: http.statusCode, errorCode: http.value(forHTTPHeaderField: "X-Error-Code"), sentToken: sentToken) {
                     throw HFGateRefusal(sentToken: sentToken)
                 }
-                throw HFDownloadError(message: "Hugging Face refused the download (HTTP \(http.statusCode))", retryable: false, status: http.statusCode)
-            case 429, 500...599: throw HFDownloadError(message: "Hugging Face temporarily unavailable", retryable: true)
+                throw HFDownloadError(message: "\(server) refused the download (HTTP \(http.statusCode))", retryable: false, status: http.statusCode)
+            case 429, 500...599: throw HFDownloadError(message: "\(server) temporarily unavailable", retryable: true)
             default: throw HFDownloadError(message: "download HTTP \(http.statusCode)", retryable: false, status: http.statusCode)
             }
             if http.statusCode == 206, let old = journal.etag, let new = http.value(forHTTPHeaderField: "ETag"), old != new {

@@ -7,13 +7,13 @@ import ArsenalBench
     static func main() async {
         do { try await execute(Array(CommandLine.arguments.dropFirst())) } catch {
             FileHandle.standardError.write(Data("arsenal-bench: \(error.localizedDescription.replacingOccurrences(of: "\n", with: " "))\n".utf8))
-            exit(error.localizedDescription.contains("GPU gate closed") ? 75 : 1)
+            exit(1)
         }
     }
     static func execute(_ args: [String]) async throws {
         if args.isEmpty || args.contains("--help") {
             print(
-                "arsenal-bench run <model> [--precision bf16|fp16|int8|int4] [--mode fast|exact] [--suite suite-v1] [--profile quick|full] [--stub|--quick-check] [--repo PATH] [--resources DIR] [--helpers DIR] [--out DIR] [--json]; validate FILE; self-test"
+                "arsenal-bench run <model> [--precision bf16|fp16|int8|int4] [--mode fast|exact] [--suite suite-v1] [--profile quick|full] [--stub|--quick-check] [--repo PATH] [--resources DIR] [--helpers DIR] [--out DIR] [--json]; validate FILE"
             )
             return
         }
@@ -22,23 +22,6 @@ import ArsenalBench
             let data = try Data(contentsOf: URL(fileURLWithPath: args[1]))
             if args[1].hasSuffix(".md") { try ResearchLogValidation.validate(markdown: String(decoding: data, as: UTF8.self)) } else { try ResultValidation.validate(data: data) }
             print("Valid \(args[1])."); return
-        }
-        if args[0] == "self-test" {
-            try await BenchmarkSelfTest.run(repository: repository)
-            print("Benchmark checks passed: all four stub suites, contamination, closed gate, validation, badges and ranking."); return
-        }
-        if args[0] == "prepare-proof-catalog", let resources = option("--resources", args) {
-            try await BenchmarkLocalProof.prepareCatalog(repository: repository, resources: URL(fileURLWithPath: resources), paths: ArsenalPaths())
-            print("Prepared signed local proof catalog; model folders and weights are installed only by Get."); return
-        }
-        if args[0] == "get", args.count > 1 {
-            guard BenchmarkLocalProof.allowedModels.contains(args[1]) else { throw BenchmarkError.invalid("Product proof Get is currently limited to Kokoro 82M.") }
-            let paths = ArsenalPaths(), helpers = option("--helpers", args).map { URL(fileURLWithPath: $0) }
-            let artifacts = BundledWorkerArtifact(helpers: helpers)
-            let real = try await RealModelsService.open(
-                repository: repository, resources: option("--resources", args).map { URL(fileURLWithPath: $0) }, paths: paths, artifacts: artifacts)
-            do { try await real.get(id: args[1], precision: option("--precision", args) ?? "fp16") } catch { await real.shutdown(); throw error }
-            await real.shutdown(); print("Installed \(args[1]) through RealModelsService Get."); return
         }
         guard args[0] == "run", args.count > 1, !args[1].hasPrefix("--") else { throw BenchmarkError.invalid("Use arsenal-bench --help.") }
         let flags: Set<String> = ["--stub", "--json", "--quick-check"]
@@ -65,7 +48,6 @@ import ArsenalBench
         if stub {
             let fake = StubModelsService(); try await fake.get(id: request.id, precision: request.precision); service = fake
         } else {
-            try BenchmarkGate.check(repository: repository, requireMeasurement: !request.quickCheck)
             let paths = ArsenalPaths()
             let helpers = option("--helpers", args).map { URL(fileURLWithPath: $0) }
             let artifacts = BundledWorkerArtifact(helpers: helpers)

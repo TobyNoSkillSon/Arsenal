@@ -63,7 +63,9 @@ import Testing
         }
     }
 
-    /// Every shipped manifest starts on a format that is not 8-bit: nothing defaults to int8.
+    /// Every shipped manifest with a runnable 16-bit format starts on a format that is not 8-bit: nothing defaults to int8
+    /// while a 16-bit copy can run. A model whose 16-bit release has no runner (Bielik: gated, only the maker's 8- and
+    /// 4-bit MLX releases run) starts on its largest runnable tier.
     @Test func noShippedModelDefaultsToEightBit() throws {
         let models = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("models")
@@ -73,6 +75,11 @@ import Testing
         for folder in folders {
             guard let manifest = try? ModelManifest.load(folder, requirePins: false) else { continue }
             read += 1
+            let sixteenBitRuns = manifest.formats.contains { $0.bitsPerWeight >= 16 && !$0.runners.isEmpty }
+            if !manifest.formats.isEmpty && !sixteenBitRuns {
+                #expect(manifest.defaultPrecision == manifest.formats.filter { !$0.runners.isEmpty }.max { $0.bitsPerWeight < $1.bitsPerWeight }?.id)
+                continue
+            }
             #expect(!PrecisionColumn.isEightBit(manifest.defaultPrecision, formats: manifest.formats), "\(manifest.id) defaults to \(manifest.defaultPrecision)")
         }
         #expect(read >= 38, "only \(read) of \(folders.count) manifests read")

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import Foundation
 
-/// The decision models this worker runs, with Verdict's precision rules (Projects/Verdict/Resources/models.json and
+/// The decision models this worker runs, with Verdict's precision rules (Verdict's Resources/models.json and
 /// VerdictHelper/Catalog.swift ModelSpec @ f8177ed). Verdict's "helper bits" are kept internally: 0 = the
 /// stored half precision, else 16 / 8 / 4.
 public struct DecisionsSpec: Sendable {
@@ -31,7 +31,6 @@ public struct DecisionsSpec: Sendable {
         case "fp16", "bf16": return helperBits(tier: 16)
         case "int8": return 8
         case "int4": return 4
-        case "fp32": return nil
         default: return nil
         }
     }

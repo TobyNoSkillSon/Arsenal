@@ -49,9 +49,9 @@ import ArsenalCore
                 MenuContent.keepLoadedTitle, "Memory", "—", "Mute Agent Speech", "—", HuggingFaceToken.title, AppDelegate.loginTitle, MenuContent.openFiles
             ])
         let keepHot = try #require(settings.items.first { $0.title == MenuContent.keepLoadedTitle }?.submenu)
-        // Vella's idle windows: Manually loaded defaults to Always, on demand to 15 min.
-        #expect(keepHot.items.first { $0.state == .on }?.title == "Always")
-        #expect(keepHot.items.filter { $0.state == .on }.map(\.title) == ["Always", "15 min idle"])
+        // Vella's idle windows: both kinds of load default to 15 min.
+        #expect(keepHot.items.first { $0.state == .on }?.title == "15 min idle")
+        #expect(keepHot.items.filter { $0.state == .on }.map(\.title) == ["15 min idle", "15 min idle"])
         let memory = try #require(settings.items.first { $0.title == "Memory" }?.submenu)
         #expect(memory.items.prefix(2).map(\.title) == [MenuContent.fitTitle, MenuContent.swapTitle])
         #expect(memory.items[0].state == .on)

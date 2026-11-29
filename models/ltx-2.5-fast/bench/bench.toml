@@ -1,0 +1,12 @@
+schema = 1
+suite = "ltx-2.5-fast-native-v1"
+version = 1
+precision = "int8"
+runner = "native"
+fast_exact = false
+width = 512
+height = 896
+duration = 5
+fps = 24
+status = "not-run"
+metrics = ["seconds_per_clip", "peak_ram_mb"]

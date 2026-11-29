@@ -99,7 +99,7 @@ extension RealModelsService {
         let runner = selectedRunner(model)?.name
         // A copy of the current revision, complete: an older revision's leftover would need a download again.
         let candidates = model.precisions.filter { dtype in
-            onDisk.contains(dtype) && snapshotPresent(model, dtype) && !RetiredDtype.isRetired(dtype) && runner.map { model.supports(dtype: dtype, runner: $0) } == true
+            onDisk.contains(dtype) && snapshotPresent(model, dtype) && !RetiredDtype.isRetired(dtype, in: model) && runner.map { model.supports(dtype: dtype, runner: $0) } == true
                 && modelRows[id]?.dtypeUnavailableReason(dtype) == nil
         }
         guard let next = candidates.first else { return nil }

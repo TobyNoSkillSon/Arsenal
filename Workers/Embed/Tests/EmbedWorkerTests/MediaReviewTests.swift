@@ -43,7 +43,7 @@ func expectRotatedPageFillsTheCanvas(width: Int, height: Int, rgb: (Int, Int) ->
     }
 }
 
-/// Review fix (L8, 2 Nov 2026): LCO drew PDF pages from the media box without /Rotate, so rotated scans were embedded
+/// Regression: LCO drew PDF pages from the media box without /Rotate, so rotated scans were embedded
 /// sideways with their crop margins.
 @Test func lcoRotatedPDFPagesRenderUprightAndFillTheCanvas() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lco-pdf-\(UUID().uuidString)")
@@ -70,7 +70,7 @@ func expectRotatedPageFillsTheCanvas(width: Int, height: Int, rgb: (Int, Int) ->
     }
 }
 
-/// Review fix (M4, 2 Nov 2026): Qwen3-Embedding pools the last id, its <|endoftext|>; truncation cut it off and pooled a
+/// Regression: Qwen3-Embedding pools the last id, its <|endoftext|>; truncation cut it off and pooled a
 /// content token.
 @Test func qwenEmbeddingTruncationKeepsThePooledEndToken() {
     let ids = Array(0..<40) + [151_643]
@@ -81,7 +81,7 @@ func expectRotatedPageFillsTheCanvas(width: Int, height: Int, rgb: (Int, Int) ->
     #expect(TextRetrievalAdapter.truncated(ids, limit: 41, keepingLast: true) == ids)
 }
 
-/// Review fix (L6, 2 Nov 2026): the frame list was built before the 32-frame cap, so a near-zero rate asked for billions
+/// Regression: the frame list was built before the 32-frame cap, so a near-zero rate asked for billions
 /// of positions and a denormal one trapped converting an infinite count.
 @Test func eg2FrameSamplingCapsBeforeBuildingTheList() {
     for fps in [1e-10, 5e-324, Double.leastNormalMagnitude] {
@@ -105,7 +105,7 @@ private func sixChannelWAV(_ url: URL, rate: Double, frames: Int, value: (Int, I
     try file.write(from: buffer)
 }
 
-/// Review fix (M5, 2 Nov 2026): LCO refused 3–8 channel audio (AVAudioFormat has no plain 6-channel PCM target); it now
+/// Regression: LCO refused 3–8 channel audio (AVAudioFormat has no plain 6-channel PCM target); it now
 /// takes the shared surround path, the mean of the channels as librosa's mono load gives.
 @Test func lcoSurroundAudioIsTheMeanOfItsChannels() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lco-surround-\(UUID().uuidString)")
@@ -121,7 +121,7 @@ private func sixChannelWAV(_ url: URL, rate: Double, frames: Int, value: (Int, I
     }
 }
 
-/// Review fix (L7, 2 Nov 2026): surround audio is read and resampled in 64k-frame blocks instead of a second full-length
+/// Regression: surround audio is read and resampled in 64k-frame blocks instead of a second full-length
 /// multichannel buffer. A varying signal across several blocks still comes back as the exact per-sample mean, and a
 /// resampled one keeps its length and level.
 @Test func surroundAudioReadsInBlocksWithoutSeams() throws {

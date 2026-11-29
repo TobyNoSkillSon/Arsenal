@@ -24,7 +24,8 @@ public struct SongRequest: Codable, Sendable, Equatable {
 
     // MARK: Words
 
-    // `caption` — what the music is: genre, mood, instruments, production. Up to 512 characters.
+    // `caption` — what the music is: genre, mood, instruments, production. Up to 10000 characters;
+    // the DiT's text encoder keeps the first 256 tokens of its prompt, as upstream truncates.
     public var caption: String
     // `lyrics` — with `[verse]`, `[chorus]` tags; ignored when `instrumental`.
     public var lyrics: String

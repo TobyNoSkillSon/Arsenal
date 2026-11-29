@@ -10,7 +10,7 @@
 //   stages[scaleIdx][0]                       – C2f
 //   stages[scaleIdx][1]                       – LayerNorm
 //
-// PORT FROM: ../../python/rf-detr/src/rfdetr/models/backbone/projector.py
+// PORT FROM: roboflow/rf-detr src/rfdetr/models/backbone/projector.py
 
 import Foundation
 import MLX

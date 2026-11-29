@@ -44,7 +44,7 @@ import Testing
     @Test(.heavy, .enabled(if: FishDrama3ParityTests.configured)) func backboneLayersMatchOnReferenceInputs() async throws {
         let capture = URL(fileURLWithPath: Self.environment["DRAMA3_PARITY_DIR"]!)
         let file = capture.appendingPathComponent("drama3-layers.safetensors")
-        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        try #require(FileManager.default.fileExists(atPath: file.path), "missing capture \(file.path)")
         let ref = try MLX.loadArrays(url: file)
         #expect(ref.count == 40 * 3 + 1)
         let speech = try await Drama3Speech.load(directory: URL(fileURLWithPath: Self.environment["DRAMA3_SNAPSHOT"]!))
@@ -73,7 +73,7 @@ import Testing
     @Test(.heavy, .enabled(if: FishDrama3ParityTests.configured)) func samplerDrawsMatchTheReferenceDistribution() throws {
         let capture = URL(fileURLWithPath: Self.environment["DRAMA3_PARITY_DIR"]!)
         let file = capture.appendingPathComponent("drama3-decode.safetensors")
-        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        try #require(FileManager.default.fileExists(atPath: file.path), "missing capture \(file.path)")
         try Device.withDefaultDevice(.cpu) {
             let logits = try #require(try MLX.loadArrays(url: file, stream: .cpu)["forced_b_main"])[0..., 0]
             MLXRandom.seed(123)
@@ -93,7 +93,7 @@ import Testing
     @Test(.heavy, .enabled(if: FishDrama3ParityTests.configured)) func teacherForcedDecodeMatchesTheReference() async throws {
         let capture = URL(fileURLWithPath: Self.environment["DRAMA3_PARITY_DIR"]!)
         let file = capture.appendingPathComponent("drama3-decode.safetensors")
-        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        try #require(FileManager.default.fileExists(atPath: file.path), "missing capture \(file.path)")
         let ref = try MLX.loadArrays(url: file)
         let parity = try MLX.loadArrays(url: capture.appendingPathComponent("drama3-parity.safetensors"))
         let speech = try await Drama3Speech.load(directory: URL(fileURLWithPath: Self.environment["DRAMA3_SNAPSHOT"]!))

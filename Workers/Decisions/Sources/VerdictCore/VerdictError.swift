@@ -1,4 +1,4 @@
-// From Projects/Verdict/Sources/VerdictCore/Core.swift @ f8177ed (Apache-2.0): the error Safetensors throws.
+// From Verdict (the maintainer's repository) Sources/VerdictCore/Core.swift @ f8177ed (Apache-2.0): the error Safetensors throws.
 import Foundation
 
 public enum VerdictError: LocalizedError {

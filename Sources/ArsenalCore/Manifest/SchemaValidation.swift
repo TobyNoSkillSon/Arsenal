@@ -156,8 +156,13 @@ public enum ModelSchemaValidation {
         }
         if let string = value as? String {
             if let min = schema["minLength"] as? Int, string.unicodeScalars.count < min { errors.append("\(path): string is empty") }
-            if let max = schema["maxLength"] as? Int, string.unicodeScalars.count > max { errors.append("\(path): string too long") }
-            if let max = schema["x-arsenal-maxUTF8Bytes"] as? Int, string.utf8.count > max { errors.append("\(path): UTF-8 string too long") }
+            // The count and the limit go with it, so a window or caller can say which field is over and by how much.
+            if let max = schema["maxLength"] as? Int, string.unicodeScalars.count > max {
+                errors.append("\(path): string too long (\(string.unicodeScalars.count) characters, at most \(max))")
+            }
+            if let max = schema["x-arsenal-maxUTF8Bytes"] as? Int, string.utf8.count > max {
+                errors.append("\(path): UTF-8 string too long (\(string.utf8.count) bytes, at most \(max))")
+            }
             if let pattern = schema["pattern"] as? String, string.range(of: pattern, options: .regularExpression) == nil { errors.append("\(path): invalid string format") }
         }
         if let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(), let minimum = schema["minimum"] as? NSNumber, number.doubleValue < minimum.doubleValue {

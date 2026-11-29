@@ -20,6 +20,7 @@ FAMILIES = {
     'geometry': ['Workers/Geometry', 'Workers/IntegrationKit'],
     'birefnet': ['Workers/BiRefNetEngine', 'models/birefnet/runners/swift'],
     'qwenimage': ['Workers/QwenImage', 'Workers/IntegrationKit'],
+    'video': ['Workers/Video', 'Workers/IntegrationKit'],
 }
 def kit_families(root=ROOT):
     """Kit models (Workers/Kit): family kit-<id> is its own module plus the kit package manifest."""

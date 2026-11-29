@@ -5,6 +5,7 @@
 import Foundation
 import MLX
 import MLXFFT
+import VellaSTT
 
 enum AudioSRDSP {
     static let rate = 48_000

@@ -21,13 +21,6 @@ public struct SeedVR2Config: Codable, Sendable {
 
     public static let r3B = SeedVR2Config()
 
-    public static let r7B: SeedVR2Config = {
-        var c = SeedVR2Config()
-        c.vidDim = 3072; c.heads = 24; c.numLayers = 36
-        c.mmLayers = 36; c.ropeDim = 64; c.ropeOnText = false
-        return c
-    }()
-
     /// Apply mflux's `transformer_overrides` dict (from exported config.json).
     public mutating func apply(overrides: [String: Int]) {
         if let v = overrides["vid_dim"] { vidDim = v }

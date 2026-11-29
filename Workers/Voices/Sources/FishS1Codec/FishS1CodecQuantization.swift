@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Fish S1 DAC vector quantizers. Derived from mlx-audio-swift FishS1DACQuantization.swift at 01dec7c9 (MIT); numerics and
-// the streaming decode follow mlx-audio Python fish_s1_dac.py at dad2087f. See lab/drama3-port/codec-notes.md.
+// the streaming decode follow mlx-audio Python fish_s1_dac.py at dad2087f.
 import Foundation
 import MLX
 import MLXNN

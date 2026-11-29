@@ -41,8 +41,7 @@ final class Model {
         maxLength = min(300, dec["max_position_embeddings"] as? Int ?? 512)
         // generate() takes its decoding settings from config.json (transformers copies them into generation_config):
         // beam search with 4 beams, no repeated 3-grams, length_penalty 2.0, early_stopping.
-        let beams = config["num_beams"] as? Int ?? 1
-        numBeams = Int(ProcessInfo.processInfo.environment["ARSENAL_PARITY_BEAMS"] ?? "") ?? beams
+        numBeams = config["num_beams"] as? Int ?? 1
         noRepeatNgram = config["no_repeat_ngram_size"] as? Int ?? 0
         lengthPenalty = Float(config["length_penalty"] as? Double ?? 1.0)
         earlyStopping = config["early_stopping"] as? Bool ?? false
@@ -53,23 +52,16 @@ final class Model {
         // manga_ocr: img.convert("L").convert("RGB"), then ViTImageProcessor (PIL bilinear 224x224, /255, mean 0.5, std 0.5).
         let pixels = try Pixels.load(url).grayRGB().resized(width: 224, height: 224, filter: .bilinear)
         let input = MLXArray(pixels.normalized(mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5]), [1, 224, 224, 3]).asType(.float16)
-        let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"]
 
         let memory = net.encoder(input)
-        var firstLogits: MLXArray? = nil
-        let tokens = try beamSearch(memory: memory, params: params) { if firstLogits == nil { firstLogits = $0 } }
-        if let dump {
-            try save(arrays: ["pixel_values": input.asType(.float32), "first_logits": firstLogits!.asType(.float32),
-                              "tokens": MLXArray(tokens.map(Int32.init))],
-                     url: URL(fileURLWithPath: dump).appendingPathComponent("mlx-\(url.deletingPathExtension().lastPathComponent).safetensors"))
-        }
+        let tokens = try beamSearch(memory: memory, params: params)
         let text = Model.postProcess(decode(tokens))
         return ["text": text]
     }
 
     /// transformers GenerationMixin._beam_search (5.x) for one image, with NoRepeatNGramLogitsProcessor, EOS and
     /// max_length stopping. Log-probabilities and scores are float32 like the reference; with one beam it is greedy.
-    func beamSearch(memory: MLXArray, params: Params, onFirstLogits: (MLXArray) -> Void) throws -> [Int] {
+    func beamSearch(memory: MLXArray, params: Params) throws -> [Int] {
         let beams = max(1, numBeams), keep = 2 * beams
         let dec = net.decoder
         let cross = dec.crossCaches(memory, beams: beams)
@@ -84,7 +76,6 @@ final class Model {
         while true {
             try params.checkCancelled()
             let logits = dec.step(tokens: running.map { $0.last! }, position: curLen - 1, cross: cross, cache: &cache).asType(.float32)
-            if curLen == 1 { onFirstLogits(logits[0]) }
             let logProbs = logSoftmax(logits, axis: -1)
             eval(logProbs)
             let vocabSize = logProbs.dim(1)

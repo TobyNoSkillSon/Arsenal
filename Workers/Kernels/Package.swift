@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import PackageDescription
 
-// ArsenalKernels: folder-delivered Metal kernels for native runners (CONTRACTS §15, docs/KERNELS.md).
+// ArsenalKernels: folder-delivered Metal kernels for native runners (docs/KERNELS.md).
 // ArsenalKernelsCore needs only Foundation + Metal (any engine: MLX, own Metal, C via a shim); ArsenalKernels adds the
 // MLX custom-kernel wrapper. mlx-swift is pinned like every Arsenal family (changing it requalifies every gate).
 let package = Package(
@@ -10,8 +10,7 @@ let package = Package(
     platforms: [.macOS("26.0")],
     products: [
         .library(name: "ArsenalKernelsCore", targets: ["ArsenalKernelsCore"]),
-        .library(name: "ArsenalKernels", targets: ["ArsenalKernels"]),
-        .executable(name: "arsenal-kernels-smoke", targets: ["arsenal-kernels-smoke"])
+        .library(name: "ArsenalKernels", targets: ["ArsenalKernels"])
     ],
     dependencies: [
         .package(url: "https://github.com/ml-explore/mlx-swift.git", revision: "901941965d82e4a216d4d117231d847d194c563d")
@@ -25,13 +24,6 @@ let package = Package(
             name: "ArsenalKernels",
             dependencies: [
                 "ArsenalKernelsCore", "MLXPreamble",
-                .product(name: "MLX", package: "mlx-swift"),
-                .product(name: "MLXFast", package: "mlx-swift")
-            ]),
-        .executableTarget(
-            name: "arsenal-kernels-smoke",
-            dependencies: [
-                "ArsenalKernels", "ArsenalKernelsCore",
                 .product(name: "MLX", package: "mlx-swift"),
                 .product(name: "MLXFast", package: "mlx-swift")
             ])

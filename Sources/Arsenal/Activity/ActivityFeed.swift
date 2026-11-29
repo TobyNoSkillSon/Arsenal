@@ -250,26 +250,6 @@ protocol ActivitySource: Sendable {
     var installed: [String] { rows.values.filter { $0.states.values.contains { $0.state != .notInstalled } }.map(\.id) }
 }
 
-/// C3 over the app's own API (`GET /arsenal/v1/activity/stream`): the service samples the machine only while this
-/// stream is open, and it closes with the panel.
-struct APIActivitySource: ActivitySource {
-    let client: @MainActor () -> ArsenalClient?
-    func stream() async -> AsyncStream<ActivityFeed> {
-        guard let client = await client() else { return AsyncStream { $0.finish() } }
-        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
-            let task = Task {
-                do {
-                    for try await data in client.events("GET", "/arsenal/v1/activity/stream") {
-                        if let object = eventObject(data) { continuation.yield(ActivityFeed(json: object)) }
-                    }
-                } catch {}
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
-    }
-}
-
 /// Fixed snapshots (tests and renders).
 struct FixedActivitySource: ActivitySource {
     let feeds: [ActivityFeed]

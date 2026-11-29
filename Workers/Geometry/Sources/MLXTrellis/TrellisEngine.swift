@@ -107,7 +107,7 @@ public final class TrellisEngine {
         }
         let pbr = MLX.clip(material.feats.asType(.float32) * 0.5 + 0.5, min: 0, max: 1)
         log("Building textured mesh")
-        let (mesh, _) = try MeshBake.run(
+        let mesh = try MeshBake.run(
             shapeFeats: geometry.feats.asType(.float32), coords: geometry.coords,
             texBaseColor: pbr[0..., 0..<3], fineRes: Float(effectiveResolution), remeshRes: spec.lab ? 16 : (resolution == 1536 ? 384 : 256),
             targetFaces: targetFaces, atlasSize: textureSize, texMetallicRoughness: pbr[0..., 3..<6],

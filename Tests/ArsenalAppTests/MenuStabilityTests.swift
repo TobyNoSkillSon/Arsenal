@@ -31,7 +31,7 @@ import Testing
             #expect(cancellations == presentations, "Dismiss before opening a file picker")
             return nil
         }
-        _ = table.confirmRemove(row); _ = table.confirmCode(row)
+        _ = table.confirmDeleteWeights(row, 0); _ = table.confirmCode(row)
         _ = table.confirmGet(row, plan); table.unknownGetSize(row, plan)
         _ = table.pickFile(row, SettingState(declaration: ["id": "path", "title": "Path", "type": "path"], value: ""))
         #expect(cancellations == 5 && presentations == 5)

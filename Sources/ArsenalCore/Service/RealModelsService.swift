@@ -72,7 +72,8 @@ public actor RealModelsService: ModelsService {
     var forceLoadedResidents: Set<String> = []
     /// Each open live session's one Activity entry (ServiceActivity), by model, operation and session ID.
     var sessionActivities: [String: (activity: UUID, seen: Date)] = [:]
-    var footprints: [String: WorkerMemory] = [:]
+    /// `heimdallYield`: Heimdall, when this is the installed app or a lab run names one, and the Loads that asked it for room (docs/HEIMDALL.md).
+    var footprints: [String: WorkerMemory] = [:]; var heimdallYield = HeimdallYieldState()
     var loadReservations: [String: Double] = [:]
     var loadReservationReleases: Set<String> = []
     var loadTasks: [String: Task<Void, any Error>] = [:]
@@ -731,7 +732,7 @@ public actor RealModelsService: ModelsService {
             entry.formats = m.formats
             for f in m.formats {
                 // The figure Load admission uses (the table's recorded peak, then the folder's forecast) comes first: the
-                // weight size alone understated SeedVR2 at 9.2 GB against a 38.7 GB recorded peak (core review, 2 Nov).
+                // weight size alone understated SeedVR2 at 9.2 GB against a 38.7 GB recorded peak.
                 entry.ramMBByDtype[f.id] = CatalogEntry.ramMB(
                     row: row, precision: f.id, forecast: m.memory, measuredMB: memoryMeasurement(m, precision: f.id, fast: row.fast), declaredMB: f.ramMB,
                     sizeBytes: sizes[f.id])
@@ -997,9 +998,6 @@ extension RealModelsService {
             if let precision { preference.precision = precision; preference.explicitSelection = true }
             if let fast, modelRows[id]?.fastAvailable == true { preference.fast = fast }
             config.selections[id] = preference; persistSelectionBestEffort(id); updateMetrics(model); updatePending(id); changed()
-            if let weights = try await fetcher.store.verifyInstalledSnapshot(model: model, precision: loadedPreferences[id]?.precision ?? selected) {
-                await applySourceRetention(model, loaded: weights)
-            }
         }
     }
     func requireCurrentInstallation(_ id: String, precision: String) throws {
@@ -1032,7 +1030,9 @@ extension RealModelsService {
         }
         try requireLoadAssets(m, precision: p)
         let releasing = residents[id] != nil ? !(await supervisor.hasExited(id: id)) : false
-        try checkLoadMemory(m, precision: p, releasingResident: releasing)
+        try await checkLoadMemoryAskingHeimdall(m, precision: p, releasingResident: releasing)
+        // The ask can wait seconds: a load another caller started meanwhile is joined, not doubled.
+        if loadTasks[id] != nil { try await ensureLoaded(id: id, precision: p, fast: fast, residency: residency, forceReload: forceReload, waitForMemory: waitForMemory); return }
         let requestedFast = modelRows[id]?.fastAvailable == true
         try admitNewWork() // Trust/supervisor checks above may have suspended across an update handoff.
         let task = Task {
@@ -1049,7 +1049,7 @@ extension RealModelsService {
             }
             loadTasks[id] = nil; armTimer(id); signalMemoryChange(); scheduleRevisionSwap(id); changed()
         } catch {
-            loadTasks[id] = nil; signalMemoryChange()
+            loadTasks[id] = nil; signalMemoryChange(); releaseHeimdallNeed(id)
             if error is CancellationError {
                 resetInstalledState(id, precision: p)
             } else {
@@ -1130,7 +1130,6 @@ extension RealModelsService {
             residents[id] = ResidentModel(id: id, residency: residency, memoryMB: footprints[id]?.footprintMB ?? 0, keepHot: modelRows[id]?.keepHot ?? false)
             recordResidentMemoryApproval(id)
             updatePending(id); updateMetrics(m)
-            await applySourceRetention(m, loaded: weights)
             changed()
         } catch {
             await supervisor.unload(id: id); loadedPreferences[id] = nil; loadedRunners[id] = nil; modelRows[id]?.residentRunner = nil; footprints[id] = nil
@@ -1146,27 +1145,8 @@ extension RealModelsService {
                 && ($0.eligibleMeasurement || $0.verificationLabel == "quick check")
         }?.metrics["peak_ram_mb"] ?? nil
     }
-    private func applySourceRetention(_ model: ModelManifest, loaded: SnapshotManifest) async {
-        guard let provenance = loaded.derived else { return }
-        let sourceBytes = provenance.sourceFiles?.reduce(0) { $0 + $1.bytes } ?? (model.weights.dtype == model.basePrecision ? model.weights.bytes?.values.reduce(0, +) ?? 0 : 0)
-        guard
-            SourceRetentionPolicy.eligible(
-                sourcePrecision: model.basePrecision, derivedPrecision: loaded.precision, selectedPrecision: config.selections[model.id]?.precision ?? model.defaultPrecision,
-                residentPrecision: loadedPreferences[model.id]?.precision,
-                verifiedDerived: provenance.sourceDtype == model.basePrecision && provenance.sourceRevision == model.weights.revision, sourceBytes: sourceBytes,
-                thresholdBytes: sourceRetentionThresholdBytes, getInFlight: gets[model.id] != nil), !Task.isCancelled
-        else { return }
-        do {
-            if try await fetcher.store.retainVerifiedDerived(
-                model: model.id, revision: model.weights.revision, sourcePrecision: model.basePrecision, derivedPrecision: loaded.precision,
-                thresholdBytes: sourceRetentionThresholdBytes) != nil
-            {
-                await refreshInstalled(forceDownloadSizes: true)
-            }
-        } catch { emit(.error(id: model.id, message: "Loaded, but source cleanup was skipped: \(error.localizedDescription)")) }
-    }
     func unloadResident(id: String, notifyChanges: Bool = true) async throws {
-        beginUnload(id); defer { endUnload(id) }
+        beginUnload(id); defer { endUnload(id); releaseHeimdallNeedAfterUnload(id) }
         try requireIdleResident(id)
         if let revision = captureRevision(id) { dormantRevisions[id] = revision }
         timers[id]?.cancel(); timers[id] = nil; await supervisor.unload(id: id)
@@ -1187,8 +1167,8 @@ extension RealModelsService {
     }
     public func setPrecision(id: String, precision: String) async throws {
         try admitWork(); await refreshLocalModels()
-        if RetiredDtype.isRetired(precision) { throw Self.retiredRefusal(precision) }
         let model = try manifest(id)
+        if RetiredDtype.isRetired(precision, in: model) { throw Self.retiredRefusal(precision) }
         guard gets[id] == nil && loadTasks[id] == nil else {
             throw WorkerFailure(code: "busy", message: "Wait for Get or Load to finish before changing precision.")
         }
@@ -1233,7 +1213,7 @@ extension RealModelsService {
         try admitRun(id)
         try await waitForRevisionSwap(id)
         pendingRuns[id, default: 0] += 1
-        defer { pendingRuns[id, default: 0] -= 1; signalMemoryChange(); scheduleRevisionSwap(id) }
+        defer { pendingRuns[id, default: 0] -= 1; signalMemoryChange(); scheduleRevisionSwap(id); releaseHeimdallNeedIfIdle(id) }
         var requestParams = try await validatedRequest(id: id, op: op, params: params)
         let operation = try await resolvedOperations(id: id).first { $0.name == op }
         let preparationDirectory = paths.directory("jobs").appendingPathComponent(UUID().uuidString)
@@ -1436,8 +1416,8 @@ extension RealModelsService {
     public func getPlan(id: String, dtype: String) async throws -> GetPlan {
         try requireCurrentCatalogModel(id)
         try admitWork(); await refreshLocalModels()
-        if RetiredDtype.isRetired(dtype) { throw Self.retiredRefusal(dtype) }
         let model = try manifest(id)
+        if RetiredDtype.isRetired(dtype, in: model) { throw Self.retiredRefusal(dtype) }
         guard model.precisions.contains(dtype) else { throw WorkerFailure(code: "precision", message: "That dtype is not offered by \(id).") }
         guard let runner = selectedRunner(model), model.supports(dtype: dtype, runner: runner.name) else {
             throw WorkerFailure(code: "unsupported_format", message: modelRows[id]?.dtypeUnavailableReason(dtype) ?? "No runner in this Arsenal yet.")

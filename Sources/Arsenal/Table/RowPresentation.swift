@@ -70,7 +70,7 @@ enum PrecisionColumn {
         return parsed
     }
     /// A label's width, read once per label: the table asks for every row's formats many times per render, and a Swift
-    /// Regex match costs tens of microseconds (80% of a whole-table render in a debug build, 6 Nov 2026: the menu lagged).
+    /// Regex match costs tens of microseconds (80% of a whole-table render in a debug build: the menu lagged).
     private static let labelBits = Mutex<[String: Double?]>([:])
     #if DEBUG
         /// How many times each label was read with the Regex (tests: once).

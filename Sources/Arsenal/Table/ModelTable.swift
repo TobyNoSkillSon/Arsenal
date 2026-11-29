@@ -1,4 +1,4 @@
-// Layout adapted from Projects/Vella Sources/Vella/ModelsTable/ModelTable.swift @ f4c5c34 (Vella; relicensed MIT by its author, 2 Oct 2026): the same
+// Layout adapted from Vella's ModelsTable/ModelTable.swift @ f4c5c34 (Vella; relicensed MIT by its author, 2 Oct 2026): the same
 // visual language (flame and blue loaded row with white text, blue precision cells turning gold when loaded, green/red
 // deltas, one-word action, AppKit tooltips), one table for every kind of model, grouped by kind, with the same columns
 // for every kind: Model · Params · Precision · Speed · Peak memory · gear · action.
@@ -161,7 +161,7 @@ struct ModelTable: View {
             if Self.scrolls(controller) {
                 // Lazy: only the groups in sight are built. Every Models open moves the table into a new menu window, and
                 // SwiftUI then lays out and walks (for accessibility focus) every row it holds: with 85 models that was
-                // 0.4-1 s on each pass of the pointer over Models (6 Nov 2026).
+                // 0.4-1 s on each pass of the pointer over Models.
                 ScrollView(.vertical) { LazyVStack(alignment: .leading, spacing: 0) { groupList(slots: slots, width: rowWidth) } }
                     .frame(width: rowWidth, height: Self.height(controller) - Self.chromeHeight(footer: Self.footer(controller) != nil))
             } else {
@@ -390,13 +390,6 @@ struct ModelTableRow: View, Equatable {
     static func purposeLines(_ line: StatusLine) -> Int { line.tone == .plain || line.tone == .error ? 2 : 1 }
     /// The row shows a second line under the name: what the model does, or a state while it applies (RowPresentation.line).
     static func hasStatusLine(_ row: ModelRow, _ p: RowPresentation) -> Bool { !p.line.text.isEmpty }
-    /// How far the name's centre sits above the row's centre: half the status line and its gap when there is one.
-    static func nameRaise(_ row: ModelRow, _ p: RowPresentation) -> CGFloat {
-        guard hasStatusLine(row, p) else { return 0 }
-        let name = NSFont.systemFont(ofSize: ModelTable.valueSize), status = NSFont.systemFont(ofSize: ModelTable.deltaSize, weight: .medium)
-        func line(_ f: NSFont) -> CGFloat { ceil(f.ascender - f.descender + f.leading) }
-        return ((line(name) + W.lineGap + line(status)) / 2 - line(name) / 2)
-    }
 
     var body: some View {
         // A pending change keeps the loaded row's blue: the loaded precision keeps a ring, the chosen one is gold, the

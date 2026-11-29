@@ -65,7 +65,7 @@ final class Model {
         let pre = (try? Files.json(weightsDir, "preprocessor_config.json")) ?? [:]
         imageSize = ((pre["size"] as? [String: Any])?["height"] as? Int) ?? 768
         startId = text["decoder_start_token_id"] as? Int ?? 2
-        numBeams = Int(ProcessInfo.processInfo.environment["ARSENAL_PARITY_BEAMS"] ?? "") ?? 3
+        numBeams = 3
         noRepeatNgram = text["no_repeat_ngram_size"] as? Int ?? 3
         earlyStopping = text["early_stopping"] as? Bool ?? true
         lengthPenalty = 1.0
@@ -104,18 +104,7 @@ final class Model {
         eval(memory)
         try params.checkCancelled()
 
-        var firstLogits: MLXArray? = nil
-        let tokens = try beamSearch(memory: memory, prefix: [startId, bosId] + prefix, params: params) {
-            if firstLogits == nil { firstLogits = $0 }
-        }
-        if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-            let tag = url.deletingPathExtension().lastPathComponent
-                + (prompt.isEmpty ? "" : "-" + String(prompt.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }))
-            try save(arrays: ["pixel_values": input.asType(.float32), "image_features": features.asType(.float32),
-                              "encoder": memory.asType(.float32), "first_logits": firstLogits!.asType(.float32),
-                              "input_ids": MLXArray(inputIds.map(Int32.init)), "tokens": MLXArray(tokens.map(Int32.init))],
-                     url: URL(fileURLWithPath: dump).appendingPathComponent("mlx-\(tag).safetensors"))
-        }
+        let tokens = try beamSearch(memory: memory, prefix: [startId, bosId] + prefix, params: params)
         // post_process_generation('pure_text'): the decoded text with <s> and </s> removed.
         return ["caption": decode(tokens).replacingOccurrences(of: "<s>", with: "").replacingOccurrences(of: "</s>", with: "")]
     }
@@ -123,7 +112,7 @@ final class Model {
     /// transformers GenerationMixin._beam_search (5.x) for one image, with NoRepeatNGram, ForcedBOS and ForcedEOS
     /// logits processors and EOS / max_length stopping. Log-probabilities and scores are float32 like the reference.
     /// `prefix` is the decoder prompt: [decoder_start] alone (forced BOS follows), or [start, bos, prompt tokens].
-    func beamSearch(memory: MLXArray, prefix: [Int], params: Params, onFirstLogits: (MLXArray) -> Void) throws -> [Int] {
+    func beamSearch(memory: MLXArray, prefix: [Int], params: Params) throws -> [Int] {
         let beams = max(1, numBeams), keep = 2 * beams
         let lm = net.languageModel
         let dec = lm.model.decoder
@@ -142,7 +131,6 @@ final class Model {
         var logits = lm.prefill(tokens: promptIds, beams: beams, cross: cross, cache: &cache)
         while true {
             try params.checkCancelled()
-            if curLen == promptLen { onFirstLogits(logits[0]) }
             var logProbs = logSoftmax(logits.asType(.float32), axis: -1)
             eval(logProbs)
             let vocabSize = logProbs.dim(1)

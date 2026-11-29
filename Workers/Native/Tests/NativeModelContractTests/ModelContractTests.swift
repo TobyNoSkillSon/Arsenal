@@ -5,7 +5,7 @@ import Testing
 @testable import ArsenalAPI
 
 let contractIDs = [
-    "breeze-tts-2", "d1-3b", "flux2-klein-4b", "kokoro-82m", "laya-english", "laya-multilingual", "laya-typed-decisions", "pocket-tts",
+    "bielik-11b-v3.0-instruct", "breeze-tts-2", "d1-3b", "flux2-klein-4b", "kokoro-82m", "laya-english", "laya-multilingual", "laya-typed-decisions", "pocket-tts",
     "qwen3-tts-base", "qwen3-tts-voicedesign", "qwen3.8-27b", "re-use", "stable-audio-3-medium", "stable-audio-3-small-sfx", "von-1.1", "von-1.2"
 ]
 private var contractRepo: URL {
@@ -113,10 +113,19 @@ private func contractInput(_ id: String, kind: String, reference: URL) -> (Strin
         // weight-free unit tests and opt-in .heavy parity against the maker (DiariZenTests, ElephantTests' ParityTests,
         // EmbeddingGemma2ParityTests, GIMMTests, LCOParityTests, MelBandRoformerTests, MossTranscribeTests,
         // SortformerV2Tests, VoxCPM2ParityTests). FlashVSR v1.1 (4 Nov) likewise: FlashVSRTests' geometry and stream-schedule
-        // unit tests, and its opt-in .heavy FP16-against-BF16-release and one-frame-per-input checks.
+        // unit tests, and its opt-in .heavy FP16-against-BF16-release and one-frame-per-input checks. Mirage (8 Nov) has no
+        // random-weights graph; MirageCPUTests checks its CPU side and the opt-in .heavy MirageParity its components.
+        // RelayVSR (8 Nov) too: RelayVSRTests' header-key, window-mask and geometry unit tests, and its opt-in .heavy parity.
         let heavyOnly: Set<String> = [
-            "fish-drama-3", "flux3-image-klein", "diarizen-large-v2", "elephant-1", "embeddinggemma-2", "flashvsr-v1.1", "gimm-vfi-r", "lco-embedding-omni-7b",
-            "melband-roformer-kim", "moss-transcribe-diarize", "sortformer-4spk-v2", "voxcpm2"
+            "mirage", "fish-drama-3", "flux3-image-klein", "diarizen-large-v2", "elephant-1", "embeddinggemma-2", "flashvsr-v1.1", "gimm-vfi-r", "lco-embedding-omni-7b",
+            "melband-roformer-kim", "moss-transcribe-diarize", "sortformer-4spk-v2", "voxcpm2", "relayvsr",
+            // Z-Image Turbo and NitroFusion 2 (8 Nov): ZImageTests' unit tests and its opt-in .heavy real-weight parity.
+            "z-image-turbo", "nitrofusion2",
+            // LTX-2.5 Fast (20 Nov): VideoTests' request, geometry, writer and folder unit tests, and its opt-in .heavy generation.
+            "ltx-2.5-fast",
+            // Inworld Voice Isolator v1 (20 Nov): KitInworldVoiceIsolatorTests' header-key and window unit tests, and its opt-in
+            // .heavy parity against the maker's PyTorch outputs.
+            "inworld-voice-isolator"
         ]
         // Kit models moved into the bundled worker (worker = "kit-<id>") and Qwen3 Embedding 0.6B came from a planned
         // folder with their folder runners' quick checks and parity logs; their no-weights gates are recorded by the first

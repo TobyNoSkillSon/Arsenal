@@ -5,8 +5,15 @@ import Darwin
 public struct LocalModelSources: Sendable {
     public let directories: [URL]
     public static var defaultPaths: [String] { ["~/.cache/huggingface/hub", "~/.omlx/models"] }
-    public init(paths: [String]? = nil) {
-        directories = (paths ?? Self.defaultPaths).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath).standardizedFileURL }
+    /// Where the add-a-model kit (kit/new-model.py) downloads a model's pinned files, laid out like a Hugging Face cache
+    /// (`models--owner--repo/snapshots/<revision>/<file>`). It is inside Arsenal's own support folder, so the kit never
+    /// writes into the Hugging Face cache; Get clones from it whatever `get.localSources` says, and the kit's `clean`
+    /// deletes it once Arsenal holds the model.
+    public static func kitDownloads(support: URL) -> URL { support.appendingPathComponent("kit-downloads") }
+    public init(paths: [String]? = nil, alsoSearching extra: [URL] = []) {
+        var all = (paths ?? Self.defaultPaths).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath).standardizedFileURL }
+        for directory in extra.map(\.standardizedFileURL) where !all.contains(where: { $0.path == directory.path }) { all.append(directory) }
+        directories = all
     }
     public func candidates(repo: String, revision: String, path: String, repoType: String = "model") throws -> [URL] {
         guard SafePath.isRelative(repo), repo.split(separator: "/").count == 2, ModelManifest.isHex(revision, count: 40), SafePath.isRelative(path) else {
@@ -20,8 +27,8 @@ public struct LocalModelSources: Sendable {
             return result.filter { FileManager.default.fileExists(atPath: $0.path) && Self.resolves($0, inside: directory) }
         }
     }
-    /// A cache path that resolves outside its cache belongs to another app (another app once linked its own Drama 3
-    /// conversion into the Fish Audio snapshot, and a later download wrote over it). Arsenal never
+    /// A cache path that resolves outside its cache belongs to another app (for example another app's own conversion
+    /// linked into a snapshot path, which a later download would write over). Arsenal never
     /// imports from, or writes through, such a link: the files are not the pinned ones, and they are not Arsenal's.
     public static func resolves(_ url: URL, inside directory: URL) -> Bool {
         guard let file = realPath(url), let root = realPath(directory) else { return false }

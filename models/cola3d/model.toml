@@ -1,0 +1,163 @@
+# SPDX-License-Identifier: MIT
+schema = 3
+id = "cola3d"
+name = "CoLa3D"
+architecture = "cola3d"
+kind = "geometry"
+params = "3.7B"
+publisher = "Renmin University of China and NTU"
+released = 2026
+suggested = false
+summary = "Turns one picture of a group of objects into a separate 3D mesh for each object, all in their real layout."
+description = "CoLa3D (NeurIPS 2026, Xudong Cai et al., Renmin University of China and NTU PVG) builds on TRELLIS.2: fine-tuned TRELLIS.2 flows generate the whole scene's latent, a decomposition transformer reads it together with Utonia point features and the image, and splits it into object latents that decode to one mesh each, in one shared frame. On 3D-FRONT scenes its paper reports Chamfer distance 0.0075 and F-score 0.926 against SAM 3D's 0.0104 and 0.889."
+purpose = "One picture to a mesh per object"
+tasks = ["image-to-3d"]
+languages = ["und"]
+tools = ["operation"]
+assets = ["cola3d-dinov3", "cola3d-structure-decoder", "cola3d-utonia", "cola3d-trellis2-pipeline"]
+good_for = [
+  "A room corner, a furniture group or a tabletop on a removed background: up to 8 objects, each its own mesh",
+  "One GLB with a node per object in the scene's own layout, ready to move, delete or re-arrange objects in any 3D tool",
+]
+limits = [
+  "Free mode only (the model finds the objects); the maker's Point and Mask prompt modes are not ported",
+  "Geometry only: the objects come back in flat distinct colours, without textures",
+  "At most 8 objects (the q8 variant, the maker's default); the q20 variant is not offered",
+  "The background is removed first with BiRefNet; give a cutout with a transparent background, or keep BiRefNet on the Mac",
+  "Hidden backs and occluded parts are invented",
+  "A seed gives a different (equally valid) result than the maker's CUDA code with the same seed: the random numbers come from MLX",
+  "The sparse structure flow, shape flow and geometry decoder share TRELLIS.2's checked Arsenal code; the maker's CUDA-only sparse convolutions could not be run here for a direct comparison of the decoder",
+  "Precision: every weight FP16 (the maker ships FP32; Get casts it once); norms, rotary angles, attention softmax and mask scores compute in float32",
+]
+
+[links]
+homepage = "https://master-cai.github.io/CoLa3D/"
+paper = "https://arxiv.org/abs/2611.03533"
+code = "https://github.com/Master-cai/CoLa3D"
+
+[facets]
+modalities_in = ["image"]
+modalities_out = ["image"]
+
+[licence]
+spdx = "LicenseRef-CoLa3D-Unstated"
+name = "No licence stated (weights)"
+commercial = false
+conditions = "CoLa3D's code is MIT, but its Hugging Face weights state no licence, so their terms are unclear: use them only for your own experiments. The Utonia point encoder it needs is CC BY-NC 4.0 (non-commercial). TRELLIS.2's structure decoder is MIT. Its DINOv3 image encoder is under Meta's DINOv3 License, accepted on Hugging Face (Meta approves each request): Arsenal downloads from facebook/dinov3-vitl16-pretrain-lvd1689m with your token. No ITAR or other trade-controlled uses; anything redistributed carries that licence."
+url = "https://huggingface.co/mastercai/CoLa3D/blob/470083aafd36b64c79c78c8f0565aef5fc2dbf9c/README.md"
+
+[weights]
+repo = "mastercai/CoLa3D"
+revision = "470083aafd36b64c79c78c8f0565aef5fc2dbf9c"
+dtype = "fp32"
+files = ["cola3d_free_q8.pt", "ss_flow_q8.pt", "slat_flow_q8.pt", "geometry_decoder.pt"]
+
+[weights.sha256]
+"cola3d_free_q8.pt" = "56b8ec0585fb92d3950b62196eecd43d947aae12af9ed2b0cf7fdd6f9ef8d329"
+"ss_flow_q8.pt" = "3dccf60d56f931997e7c6f6ecf374b73bb67fdd881f42877655c5e5c8a3760fb"
+"slat_flow_q8.pt" = "f75bff8426141082097febb0914c1b5ff297ce7a9b0f4677036f9a1d4e0ce2f0"
+"geometry_decoder.pt" = "02248274dc4298e329649c1d0e66658df2626c1c19887f0d8d49165bcbb8d433"
+[weights.bytes]
+"cola3d_free_q8.pt" = 499351431
+"ss_flow_q8.pt" = 5171030350
+"slat_flow_q8.pt" = 5169227833
+"geometry_decoder.pt" = 1897020563
+
+[derive]
+fp16 = "cast:geometry-cola3d-v1"
+
+[[asset]]
+id = "cola3d-dinov3"
+repo = "facebook/dinov3-vitl16-pretrain-lvd1689m"
+repo_type = "model"
+into = "components/cola3d-dinov3"
+revision = "ea8dc2863c51be0a264bab82070e3e8836b02d51"
+files = ["model.safetensors", "config.json", "preprocessor_config.json"]
+licence = "LicenseRef-DINOv3"
+
+[asset.sha256]
+"model.safetensors" = "dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179"
+"config.json" = "135ecd23e34a70b6fbed8b083fdecb319b7e3a54e3d849258bbe4ddcf1783bb5"
+"preprocessor_config.json" = "960c41d1f3a7778b936365769a2d90550b318a6c0a53a0296957adacfe5e0dd7"
+[asset.bytes]
+"model.safetensors" = 1212559808
+"config.json" = 745
+"preprocessor_config.json" = 585
+
+[[asset]]
+id = "cola3d-structure-decoder"
+repo = "microsoft/TRELLIS-image-large"
+repo_type = "model"
+into = "components/cola3d-structure-decoder"
+revision = "25e0d31ffbebe4b5a97464dd851910efc3002d96"
+files = ["ckpts/ss_dec_conv3d_16l8_fp16.safetensors", "ckpts/ss_dec_conv3d_16l8_fp16.json"]
+licence = "MIT"
+
+[asset.sha256]
+"ckpts/ss_dec_conv3d_16l8_fp16.safetensors" = "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a"
+"ckpts/ss_dec_conv3d_16l8_fp16.json" = "646781293f1cda74720de85d1cef50a957fb4aebd9a4bd014e454e32f2330ac5"
+[asset.bytes]
+"ckpts/ss_dec_conv3d_16l8_fp16.safetensors" = 147591972
+"ckpts/ss_dec_conv3d_16l8_fp16.json" = 245
+
+[[asset]]
+id = "cola3d-utonia"
+repo = "Pointcept/Utonia"
+repo_type = "model"
+into = "components/cola3d-utonia"
+revision = "9457f025e36c7001ee962a542f0d27a5b600e1e7"
+files = ["utonia.pth"]
+licence = "CC-BY-NC-4.0"
+
+[asset.sha256]
+"utonia.pth" = "a0a2e5e234ce943082ae9ba26bcff74e285f16ed8d04fed5c36ffe8dc30ea353"
+[asset.bytes]
+"utonia.pth" = 549168522
+
+[[asset]]
+id = "cola3d-trellis2-pipeline"
+repo = "microsoft/TRELLIS.2-4B"
+repo_type = "model"
+into = "components/cola3d-trellis2-pipeline"
+revision = "af44b45f2e35a493886929c6d786e563ec68364d"
+files = ["pipeline.json"]
+licence = "MIT"
+
+[asset.sha256]
+"pipeline.json" = "222c359ab1ed9bc6735a640a34f95d47f8681b9bc4aaa101bfb80274676253c6"
+[asset.bytes]
+"pipeline.json" = 4186
+
+[selection]
+default = "native"
+
+[[runner]]
+name = "native"
+language = "swift"
+worker = "geometry"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+
+[[op]]
+name = "image_to_3d"
+title = "Make 3D objects"
+input = "ops/image_to_3d.input.json"
+output_schema = "ops/image_to_3d.output.json"
+output = "file"
+stream = false
+timeout_s = 3600
+first_response_timeout_s = 3600
+
+[op.prepare_image]
+model = "birefnet"
+operation = "remove_background"
+file_id = "foreground"
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"

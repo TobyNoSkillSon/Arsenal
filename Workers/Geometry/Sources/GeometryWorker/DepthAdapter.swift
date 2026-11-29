@@ -314,13 +314,11 @@ public final class DepthAdapter: NativeModel {
             if selected["points"] != nil { view["point_frame"] = "camera_x_right_y_down_z_forward" }
             if input["poses"]?.bool == true, let extrinsics = maps["extrinsics"] {
                 let values = extrinsics.asType(.float32).asArray(Float.self)
-                guard values.allSatisfy(\.isFinite) else { throw failure("Camera recovery produced non-finite extrinsics.") }
                 view["pose_convention"] = "world_to_camera"
                 view["extrinsics"] = .array((0..<4).map { row in .array((0..<4).map { .number(Double(values[row * 4 + $0])) }) })
             }
             if input["intrinsics"]?.bool == true, let intrinsics = maps["intrinsics"] {
                 let values = intrinsics.asType(.float32).asArray(Float.self)
-                guard values.allSatisfy(\.isFinite) else { throw failure("Camera recovery produced non-finite intrinsics.") }
                 view["intrinsics_unit"] = .string(moge ? "normalized" : "pixels")
                 view["intrinsics"] = .array((0..<3).map { row in .array((0..<3).map { .number(Double(values[row * 3 + $0])) }) })
             }

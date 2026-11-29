@@ -25,31 +25,13 @@ extension Mesh {
         try checkpoint()
         return extracted.unifyFaceOrientations()
     }
-
-    /// `remeshDualContouring` plus the per-face grid-axis provenance tags
-    /// (index-aligned; `unifyFaceOrientations` never reorders faces).
-    public func remeshDualContouringTagged(
-        resolution: Int,
-        band: Float = 1.0,
-        bvh: BVH? = nil
-    ) -> (mesh: Mesh, faceAxis: [UInt8]) {
-        let grid = dcVoxelGrid(resolution: resolution, band: band, bvh: bvh)
-        let (raw, faceAxis) = grid.extractMeshTagged(checkpoint: {})
-        return (raw.unifyFaceOrientations(), faceAxis)
-    }
 }
 
 extension DCVoxelGrid {
-    /// Run P2 (DC vertices) and P3 (quad emission) on this grid, returning
-    /// the final triangle mesh.
-    public func extractMesh() -> Mesh { extractMeshTagged(checkpoint: {}).mesh }
-
-    /// `extractMesh` plus per-face provenance: each triangle records which
-    /// grid-edge axis its quad crossed (0 = X, 1 = Y, 2 = Z). This is the
-    /// build-time information the provenance unwrap consumes — see
-    /// UV-UNWRAP-METAL-PLAN.md Phase 2. Tags are index-aligned with faces and
-    /// survive `unifyFaceOrientations` (which flips windings in place without
-    /// reordering).
+    /// Run P2 (DC vertices) and P3 (quad emission) on this grid, returning the triangle
+    /// mesh plus per-face provenance: each triangle records which grid-edge axis its quad
+    /// crossed (0 = X, 1 = Y, 2 = Z). Tags are index-aligned with faces and survive
+    /// `unifyFaceOrientations` (which flips windings in place without reordering).
     public func extractMeshTagged(checkpoint: () throws -> Void = {}) rethrows -> (mesh: Mesh, faceAxis: [UInt8]) {
         let R = resolution
         let n = R + 1

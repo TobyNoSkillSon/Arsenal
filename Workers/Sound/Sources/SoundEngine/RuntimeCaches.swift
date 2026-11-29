@@ -11,7 +11,6 @@ import MLX
 /// 2. keep compiled closures and any model-dependent global cache inside the model object, or register a
 ///    retirement hook here so `retire()` can drop it;
 /// 3. load quantized layers directly from checkpoint arrays (quantizing random placeholders leaks per load).
-/// Proof: `lab/tests/load-unload-baseline.sh` (≥3 load/unload cycles back to the same active memory).
 public enum RuntimeCaches {
     nonisolated(unsafe) private static var hooks: [String: () -> Void] = [:]
     private static let lock = NSLock()

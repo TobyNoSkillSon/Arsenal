@@ -136,26 +136,3 @@ public enum ResearchLogValidation {
         }
     }
 }
-
-public enum BenchmarkRanking {
-    /// Never compares different suite hashes, profiles, precision or mode.
-    public static func build(results: [ResultsFile], chip: String) -> [String: [String]] {
-        var rankings: [String: [String]] = [:]
-        let groups = Dictionary(grouping: results.filter { $0.chip == chip && $0.eligibleMeasurement }) { $0.model }
-        for (model, rows) in groups {
-            let latest = rows.sorted(by: ResultsFile.newestFirst).first!
-            let comparable = rows.filter { $0.suite == latest.suite && $0.profile == latest.profile && $0.precision == latest.precision && $0.mode == latest.mode }
-            let byRunner = Dictionary(grouping: comparable, by: \.runner).compactMapValues { $0.sorted(by: ResultsFile.newestFirst).first }
-            rankings[model] = byRunner.values.sorted {
-                let a = score($0), b = score($1)
-                return a == b ? $0.runner < $1.runner : a < b
-            }.map(\.runner)
-        }
-        return rankings
-    }
-    private static func score(_ r: ResultsFile) -> Double {
-        guard let key = ["voices": "speed_x_realtime", "decisions": "latency_s", "images": "seconds_per_image", "chat": "decode_tokens_per_s"][r.kind] else { return .infinity }
-        guard let value = r.metrics[key] ?? nil, value > 0 else { return .infinity }
-        return ["voices", "chat"].contains(r.kind) ? 1 / value : value
-    }
-}

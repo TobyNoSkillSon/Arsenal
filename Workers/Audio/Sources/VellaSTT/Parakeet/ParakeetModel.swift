@@ -11,12 +11,6 @@ public final class ParakeetModel: Module, STTGenerationModel {
     public let vocabulary: [String]
     public private(set) var contextualVocabulary = ParakeetVocabulary()
     var vocabularyTrie: ParakeetVocabularyTrie?
-    public func setVocabulary(_ configuration: ParakeetVocabulary) throws {
-        guard configuration != contextualVocabulary else { return }
-        let trie = try ParakeetVocabularyTrie(configuration, pieces: vocabulary)
-        contextualVocabulary = configuration
-        vocabularyTrie = configuration.words.isEmpty || configuration.boost == 0 ? nil : trie
-    }
     public let durations: [Int]
     public let maxSymbols: Int?
 
@@ -39,7 +33,7 @@ public final class ParakeetModel: Module, STTGenerationModel {
     @ModuleInfo(key: "joint") var joint: ParakeetJointNetwork?
 
     var tdtTraceEmitter: (@Sendable (TDTTraceStep) -> Void)?
-    public var keptLevers = KeptLevers(family: "", precision: "", recipe: .standard)
+    public var keptLevers = KeptLevers(enabled: [])
     private var fastEncoder: FastParakeetEncoder?
     private var fastDecoder: FastParakeetTDT?
     private var fastTokenSink: ((Int) -> Void)?
@@ -100,7 +94,7 @@ public final class ParakeetModel: Module, STTGenerationModel {
     /// (a dropped K slice, one zeroed column in 32, a zeroed last row) gave 0.46–0.98 (M5 Max, 28 Sep 2026).
     static let naxMaxDeviation: Float = 0.2
     /// Self-test bound on the native int8 GEMMs: relative RMS of the BF16-activation encoder's output with vs without
-    /// them (MLX's quantized matmul and matmul instead), per clip. Calibration in lab/models/Parakeet/L3-int8.md.
+    /// them (MLX's quantized matmul and matmul instead), per clip (calibrated in Vella).
     static let int8MaxDeviation: Float = 0.2
     /// Relative RMS ||kernel − mlx|| / ||mlx|| of the fused encoder output on `audio`'s log-mel with the active inexact
     /// GEMM component (NAX or native int8) on vs off (non-finite → ∞), or nil when neither is active.
@@ -130,13 +124,6 @@ public final class ParakeetModel: Module, STTGenerationModel {
         let nax = fastEncoder.call(features, lengths: lengths).0.asType(.float32)
         let delta = nax - reference
         let value = MLX.sqrt((delta * delta).sum() / (reference * reference).sum()).item(Float.self)
-        if ProcessInfo.processInfo.environment["VELLA_KERNEL_DEBUG_LOG"] != nil {
-            // Lab calibration: how far the (already accepted) fused MLX-GEMM encoder sits from the stock modules.
-            let stock = encoder(features, lengths: lengths).0.asType(.float32)
-            let d1 = reference - stock, d2 = nax - stock
-            let v = MLX.stacked([MLX.sqrt((d1 * d1).sum() / (stock * stock).sum()), MLX.sqrt((d2 * d2).sum() / (stock * stock).sum())]).asArray(Float.self)
-            FastPathGate.debug("frames \(features.shape[1]) fused-mlx vs stock \(v[0]) nax vs stock \(v[1]) nax vs fused-mlx \(value)")
-        }
         return value.isFinite ? value : .infinity
     }
 
@@ -223,11 +210,6 @@ public final class ParakeetModel: Module, STTGenerationModel {
     private var blankTokenId: Int {
         vocabulary.count
     }
-
-    #if VELLA_QUALIFICATION
-    private var qualificationMelOverride: MLXArray?
-    private var qualificationObserver: (([MLXArray], MLXArray) -> Void)?
-    #endif
 
     private lazy var compiledTDTStep = makeCompiledTDTStep(
         decoder: self.decoder,
@@ -435,9 +417,6 @@ public final class ParakeetModel: Module, STTGenerationModel {
                 let hidden = stepOutputs[1]
                 let cell = stepOutputs[2]
                 MLX.eval(decisions, hidden, cell)
-                #if VELLA_QUALIFICATION
-                qualificationObserver?([frame, currentToken, state.hidden!, state.cell!], decisions)
-                #endif
                 let decisionPair = decisions.asArray(Int32.self)
                 var token = Int(decisionPair[0])
                 if let trie {
@@ -606,9 +585,6 @@ public final class ParakeetModel: Module, STTGenerationModel {
     }
 
     private func decodeChunk(_ chunkAudio: MLXArray) -> ParakeetAlignedResult {
-        #if VELLA_QUALIFICATION
-        if let qualificationMelOverride { return decode(mel: qualificationMelOverride)[0] }
-        #endif
         let mel = ParakeetAudio.logMelSpectrogram(chunkAudio, config: preprocessConfig)
         return decode(mel: mel)[0]
     }
@@ -704,90 +680,9 @@ public extension ParakeetModel {
 
     /// Arsenal: the module parameter a published checkpoint tensor loads into, or nil for list placeholders it skips.
     static func parameterName(checkpointKey key: String) -> String? { remapKey(key) }
-
-    static func fromDirectory(
-        _ modelDir: URL,
-        computeDType: DType = .bfloat16,
-        preserveCheckpointDTypes: Bool = false,
-        derived: DerivedPrecision? = nil
-    ) throws -> ParakeetModel {
-        let configURL = modelDir.appendingPathComponent("config.json")
-        let rawConfigData = try Data(contentsOf: configURL)
-        let configData = normalizedConfigData(rawConfigData)
-        let quantConfig = try JSONDecoder().decode(ParakeetQuantizationConfig.self, from: configData)
-        let model = try fromConfig(rawConfigData)
-
-        model.keptLevers = try KeptLevers.resolve(modelDir, derived: derived)
-        var weights: [String: MLXArray] = [:]
-        let files = try FileManager.default.contentsOfDirectory(at: modelDir, includingPropertiesForKeys: nil)
-        let safetensors = files.filter { $0.pathExtension == "safetensors" }
-        for file in safetensors {
-            let shard = try MLX.loadArrays(url: file)
-            weights.merge(shard) { _, new in new }
-        }
-
-        var sanitized = sanitize(weights: weights)
-        weights.removeAll()
-
-        // A locally derived precision (Vella): cast and/or quantize the float source tensor by tensor, then load it
-        // exactly like the published quant (same modules, group size and bits).
-        var perLayerQuantization = quantConfig.perLayerQuantization
-        if let derived {
-            guard perLayerQuantization == nil else { throw DerivedPrecision.Invalid.manifest("the source is already quantized") }
-            derived.apply(to: &sanitized, targets: try derived.quantizationTargets(model))
-            perLayerQuantization = derived.quantization
-        }
-
-        if let perLayerQuant = perLayerQuantization {
-            try installCheckpointQuantization(model: model, weights: sanitized) { path, _ in
-                if sanitized["\(path).scales"] != nil {
-                    return perLayerQuant.quantization(layer: path)?.asTuple
-                }
-                return nil
-            }
-        }
-
-        try model.update(parameters: ModuleParameters.unflattened(sanitized), verify: .all)
-
-        model.computeDType = computeDType
-
-        // Vella mirrors Python base_load_model, which retains checkpoint dtypes.
-        if !preserveCheckpointDTypes {
-        // Cast all floating-point params to computeDType after load.
-        // Skips params already matching target dtype and leaves non-float (e.g. uint32
-        // packed quantized) weights untouched.
-        let casted = Dictionary(
-            uniqueKeysWithValues: model.parameters().flattened().map { key, value -> (String, MLXArray) in
-                guard value.dtype.isFloatingPoint, value.dtype != computeDType else {
-                    return (key, value)
-                }
-                return (key, value.asType(computeDType))
-            }
-        )
-        try model.update(parameters: ModuleParameters.unflattened(casted), verify: .noUnusedKeys)
-        }
-
-        model.train(false)
-        eval(model)
-        return model
-    }
-
-
 }
 
 private extension ParakeetModel {
-    static func sanitize(weights: [String: MLXArray]) -> [String: MLXArray] {
-        var sanitized: [String: MLXArray] = [:]
-        sanitized.reserveCapacity(weights.count)
-
-        for (key, value) in weights {
-            guard let remapped = remapKey(key) else { continue }
-            sanitized[remapped] = value
-        }
-
-        return sanitized
-    }
-
     static func remapKey(_ key: String) -> String? {
         var newKey = key
 
@@ -853,93 +748,3 @@ private extension ParakeetModel {
     }
 }
 
-private struct ParakeetQuantizationConfig: Decodable {
-    let perLayerQuantization: BaseConfiguration.PerLayerQuantization?
-
-    init(from decoder: Decoder) throws {
-        // BaseConfiguration requires model_type, but Parakeet configs use 'target'
-        // instead, so BaseConfiguration decoding fails. Try it first for future
-        // compatibility, then fall back to reading 'quantization' directly.
-        if let base = try? BaseConfiguration(from: decoder) {
-            self.perLayerQuantization = base.perLayerQuantization
-            return
-        }
-
-        // Parakeet config has: "quantization": { "group_size": N, "bits": N, "mode": "..." }
-        struct FlatQuantization: Decodable {
-            let groupSize: Int
-            let bits: Int
-            enum CodingKeys: String, CodingKey {
-                case groupSize = "group_size"
-                case bits
-            }
-        }
-        enum Keys: String, CodingKey { case quantization }
-        let container = try decoder.container(keyedBy: Keys.self)
-        if let q = try? container.decode(FlatQuantization.self, forKey: .quantization) {
-            self.perLayerQuantization = BaseConfiguration.PerLayerQuantization(
-                quantization: BaseConfiguration.Quantization(groupSize: q.groupSize, bits: q.bits),
-                perLayerQuantization: [:]
-            )
-        } else {
-            self.perLayerQuantization = nil
-        }
-    }
-}
-
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        guard indices.contains(index) else { return nil }
-        return self[index]
-    }
-}
-
-#if VELLA_QUALIFICATION
-private final class ParakeetQualificationCapture {
-    var arrays: [String: MLXArray] = [:]
-    var steps: [[String: Any]] = []
-}
-public extension ParakeetModel {
-    /// Developer-only stage capture, omitted from production builds.
-    func qualificationSnapshot(audio: MLXArray, directory: URL, referenceMel: MLXArray? = nil) throws -> [String: Any] {
-        let capture = ParakeetQualificationCapture()
-        let nativeMel = ParakeetAudio.logMelSpectrogram(audio, config: preprocessConfig) { capture.arrays[$0] = $1 }
-        let mel = referenceMel ?? nativeMel
-        capture.arrays["native_mel"] = nativeMel
-        qualificationMelOverride = referenceMel
-        let encoded = encodeBatchFeatures(mel.asType(computeDType))
-        eval(mel, encoded.0, encoded.1)
-        capture.arrays["mel"] = mel
-        capture.arrays["encoder"] = encoded.0
-        capture.arrays["lengths"] = encoded.1
-        if let posEnc = encoder.posEnc {
-            capture.arrays["positional"] = posEnc.pe
-            let time = encoded.0.dim(1), middle = posEnc.pe.dim(1) / 2
-            capture.arrays["used_positional"] = posEnc.pe[0..., (middle-time+1)..<(middle+time), 0...].asType(encoded.0.dtype)
-        }
-        let logitsProbe = makeCompiledTDTStep(decoder: decoder, joint: joint, blankTokenId: blankTokenId, includeLogits: true)
-        qualificationObserver = { inputs, actualDecisions in
-            let index = capture.steps.count
-            guard index < 2048 else { return }
-            let probed = logitsProbe(inputs)
-            eval(probed)
-            let decision = actualDecisions.asArray(Int32.self)
-            let probeDecision = probed[0].asArray(Int32.self)
-            let prefix = String(format: "step_%04d", index)
-            capture.arrays[prefix + "_feature"] = inputs[0]
-            capture.arrays[prefix + "_token"] = inputs[1]
-            capture.arrays[prefix + "_hidden"] = inputs[2]
-            capture.arrays[prefix + "_cell"] = inputs[3]
-            capture.arrays[prefix + "_logits"] = probed[3]
-            capture.steps.append(["token": Int(decision[0]), "duration": Int(decision[1]), "probeDecisionMatches": decision == probeDecision])
-        }
-        defer { qualificationObserver = nil; qualificationMelOverride = nil }
-        let output = generate(audio: audio, generationParameters: STTGenerateParameters(maxTokens: 1024, verbose: false, chunkDuration: 30))
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try MLX.save(arrays: capture.arrays, url: directory.appendingPathComponent("stages.safetensors"))
-        let result: [String: Any] = ["text": output.text, "steps": capture.steps, "referenceMelInjected": referenceMel != nil]
-        try JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys]).write(to: directory.appendingPathComponent("trace.json"))
-        return ["text": output.text, "steps": capture.steps.count, "arrays": capture.arrays.count]
-    }
-}
-#endif

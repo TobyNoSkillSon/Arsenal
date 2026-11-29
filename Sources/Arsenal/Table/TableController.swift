@@ -70,19 +70,9 @@ import ArsenalCore
     @Published private(set) var settingsRow: String?
     /// Each row's settings panel from its folder (`settings.toml`); a row without one gets the generic list.
     @Published var panels: [String: SettingsPanel] = [:]
-    /// Voices a loaded model lists (its `voices` op), for voice settings.
-    @Published private(set) var voices: [String: [VoiceChoice]] = [:]
-    @Published private(set) var voiceErrors: [String: String] = [:]
-    @Published private(set) var loadingVoices: Set<String> = []
-    /// The voice being previewed (speaker glyph), if any, with the model speaking it: two models can share a voice id.
-    struct VoicePreview: Equatable { var model: String; var voice: String }
-    @Published private(set) var previewing: VoicePreview?
     /// Each model's last failed action from its settings (a refused setting, a failed Reload), for its settings menu;
     /// cleared when that model's next action starts or its settings close. The table's footer shows `lastError`.
     @Published var rowErrors: [String: String] = [:]
-    /// Asks how to remove a row whose weights are on this Mac (the menu closes and shows an alert). The table no longer
-    /// asks: its Delete removes every weight (`confirmDeleteWeights`). Kept for the menu's own harness.
-    var confirmRemove: (ModelRow) -> RemoveChoice = { _ in .cancel }
     /// Asks before a model's whole weights go: the size that will be freed is the second argument. True = delete.
     var confirmDeleteWeights: (ModelRow, Int64) -> Bool = { _, _ in false }
     /// Weights on disk by model id, read with the rows (`onDiskModels`); empty until the first read.
@@ -124,8 +114,6 @@ import ArsenalCore
     var refreshHelp: String { refreshBlock ?? RefreshControl.help }
     /// Why the last Refresh was refused; the table's footer line shows it until the next Refresh.
     @Published var refreshNotice: String?
-    /// True when this model's sample starts (nil cancels only its matching preview).
-    var previewVoice: (ModelRow, String?) -> Bool = { _, _ in false }
     /// Asks before a Get that downloads more than the weights (assets or an engine) or a large one
     /// (at least `confirmGetBytes`); true = go ahead. The plan is the service's (`getPlan`).
     var confirmGet: (ModelRow, GetPlan) -> Bool = { _, _ in true }
@@ -296,13 +284,6 @@ import ArsenalCore
     /// Tests and renders set the state directly.
     func apply(rows: [ModelRow], kinds: [KindSpec], catalog: CatalogStatus? = nil, savedOrder: [String]? = nil) {
         // Only what changed is published: every publish re-evaluates the table, and most refreshes change nothing.
-        let voiceInvalidations = rows.filter { row in
-            row.residentDType == nil || self.rows.first(where: { $0.id == row.id })?.residentDType != row.residentDType
-        }.map(\.id)
-        var nextVoices = voices, nextVoiceErrors = voiceErrors
-        for id in voiceInvalidations { nextVoices[id] = nil; nextVoiceErrors[id] = nil }
-        if voices != nextVoices { voices = nextVoices }
-        if voiceErrors != nextVoiceErrors { voiceErrors = nextVoiceErrors }
         // Keep loaded follows the rows (a rows-only refresh, a render without the service's settings), but only when the
         // row's own value changed: a click shown at once is not undone by a progress refresh before the service answers.
         let previous = Dictionary(self.rows.map { ($0.id, $0.keepHot) }, uniquingKeysWith: { a, _ in a })
@@ -772,12 +753,10 @@ import ArsenalCore
         rowErrors[row.id] = nil
         if settingsRow != row.id { settingsRow = row.id }
     }
-    /// A model's settings closed: a voice they were previewing stops (only that model's), and their error line goes.
+    /// A model's settings closed: their error line goes.
     func settingsClosed(_ id: String) {
         rowErrors[id] = nil
         if settingsRow == id { settingsRow = nil }
-        guard previewing?.model == id, let row = rows.first(where: { $0.id == id }) else { return }
-        _ = previewVoice(row, nil); previewing = nil
     }
     /// A model's action failed: the table's footer line names the model; its settings say the rest.
     func fail(_ row: ModelRow, _ message: String) {
@@ -842,45 +821,6 @@ import ArsenalCore
         pendingSettings[id]?[key] = nil
         if pendingSettings[id]?.isEmpty == true { pendingSettings[id] = nil }
     }
-    /// What Restore defaults would change: the card's load settings (the runner included) away from their default that
-    /// can change now (`settingEnabled`, so nothing locked by a running Get or Load). Keep loaded and Show in menu are
-    /// placement choices, not model defaults, and request settings belong to the apps: it leaves them alone.
-    func restorable(_ row: ModelRow) -> [SettingState] {
-        (settings[row.id] ?? []).filter { Self.restores($0) && settingEnabled(row, $0.id) }
-    }
-    /// A setting Restore defaults puts back: a load setting away from its default.
-    nonisolated static func restores(_ s: SettingState) -> Bool { s.applies == "load" && s.value != s.defaultValue }
-    func restoreDefaults(_ row: ModelRow) {
-        let changed = restorable(row)
-        guard !changed.isEmpty else { return }
-        let values = Dictionary(uniqueKeysWithValues: changed.filter { ![Self.runnerKey, Self.toolsKey].contains($0.id) }.map { ($0.id, $0.defaultValue) })
-        let runner = changed.contains { $0.id == Self.runnerKey }, tools = changed.contains { $0.id == Self.toolsKey }
-        rowErrors[row.id] = nil
-        Task {
-            // All or none: a refused default leaves every setting as it was.
-            do {
-                if !values.isEmpty { try await service.setSettings(id: row.id, values: values) }
-                if runner { try await service.setRunner(id: row.id, runner: nil) }
-                if tools { try await service.setToolsShown(id: row.id, on: true) }
-            } catch { fail(row, Self.message(error)) }
-            await refresh()
-        }
-    }
-    func toggleVoicePreview(_ row: ModelRow, _ voice: String) {
-        let preview = VoicePreview(model: row.id, voice: voice)
-        if previewing == preview { _ = previewVoice(row, nil); previewing = nil } else if previewVoice(row, voice) { previewing = preview }
-    }
-    /// Whether this model's settings show this voice as playing (Stop).
-    func isPreviewing(_ row: ModelRow, _ voice: String) -> Bool { previewing == VoicePreview(model: row.id, voice: voice) }
-    func previewEnded() { previewing = nil }
-    func voiceHelp(_ id: String) -> String? {
-        if loadingVoices.contains(id) { return "Listing this model’s voices…" }
-        if let error = voiceErrors[id] { return error }
-        if voices[id]?.isEmpty != false { return "This model returned no voices." }
-        return nil
-    }
-    /// A `voices` op result for the row's voice setting (the QA renders pass the worker's reply shape without a load).
-    func showVoices(_ id: String, _ result: JSONObject) { voices[id] = VoiceChoice.list(result) }
 
     /// What Reload would apply on a red row (title + new value; dtype and mode by name), for its tooltip.
     func pendingChanges(_ row: ModelRow) -> [String] {

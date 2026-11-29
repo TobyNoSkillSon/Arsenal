@@ -9,7 +9,7 @@ public class TIPSModel: Module {
     @ModuleInfo(key: "vision_encoder") public var visionEncoder: VisionTransformer
     @ModuleInfo(key: "text_encoder") public var textEncoder: TextEncoder
 
-    /// Optional tokenizer — populated by `TIPSWeightLoader.load(directory:)`.
+    /// Optional tokenizer — set by `NativeTIPS` at Load.
     public var tokenizer: TIPSTokenizer?
 
     public init(vision: VisionTransformer, text: TextEncoder, tokenizer: TIPSTokenizer? = nil) {
@@ -33,7 +33,7 @@ public class TIPSModel: Module {
     /// Tokenize and encode strings. Requires `tokenizer` to be set.
     public func encodeText(_ texts: [String], maxLen: Int = 64) throws -> MLXArray {
         guard let tok = tokenizer else {
-            fatalError("TIPSModel: tokenizer not set. Load via TIPSWeightLoader.load(directory:).")
+            fatalError("TIPSModel: tokenizer not set.")
         }
         let (ids, paddings) = try tok.tokenize(texts, maxLen: maxLen)
         return encodeText(ids: ids, paddings: paddings)

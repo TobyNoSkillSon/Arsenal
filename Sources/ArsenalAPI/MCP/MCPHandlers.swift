@@ -282,7 +282,8 @@ extension APIRouter {
     func mcpRunTool(_ body: JSONObject, requester: String, notify: MCPNotify?) async throws -> CallTool.Result {
         let entry = try await mcpEntry(mcpModelID(body))
         let hint = "\(MCPNames.prefix)model(model:\"\(entry.id)\") lists the fields"
-        guard let input = body["input"]?.object else { throw MCPFailure(.invalidInput, "Not run: input must be an object of the operation's fields; \(hint).") }
+        guard var input = body["input"]?.object else { throw MCPFailure(.invalidInput, "Not run: input must be an object of the operation's fields; \(hint).") }
+        let outDir = try MCPOutDir.take(body, input: &input)
         let operations = await service.operations(id: entry.id)
         guard !operations.isEmpty else { throw MCPFailure(.unsupported, "Not run: \(entry.name) declares no operations.") }
         let name = body["operation"]?.string ?? RunAdmission.primaryOperation(operations, preferred: nil)
@@ -292,7 +293,6 @@ extension APIRouter {
                 "Not run: \(entry.name) has no operation \"\(name)\". It offers: \(operations.map(\.name).joined(separator: ", ")). \(MCPNames.prefix)model(model:\"\(entry.id)\") shows their inputs."
             )
         }
-        guard input["out_dir"] == nil else { throw MCPFailure(.invalidInput, "Not run: out_dir is managed by Arsenal; the result's folder is printed with it.") }
         let environment = mcpEnvironment
         // Ordered text members (a decision state, a template) are not staged: their "path" keys are not files.
         let verbatimNames = OrderedJSONMembers.verbatimNames(operation.inputSchema)
@@ -315,6 +315,7 @@ extension APIRouter {
         try mcpRequireCopyDisk(copies, environment: environment)
         let imported = (prepared.object ?? staged).merging(verbatim) { $1 }, support = support
         let play = body["play"]?.bool ?? (operation.name == "speak")
+        if let outDir { try MCPOutDir.prepare(outDir) }
         let directory = try newJob()
         let pending = entry.row.revision?.pending != nil && availability.state == .loaded
         let work: @Sendable (MCPJob) async throws -> CallTool.Result = { [self] job in
@@ -327,9 +328,10 @@ extension APIRouter {
                     }
                 }
                 if availability.needsGet { try await self.mcpAcquire(job, availability) }
-                let rendered = try await self.mcpRun(entry: entry, operation: operation, input: imported, requester: requester, play: play, job: job, directory: directory)
-                await job.setOutput(rendered.json)
+                var rendered = try await self.mcpRun(entry: entry, operation: operation, input: imported, requester: requester, play: play, job: job, directory: directory)
                 var text = rendered.text
+                if let outDir { MCPOutDir.apply(&rendered, text: &text, directory: directory, folder: outDir) }
+                await job.setOutput(rendered.json)
                 if let summary = await job.downloadSummary() { text = summary + "\n" + text }
                 if pending { text += "\nA newer revision of \(entry.name) is ready; Arsenal swaps it in by itself when the model is idle." }
                 return mcpText(text, extra: rendered.extra)

@@ -13,16 +13,6 @@ public enum VonStore {
     /// Kept for compatibility with stored-manifest readers; no learned tensor stays FP32.
     static func keepsF32(_ name: String) -> Bool { false }
 
-    /// True when `dir` holds a complete converted model (weights, sidecars, manifest).
-    public static func isComplete(_ dir: URL) -> Bool {
-        let fm = FileManager.default
-        return ([weightsFile, manifestFile] + sidecarFiles).allSatisfy { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }
-    }
-
-    public static func manifest(_ dir: URL) -> StoredModelManifest? {
-        (try? Data(contentsOf: dir.appendingPathComponent(manifestFile))).flatMap { try? JSONDecoder().decode(StoredModelManifest.self, from: $0) }
-    }
-
     /// Bytes on disk of a stored model (weights + sidecars + manifest).
     public static func storedBytes(_ dir: URL) -> Int64 {
         ([weightsFile, manifestFile] + sidecarFiles).reduce(Int64(0)) { sum, name in

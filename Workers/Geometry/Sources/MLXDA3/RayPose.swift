@@ -182,9 +182,7 @@ public enum RayPose {
             [3, 3]
         )
         let aTilde = A.matmul(P)
-        let (qTilde, rTilde) = DA3Profiler.measure("  raypose.qr", sync: { MLX.eval($0.0, $0.1) }) {
-            MLX.qr(aTilde, stream: .cpu)
-        }
+        let (qTilde, rTilde) = MLX.qr(aTilde, stream: .cpu)
         var Q = qTilde.matmul(P)
         var L = P.matmul(rTilde).matmul(P)
 
@@ -214,9 +212,7 @@ public enum RayPose {
         precondition(N >= 4, "Need at least 4 points")
 
         let nSample = max(numSampleForRansac, Int(Float(N) * sampleRatio))
-        let weightsCPU: [Float] = DA3Profiler.measure("  raypose.pull.weights") {
-            weights.asArray(Float.self)
-        }
+        let weightsCPU: [Float] = weights.asArray(Float.self)
 
         // Top-K candidate indices by weight (descending).
         let candidate: [Int] = topKDescending(weightsCPU, k: min(nSample, N))
@@ -230,9 +226,7 @@ public enum RayPose {
         }
 
         // Build batch of Hs: gather sampled src/dst/w into (nIter, k, 2) etc.
-        let (srcCPU, dstCPU): ([Float], [Float]) = DA3Profiler.measure("  raypose.pull.pts") {
-            (srcPts.asArray(Float.self), dstPts.asArray(Float.self))
-        }
+        let (srcCPU, dstCPU): ([Float], [Float]) = (srcPts.asArray(Float.self), dstPts.asArray(Float.self))
         let k = numSampleForRansac
         var srcBatch = [Float](repeating: 0, count: nIter * k * 2)
         var dstBatch = [Float](repeating: 0, count: nIter * k * 2)
@@ -267,10 +261,10 @@ public enum RayPose {
         let weightsExp = MLX.broadcast(weights.expandedDimensions(axis: 0), to: [nIter, N])
         let score = (inlier * weightsExp).sum(axis: 1) // (nIter,)
 
-        let scoreCPU: [Float] = DA3Profiler.measure("  raypose.score", sync: { _ in }) {
+        let scoreCPU: [Float] = {
             eval(score, inlier)
             return score.asArray(Float.self)
-        }
+        }()
         var bestI = 0
         var bestS: Float = -1
         for i in 0..<nIter {
@@ -278,9 +272,7 @@ public enum RayPose {
         }
 
         // Refit using inliers of best iteration. Cap inlier count at maxInlierNum.
-        let inlierMaskCPU: [Float] = DA3Profiler.measure("  raypose.pull.inliers") {
-            inlier[bestI].asArray(Float.self)
-        }
+        let inlierMaskCPU: [Float] = inlier[bestI].asArray(Float.self)
         var inlierIdx = [Int]()
         inlierIdx.reserveCapacity(N)
         for i in 0..<N where inlierMaskCPU[i] > 0.5 { inlierIdx.append(i) }
@@ -333,9 +325,7 @@ public enum RayPose {
             ], axis: 1)
         let A = MLX.concatenated([A1, A2], axis: 0) // (2N, 9)
 
-        let Vh = DA3Profiler.measure("  raypose.svd.single", sync: { MLX.eval($0) }) {
-            rightSingularVectors(A)
-        }
+        let Vh = rightSingularVectors(A)
         var H = Vh[8].reshaped([3, 3])
         H = H / H[2, 2]
         return H
@@ -364,9 +354,7 @@ public enum RayPose {
             ], axis: 2)
         let A = MLX.concatenated([A1, A2], axis: 1) // (B, 2N, 9)
 
-        let Vh = DA3Profiler.measure("  raypose.svd.batch", sync: { MLX.eval($0) }) {
-            rightSingularVectors(A)
-        }
+        let Vh = rightSingularVectors(A)
         var H = Vh[0..., 8, 0...].reshaped([B, 3, 3])
         let H22 = H[0..., 2..<3, 2..<3] // (B, 1, 1)
         H = H / H22

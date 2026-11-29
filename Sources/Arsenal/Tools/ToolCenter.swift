@@ -665,14 +665,6 @@ enum ToolKind: String, CaseIterable {
     }
 }
 
-/// JSON object decoding for small API answers.
-enum JSONWireValue {
-    static func object(_ data: Data) throws -> JSONObject {
-        guard case .object(let object) = try JSONDecoder().decode(JSONValue.self, from: data) else { throw ToolError("Arsenal answered with something other than an object.") }
-        return object
-    }
-}
-
 /// The shared playback queue (C7) as the voice section sees it: its state follows the queue's own events (no polling;
 /// the stream waits while nothing changes).
 @MainActor final class QueuePlayback: PlaybackControlling {

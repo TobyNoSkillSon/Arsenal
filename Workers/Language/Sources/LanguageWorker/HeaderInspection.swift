@@ -8,7 +8,7 @@ import ArsenalWire
 import IntegrationKit
 
 extension LanguageWorker {
-    public static func inspectTokenizer(directory: URL, specification: URL, output: URL) throws {
+    @_spi(Lab) public static func inspectTokenizer(directory: URL, specification: URL, output: URL) throws {
         let tokenizer = try localAwait { try await LocalTokenizer(directory: directory) }
         let spec = try WireJSON.decode(Data(contentsOf: specification))
         let text = tokenizer.encode(text: "Hello", addSpecialTokens: false)
@@ -26,7 +26,7 @@ extension LanguageWorker {
         try WireJSON.encode(["roundtrip": .string(decoded), "plain_tokens": .number(Double(plain.count)), "image_tokens": .number(Double(image.count))]).write(to: output)
     }
     /// Lab-only shape inspection uses lazy arrays and never evaluates a real-size model.
-    public static func inspectHeader(config: URL, header: URL, output: URL) throws {
+    @_spi(Lab) public static func inspectHeader(config: URL, header: URL, output: URL) throws {
         guard ProcessInfo.processInfo.environment["ARSENAL_NATIVE_LAB"] == "1" else {
             throw WorkerFailure(code: "invalid_request", message: "Header inspection requires ARSENAL_NATIVE_LAB.")
         }

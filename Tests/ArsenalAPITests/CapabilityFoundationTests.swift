@@ -40,7 +40,9 @@ struct CapabilityFoundationTests {
             #expect(failure.status == 422)
         }
         try FileManager.default.createSymbolicLink(at: directory.appendingPathComponent("inbox"), withDestinationURL: directory)
-        do { _ = try await router.inlineMedia("data:image/png;base64,YQ==", category: "image"); Issue.record("Symlink inbox was accepted") } catch let failure as HTTPFailure {
+        do { _ = try await router.inlineMedia("data:image/png;base64,YQ==", category: "image", media: InlineMediaFiles()); Issue.record("Symlink inbox was accepted") } catch let
+            failure as HTTPFailure
+        {
             #expect(failure.status == 422)
         }
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["inbox"])

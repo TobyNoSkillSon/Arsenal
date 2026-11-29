@@ -1,10 +1,10 @@
-// Ported from Projects/Vella Sources/Vella/ModelsTable/TooltipCell.swift @ f4c5c34 (Vella; relicensed MIT by its author, 2 Oct 2026),
+// Ported from Vella's ModelsTable/TooltipCell.swift @ f4c5c34 (Vella; relicensed MIT by its author, 2 Oct 2026),
 // plus `cellTooltip`: see the note below the original one.
 import AppKit
 import SwiftUI
 
 // Hover text for SwiftUI cells hosted inside an NSMenu (a table in an NSHostingView set as an NSMenuItem's view).
-// Shared verbatim by Verdict, Vella and Vireo: AppKit and SwiftUI only, no app types.
+// AppKit and SwiftUI only, no app types.
 //
 // SwiftUI's `.help` never shows in that setting: while NSMenu tracks the mouse, only AppKit's tooltip manager runs,
 // and it looks for an NSView with a `toolTip` under the pointer (the Bits segmented control, an NSSegmentedControl,
@@ -82,7 +82,7 @@ extension View {
     /// `cellTooltip` for a cell of a row that has `rowTooltips()`: the same TooltipView over the cell, but as an AppKit
     /// subview of the row's one tooltip view instead of a SwiftUI platform view of its own. A row of the Models table has
     /// five; SwiftUI walks every platform view each time the table moves into a new menu window (every Models open), so
-    /// a long table opened slowly (6 Nov 2026).
+    /// a long table opened slowly.
     func rowTooltip(_ text: String?) -> some View {
         anchorPreference(key: RowTooltips.Key.self, value: .bounds) { [RowTooltips.Anchored(text: text, bounds: $0)] }
     }

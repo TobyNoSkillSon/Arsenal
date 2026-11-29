@@ -20,5 +20,5 @@ ruling: ≤ 0.01, ≥ 99.5 % unchanged). Batched (64 items) unchanged: the kerne
 (mlp.Wo with residual, dependent chain): 2.36× at M 96, 1.23× at M 192.
 
 Found on the way: the first probe showed no gain because the library's per-call memo built MLX's kernel name as a string
-(~30 calls per forward). An integer key per instantiation fixed it (probe 1 vs 2/3 in docs/evidence/mb-v2-kernels).
+(~30 calls per forward). An integer key per instantiation fixed it (probe 1 vs 2/3; that evidence is not in the public repository).
 A folder kernel's host cost per call matters as much as its GPU time on a 7 ms request.

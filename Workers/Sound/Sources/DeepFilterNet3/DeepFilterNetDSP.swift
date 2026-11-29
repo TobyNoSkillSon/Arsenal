@@ -62,16 +62,6 @@ extension DeepFilterNetModel {
         return widths
     }
 
-    static func vorbisWindow(size: Int) -> MLXArray {
-        let half = max(1, size / 2)
-        var window = [Float](repeating: 0, count: size)
-        for i in 0..<size {
-            let inner = sin(0.5 * Float.pi * (Float(i) + 0.5) / Float(half))
-            window[i] = sin(0.5 * Float.pi * inner * inner)
-        }
-        return MLXArray(window)
-    }
-
     static func linspace(start: Float, end: Float, count: Int) -> [Float] {
         guard count > 1 else { return [start] }
         let step = (end - start) / Float(count - 1)

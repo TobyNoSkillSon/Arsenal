@@ -222,7 +222,7 @@ import ArsenalCore
 
     private func cycle() async throws {
         let browser = BrowserController(service: app.service)
-        browser.confirmRemove = { _ in .keepWeights }
+        browser.confirmRemove = { _ in .cancel }
         await browser.refresh()
         browser.state.toggle(.dtype, "int4"); browser.state.toggle(.size, "1\u{2013}8 GB")
         log.say(

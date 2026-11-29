@@ -27,7 +27,7 @@ struct SchemaV2Tests {
     @Test func v1RemainsValidAndV2RequiresKnownSelection() throws {
         let root = try temp(); let folder = try fixture(root)
         var model = try ModelManifest.load(folder)
-        #expect(model.schema == 2); #expect(model.settings.count == 6); #expect(model.isSuggested)
+        #expect(model.schema == 2); #expect(model.settings.count == 6); #expect(model.suggested == true)
         #expect(model.settings.first { $0.id == "context_limit" }?.choices == [.number(262144)])
         model.selection = RunnerSelection(defaultRunner: "missing")
         #expect(model.problems(folder: folder).contains { $0.contains("unknown runner") })
@@ -221,11 +221,11 @@ struct SchemaV2Tests {
             // The original folders keep their schema; every later integration is schema 3, except a model that joins the voices
             // family: that family's streamed speak/voices/clone_voice protocol is schema 2 (no output schemas, no schema-3 artifact
             // routing), so Drama 3 and VoxCPM2 declare schema 2 like the other voices folders; DeepFilterNet3, MossFormer2 and
-            // UniPASE follow RE-USE's enhancement folder layout, also schema 2.
+            // UniPASE follow RE-USE's enhancement folder layout, also schema 2; Bielik joins the chat family like qwen3.8-27b.
             let schemaTwo: Set = [
                 "laya-english", "laya-multilingual", "laya-typed-decisions", "von-1.1", "von-1.2", "d1-3b", "kokoro-82m", "pocket-tts", "breeze-tts-2",
                 "qwen3-tts-base", "qwen3-tts-voicedesign", "stable-audio-3-medium", "stable-audio-3-small-sfx", "re-use", "qwen3.8-27b", "flux2-klein-4b",
-                "fish-drama-3", "voxcpm2", "deepfilternet3", "mossformer2-se-48k", "unipase"
+                "fish-drama-3", "voxcpm2", "deepfilternet3", "mossformer2-se-48k", "unipase", "bielik-11b-v3.0-instruct"
             ]
             #expect(model.schema == (schemaTwo.contains(model.id) ? 2 : 3), "\(model.id)")
             guard CatalogShipping.includes(model) else { continue }

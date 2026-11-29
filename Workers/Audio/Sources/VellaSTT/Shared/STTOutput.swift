@@ -7,27 +7,6 @@
 
 import Foundation
 
-/// Errors that can occur during STT generation.
-public enum STTError: Error, LocalizedError {
-    case modelNotInitialized(String)
-    case generationFailed(String)
-    case invalidInput(String)
-    case audioProcessingFailed(String)
-
-    public var errorDescription: String? {
-        switch self {
-        case .modelNotInitialized(let message):
-            return "Model not initialized: \(message)"
-        case .generationFailed(let message):
-            return "Generation failed: \(message)"
-        case .invalidInput(let message):
-            return "Invalid input: \(message)"
-        case .audioProcessingFailed(let message):
-            return "Audio processing failed: \(message)"
-        }
-    }
-}
-
 // MARK: - STT Output
 
 /// Output from speech-to-text transcription.

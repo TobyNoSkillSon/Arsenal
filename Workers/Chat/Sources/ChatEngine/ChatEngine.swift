@@ -67,7 +67,7 @@ public actor ChatEngine {
         guard context == nil else { throw ChatFailure("already_loaded", "Unload the current chat model before loading another snapshot.") }
         let url = URL(fileURLWithPath: directory, isDirectory: true)
         let config = try Self.configuration(url)
-        let approved = try QwenConfiguration(config)
+        let approved = try ChatConfiguration(config)
         let quant = config["quantization"] as? [String: Any]
         if dtype == "bf16" {
             guard approved.bf16Source else { throw ChatFailure("dtype_mismatch", "The bf16 snapshot must be an unquantized bfloat16 checkpoint.") }
@@ -173,7 +173,7 @@ public actor ChatEngine {
         let src = URL(fileURLWithPath: source, isDirectory: true)
         let dst = URL(fileURLWithPath: destination, isDirectory: true)
         let config = try Self.configuration(src)
-        guard try QwenConfiguration(config).bf16Source else { throw ChatFailure("invalid_source", "Derive chat precisions only from the original unquantized bf16 checkpoint.") }
+        guard try ChatConfiguration(config).bf16Source else { throw ChatFailure("invalid_source", "Derive chat precisions only from the original unquantized bf16 checkpoint.") }
         let base = try await LLMTypeRegistry.shared.createModel(
             configuration: Data(contentsOf: src.appendingPathComponent("config.json")), modelType: config["model_type"] as? String ?? "")
         let exists = FileManager.default.fileExists(atPath: dst.path)
@@ -221,5 +221,32 @@ extension ChatEngine {
         let prefixIDs = context.tokenizer.encode(text: prefix, addSpecialTokens: true)
         let continuationIDs = Array(context.tokenizer.encode(text: continuation, addSpecialTokens: false).prefix(steps))
         return try ChatMeasurementProbe.capture(model: context.model, prefix: prefixIDs, continuation: continuationIDs)
+    }
+}
+
+// `proofread`: chunked language-only review through the ordinary greedy chat path.
+extension ChatEngine {
+    public func proofread(_ request: Proofread.Request, cancellation: Cancellation, progress: @Sendable (JSONObject) -> Void = { _ in }) throws -> Data {
+        guard context != nil else { throw ChatFailure("not_loaded", "Load a chat model before proofreading.") }
+        var parts: [Proofread.Chunk] = [], promptTokens = 0, completionTokens = 0
+        let chunks = Proofread.chunks(request.text)
+        for (index, chunk) in chunks.enumerated() {
+            if cancellation.isCancelled { throw ChatFailure("cancelled", "Proofread was cancelled.") }
+            progress(["phase": "step", "step": .number(Double(index + 1)), "total": .number(Double(chunks.count))])
+            let chat = try ChatRequest([
+                "messages": [["role": "user", "content": Proofread.prompt(language: request.language, maxFlags: request.maxFlags, text: chunk)]],
+                "temperature": 0, "max_tokens": Proofread.maxTokensPerChunk, "stream": false
+            ])
+            // Forward the inner decode progress so the host's stall timer sees a long chunk is alive.
+            let output = try self.chat(
+                chat, cancellation: cancellation,
+                progress: { fields in
+                    var event = fields; event["phase"] = "step"; event["step"] = .number(Double(index + 1)); event["total"] = .number(Double(chunks.count)); progress(event)
+                }, emit: { _ in })
+            if cancellation.isCancelled || output.finish_reason == "cancelled" { throw ChatFailure("cancelled", "Proofread was cancelled.") }
+            promptTokens += output.usage.prompt_tokens; completionTokens += output.usage.completion_tokens
+            parts.append(Proofread.parse(reply: output.text, chunk: chunk, maxFlags: request.maxFlags))
+        }
+        return try JSONSerialization.data(withJSONObject: Proofread.merge(parts, language: request.language, promptTokens: promptTokens, completionTokens: completionTokens))
     }
 }

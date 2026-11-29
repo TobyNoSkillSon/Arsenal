@@ -159,7 +159,7 @@ public struct PrecisionStatSet: Codable, Sendable, Equatable {
         let current = applyingInt4Policy.availability
         return current.state == .unavailable ? current.reason : nil
     }
-    /// int4's warning, the table's int4 hover and the API's `precisionQualityWarnings["int4"]` (copy: table-vella r2).
+    /// int4's warning, the table's int4 hover and the API's `precisionQualityWarnings["int4"]`.
     public static let int4QualityWarning = "int4 may lose quality from 4-bit quantization. Its quality check did not pass."
     public static let int4UncheckedWarning = "int4 may lose quality from 4-bit quantization. It has not been quality-checked yet."
     public func validate() throws {

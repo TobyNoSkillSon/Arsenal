@@ -6,6 +6,7 @@ import MLXNN
 import ArsenalWire
 import Testing
 @testable import AudioWorker
+import VellaSTT
 
 /// Lab paths for the opt-in trained-weight checks: `ARSENAL_AUDIO_PORTS_LAB` holds `src/`, `fixtures/` and `out/`.
 func audioPortsLab() throws -> URL {

@@ -21,16 +21,18 @@ final class Worker {
     /// load.config.kernels (docs/KERNELS.md); nil when the supervisor sent none.
     private var kernels: FolderKernels?
 
-    /// MLX buffer cache bound (Verdict's VERDICT_CACHE_LIMIT_MB default, 1024 MB): without it the cache keeps every
-    /// activation shape it has seen (measured 9 GB after 202 single items).
-    private let cacheLimitMB = Int(ProcessInfo.processInfo.environment["ARSENAL_DECISIONS_CACHE_LIMIT_MB"] ?? "") ?? 1024
+    /// MLX buffer cache bound (Verdict's default, 1024 MiB): without it the cache keeps every activation shape it has
+    /// seen (measured 9 GB after 202 single items).
+    static let cacheLimitBytes = 1024 * 1024 * 1024
 
     init(out: Int32) {
         self.out = out
-        Memory.cacheLimit = cacheLimitMB * 1024 * 1024
+        Memory.cacheLimit = Self.cacheLimitBytes
     }
-    /// After a request, as Verdict's helper: return the cache when it grew past the limit.
-    private func trim() { if Memory.cacheMemory > cacheLimitMB * 1_000_000 { Memory.clearCache() } }
+    /// After a request, as Verdict's helper: return the cache once it is within ~50 MB of the limit. The threshold is
+    /// 1024 decimal MB (1.024e9), below the 1024 MiB limit MLX keeps the cache under; at the limit itself it never fires.
+    static let trimThresholdBytes = 1024 * 1_000_000
+    private func trim() { if Memory.cacheMemory > Self.trimThresholdBytes { Memory.clearCache() } }
 
     func hello() {
         let hello = WorkerHello(
@@ -44,7 +46,7 @@ final class Worker {
 
     func handle(_ payload: Data) -> Next {
         var parser = OrderedJSONParser(payload)
-        // A kind-1 frame that is not a JSON object is a malformed frame: the runner exits (CONTRACTS §4).
+        // A kind-1 frame that is not a JSON object is a malformed frame: the runner exits (docs/RUNNERS.md).
         guard let request = try? parser.parse(), request.fields != nil else { return .malformed }
         let id: Any =
             request["id"].flatMap { value -> Any? in

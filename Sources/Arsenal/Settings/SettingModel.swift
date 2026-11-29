@@ -2,7 +2,7 @@
 import Foundation
 import ArsenalCore
 
-// A folder's `[[setting]]` declaration as the settings menu reads it (CONTRACTS §15), and the values it shows. Plain values,
+// A folder's `[[setting]]` declaration as the settings menu reads it (docs/MODEL-FOLDER.md), and the values it shows. Plain values,
 // no AppKit: unit-tested directly.
 
 extension SettingState {
@@ -115,4 +115,4 @@ struct VoiceChoice: Equatable, Identifiable {
 }
 
 /// The Remove alert's answer for a row whose weights are on this Mac.
-enum RemoveChoice { case cancel, keepWeights, deleteWeights }
+enum RemoveChoice { case cancel, deleteWeights }

@@ -25,6 +25,7 @@ let models = [
     "KitGraniteEmbeddingSmallEnglishR2",
     "KitGraniteTtmR3",
     "KitGroundingDinoBase",
+    "KitInworldVoiceIsolator",
     "KitMangaOcrBase",
     "KitMitraClassifier2",
     "KitMolformerXlBoth10pct",

@@ -27,6 +27,8 @@ public final class UpdateController {
     public var enabled: Bool { source != nil && currentVersion != nil }
     public var schedulerArmed: Bool { scheduler != nil }
     public static let checkInterval: TimeInterval = 3 * 24 * 60 * 60
+    /// Each launch checks once, this long after `start()` so opening stays fast, whatever the three-day due time says.
+    public static let launchCheckDelay: Duration = .seconds(15)
     @ObservationIgnored private let source: UpdateSource?
     @ObservationIgnored private let currentVersion: UpdateVersion?
     @ObservationIgnored private let installedApp: URL
@@ -36,6 +38,10 @@ public final class UpdateController {
     @ObservationIgnored private let quit: @MainActor () -> Void
     @ObservationIgnored private var scheduler: NSBackgroundActivityScheduler?
     @ObservationIgnored private var checking = false
+    @ObservationIgnored private let launchDelay: Duration
+    @ObservationIgnored private var launchCheck: Task<Void, Never>?
+    /// Launch checks that reached the network: at most one per launch.
+    @ObservationIgnored private(set) var launchChecks = 0
     @ObservationIgnored private var helperProcess: Process?
     @ObservationIgnored private var helperToken: String?
     @ObservationIgnored private var release: UpdateRelease?
@@ -51,9 +57,11 @@ public final class UpdateController {
         installedApp: URL = Bundle.main.bundleURL, support: URL, hooks: UpdateServiceHooks,
         repository: String? = Bundle.main.object(forInfoDictionaryKey: "ArsenalUpdateRepo") as? String,
         currentVersion: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-        defaults: UserDefaults = .standard, testSource: UpdateSource? = nil, quit: @escaping @MainActor () -> Void
+        defaults: UserDefaults = .standard, testSource: UpdateSource? = nil, launchCheckDelay: Duration = UpdateController.launchCheckDelay,
+        quit: @escaping @MainActor () -> Void
     ) {
         self.installedApp = installedApp; self.support = support; self.hooks = hooks; self.defaults = defaults; self.quit = quit
+        launchDelay = launchCheckDelay
         self.currentVersion = currentVersion.flatMap(UpdateVersion.init)
         if let testSource {
             source = testSource
@@ -87,8 +95,22 @@ public final class UpdateController {
         if let previousFailure { set(.failed(reason: previousFailure)) }
         if release == nil { defaults.removeObject(forKey: Self.offerKey) }
         armScheduler()
+        scheduleLaunchCheck()
     }
-    public func stop() { scheduler?.invalidate(); scheduler = nil }
+    public func stop() { scheduler?.invalidate(); scheduler = nil; launchCheck?.cancel(); launchCheck = nil }
+    /// One background check per launch, off the launch path. It records the check time, so the periodic scheduler's
+    /// next run (due by the old time) skips and moves its next window three days on: no second check.
+    private func scheduleLaunchCheck() {
+        guard enabled, launchCheck == nil else { return }
+        let delay = launchDelay
+        launchCheck = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self, self.scheduler != nil else { return }
+            await self.checkForUpdates(now: Date(), background: true, launch: true)
+        }
+    }
+    /// Waits for this launch's check to finish (tests).
+    func waitForLaunchCheck() async { await launchCheck?.value }
     private func armScheduler() {
         guard enabled else { return }
         let activity = NSBackgroundActivityScheduler(identifier: "dev.arsenal.app.release-check")
@@ -119,11 +141,14 @@ public final class UpdateController {
         guard let last else { return true }; return now.timeIntervalSince(last) >= 3 * 24 * 60 * 60
     }
 
-    /// OS checks observe the persisted three-day limit. An explicit manual retry checks immediately.
-    public func checkForUpdates(now: Date = Date(), background: Bool = false) async {
+    /// OS checks observe the persisted three-day limit; the launch check and an explicit manual retry check
+    /// immediately.
+    public func checkForUpdates(now: Date = Date(), background: Bool = false) async { await checkForUpdates(now: now, background: background, launch: false) }
+    private func checkForUpdates(now: Date, background: Bool, launch: Bool) async {
         guard let source, let currentVersion, !checking, !state.busy,
-            !background || Self.checkIsDue(last: defaults.object(forKey: Self.lastCheckKey) as? Date, now: now)
+            !background || launch || Self.checkIsDue(last: defaults.object(forKey: Self.lastCheckKey) as? Date, now: now)
         else { return }
+        if launch { launchChecks += 1 }
         checking = true; defaults.set(now, forKey: Self.lastCheckKey)
         defer { checking = false }
         let network = UpdateNetwork(source: source)

@@ -41,6 +41,12 @@ class ReUseMamba: Module, UnaryLayer {
         super.init()
     }
     
+    /// Whether the causal convolution runs the Metal kernel: the load's kernels cell alone decides (the stock path is
+    /// the fallback when the kernel throws).
+    static func usesMetalConv(_ kernels: ReUseKernels, hasBias: Bool) -> Bool {
+        kernels == .metal && hasBias
+    }
+
     func callAsFunction(_ x: MLXArray) -> MLXArray {
         let seqLen = x.shape[1]
         
@@ -50,9 +56,8 @@ class ReUseMamba: Module, UnaryLayer {
         let innerZ = split[1]
         
         // Conv1d — custom Metal kernel for the causal depthwise shape (one dispatch /
-        // one graph node). Falls back to the stock path on failure or when
-        // SPEECHLENS_DISABLE_METAL_CONV1D=1. See docs/kernel-optimization.md.
-        if kernels == .metal, ReUseMetalCausalConv1d.isEnabled, let convBias = conv1d.bias {
+        // one graph node). Falls back to the stock path on failure.
+        if Self.usesMetalConv(kernels, hasBias: conv1d.bias != nil), let convBias = conv1d.bias {
             do {
                 innerX = try ReUseMetalCausalConv1d.run(
                     x: innerX,

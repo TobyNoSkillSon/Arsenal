@@ -42,7 +42,7 @@ import Testing
         return try FileDigest.bytes(directory.appendingPathComponent("arsenal-snapshot.json"))
     }
 
-    // Core review, 2 Nov: a delete whose blob could not be unlinked (here an unreadable snapshot elsewhere blocks the
+    // A delete whose blob could not be unlinked (here an unreadable snapshot elsewhere blocks the
     // collection) must not leave it verified, or the next run restores the deleted weights without asking.
     @Test func deletedBlobThatCannotBeUnlinkedIsNoLongerVerifiedPresent() async throws {
         let root = try temp(); defer { try? FileManager.default.removeItem(at: root) }

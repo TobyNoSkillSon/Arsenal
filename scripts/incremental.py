@@ -68,7 +68,52 @@ def consumers(changed, dependencies):
     return affected - set(changed) | {name for name in changed if any(dep in affected for dep in dependencies[name])}
 
 
-def prepare(root, scratch, configuration):
+def outputs(scratch, configuration):
+    return [output for output in scratch.glob('*/' + configuration) if not output.is_symlink()]
+
+
+def modules(scratch, configuration, targets):
+    """Each local target's compiled interface (.swiftmodule) hash, for the targets that have one."""
+    state = {}
+    for output in outputs(scratch, configuration):
+        for target in targets:
+            module = output / 'Modules' / (target.replace('-', '_') + '.swiftmodule')
+            if module.is_file(): state[target] = hashlib.sha256(module.read_bytes()).hexdigest()
+    return state
+
+
+def invalidate(scratch, configuration, targets):
+    """Remove the targets' compiled objects and modules so SwiftPM recompiles every file of each. Returns files removed."""
+    removed = 0
+    # Native SwiftPM output names replace executable hyphens with underscores for the module only.
+    for output in outputs(scratch, configuration):
+        for target in targets:
+            build = output / (target.replace('-', '_') + '.build')
+            if build.is_dir():
+                # SwiftPM's cached plan references its output-file map: preserve metadata, remove only compiled artifacts.
+                for file in build.rglob('*'):
+                    if file.is_file() and file.suffix in ('.o', '.swiftdeps', '.priors'): file.unlink(); removed += 1
+            for file in (output / 'Modules').glob(target.replace('-', '_') + '.*'):
+                if file.is_file(): file.unlink(); removed += 1
+    return removed
+
+
+def changed_interfaces(previous, current):
+    """Targets whose module exists in both states and differs. A module that appears was compiled in this build, after its
+    producers; a module that disappeared was invalidated and has nothing compiled against it."""
+    return {name for name, digest in current.items() if name in previous and previous[name] != digest}
+
+
+# Swift's incremental driver misses some cross-module edits: a stored property added to a struct leaves a consumer file
+# that reaches the struct only through another type compiled against the old layout (it has crashed with SIGSEGV).
+# So every file of every consumer of a changed module is recompiled. "Changed" means the compiled .swiftmodule changed:
+# a body-only edit leaves it byte-identical and is left to the driver, which recompiles just that file.
+#   prepare  before the build: a manifest change, or a module changed by a build this script did not record (an interrupted
+#            or direct `swift build`), invalidates now. --sources also invalidates every consumer of edited sources
+#            before the build, for a caller that cannot build twice (scripts/test.sh's `swift test` passthrough).
+#   record   after the build: if a module changed, invalidate its consumers and exit 3; the caller builds once more and
+#            records again (dev-lib.sh recorded_build).
+def prepare(root, scratch, configuration, by_sources=False):
     metadata = package_graph(root)
     dependencies = metadata['dependencies']
     current = snapshot(root, metadata)
@@ -76,39 +121,44 @@ def prepare(root, scratch, configuration):
     try: previous = json.loads(receipt.read_text())
     except (OSError, ValueError): previous = None
     scratch.mkdir(parents=True, exist_ok=True)
-    (scratch / ('arsenal-abi-' + configuration + '.pending.json')).write_text(json.dumps(current, sort_keys=True) + '\n')
-    if previous == current: return current
-    # On first adoption invalidate local outputs too: an existing vanilla Swift build has no ABI receipt.
-    changed = set(dependencies) if previous is None or previous.get('manifest') != current['manifest'] else {
-        name for name in dependencies if previous.get(name) != current.get(name)
-    }
-    affected = set(dependencies) if previous is None or 'manifest' in changed else consumers(changed, dependencies)
-    if previous is not None and previous.get('manifest') != current['manifest']: affected = set(dependencies)
-    # Native SwiftPM output names replace executable hyphens with underscores for the module only.
-    for output in scratch.glob('*/' + configuration):
-        if output.is_symlink(): continue
-        for target in affected:
-            build = output / (target.replace('-', '_') + '.build')
-            if build.is_dir():
-                # SwiftPM's cached plan references its output-file map: preserve metadata, remove only compiled artifacts.
-                for file in build.rglob('*'):
-                    if file.is_file() and file.suffix in ('.o', '.swiftdeps', '.priors'): file.unlink()
-            for file in (output / 'Modules').glob(target.replace('-', '_') + '.*'):
-                if file.is_file(): file.unlink()
-    if affected: print('incremental: refreshing ABI consumers: ' + ', '.join(sorted(affected)), flush=True)
+    if previous is None or previous.get('manifest') != current['manifest'] or 'modules' not in previous:
+        # On first adoption invalidate local outputs too: an existing vanilla Swift build has no receipt.
+        affected = set(dependencies)
+    else:
+        changed = changed_interfaces(previous['modules'], modules(scratch, configuration, dependencies))
+        if by_sources: changed |= {name for name in dependencies if previous['sources'].get(name) != current.get(name)}
+        affected = consumers(changed, dependencies) if changed else set()
+    pending = {'sources': current, 'rebuilt': sorted(affected)}
+    (scratch / ('arsenal-abi-' + configuration + '.pending.json')).write_text(json.dumps(pending, sort_keys=True) + '\n')
+    if affected and invalidate(scratch, configuration, affected):
+        print('incremental: refreshing ABI consumers: ' + ', '.join(sorted(affected)), flush=True)
     return current
 
 
 def record(root, scratch, configuration):
+    """Returns True when the build is consistent and recorded; False after invalidating consumers of a changed module."""
     receipt = scratch / ('arsenal-abi-' + configuration + '.json')
-    pending = scratch / ('arsenal-abi-' + configuration + '.pending.json')
-    before = json.loads(pending.read_text())
-    if before != snapshot(root):
+    pending_path = scratch / ('arsenal-abi-' + configuration + '.pending.json')
+    pending = json.loads(pending_path.read_text())
+    metadata = package_graph(root)
+    if pending['sources'] != snapshot(root, metadata):
         receipt.unlink(missing_ok=True)
-        pending.unlink(missing_ok=True)
+        pending_path.unlink(missing_ok=True)
         raise RuntimeError('Sources changed during compilation; rebuild before using these outputs')
-    receipt.write_text(json.dumps(before, sort_keys=True) + '\n')
-    pending.unlink()
+    dependencies = metadata['dependencies']
+    current = modules(scratch, configuration, dependencies)
+    try: previous = json.loads(receipt.read_text())['modules']
+    except (OSError, ValueError, KeyError): previous = {}
+    # Consumers already invalidated for this build were recompiled after their producers.
+    stale = consumers(changed_interfaces(previous, current), dependencies) - set(pending['rebuilt'])
+    if stale and invalidate(scratch, configuration, stale):
+        print('incremental: an interface changed; invalidated its consumers for the next build: ' + ', '.join(sorted(stale)), flush=True)
+        pending['rebuilt'] = sorted(stale | set(pending['rebuilt']))
+        pending_path.write_text(json.dumps(pending, sort_keys=True) + '\n')
+        return False
+    receipt.write_text(json.dumps({'manifest': pending['sources']['manifest'], 'sources': pending['sources'], 'modules': current}, sort_keys=True) + '\n')
+    pending_path.unlink()
+    return True
 
 
 def main():
@@ -116,12 +166,14 @@ def main():
     parser.add_argument('operation', choices=['prepare', 'record'])
     parser.add_argument('scratch', type=Path)
     parser.add_argument('configuration')
+    parser.add_argument('--sources', action='store_true', help='prepare: also invalidate consumers of edited sources')
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
-    if args.operation == 'prepare': prepare(root, args.scratch, args.configuration)
+    if args.operation == 'prepare': prepare(root, args.scratch, args.configuration, by_sources=args.sources)
     else:
-        try: record(root, args.scratch, args.configuration)
-        except (OSError, ValueError, RuntimeError) as error: parser.exit(1, 'incremental: ' + str(error) + '\n')
+        try:
+            if not record(root, args.scratch, args.configuration): parser.exit(3)
+        except (OSError, ValueError, KeyError, RuntimeError) as error: parser.exit(1, 'incremental: ' + str(error) + '\n')
 
 
 if __name__ == '__main__': main()

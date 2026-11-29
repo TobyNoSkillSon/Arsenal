@@ -38,7 +38,7 @@ struct KitModelPromotionTests {
 
     @Test func everyKitFolderHasItsModuleDispatcherLinkAndShippedFamily() throws {
         let modules = try modules(), folders = try kitFolders()
-        #expect(modules.count == 38)
+        #expect(modules.count == 39)
         #expect(Set(folders.keys) == Set(modules.keys))
         for (id, manifest) in folders {
             #expect(manifest.runners.map(\.worker) == ["kit-\(id)"], "\(id): one runner, worker kit-<id>")
@@ -97,7 +97,7 @@ struct KitModelPromotionTests {
         let kindsDirectory = repo.appendingPathComponent("Resources/kinds")
         let kinds = Set(try KindSpec.load(directory: kindsDirectory).map(\.id))
         let folders = try kitFolders()
-        #expect(folders.count == 38)
+        #expect(folders.count == 39)
         for id in folders.keys.sorted() {
             let folder = repo.appendingPathComponent("models/\(id)")
             let manifest = try ModelManifest.load(folder, kinds: kinds, kindsDirectory: kindsDirectory)

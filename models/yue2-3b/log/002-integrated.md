@@ -7,4 +7,4 @@ numbers = { native_tensors = 801, eligible_matrices = 398, operation_cases_per_t
 links = ["../README.md", "../gate/header-check.json", "../gate/component-map.json", "../gate/no-weights-check.json"]
 +++
 
-The earlier blocked scaffold is superseded. Architecture/layout execution is checked without trained payloads. Trained FP16/reference fidelity, audio quality and int8/int4 component quality remain unqualified until the owner authorizes the weight trial. No benchmark, signing, install or push was performed.
+The earlier blocked scaffold is superseded. Architecture/layout execution is checked without trained payloads. Trained FP16/reference fidelity, audio quality and int8/int4 component quality remain unqualified until a weight trial is authorized. No benchmark, signing, install or push was performed.

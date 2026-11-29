@@ -31,13 +31,8 @@ public struct Qwen35Configuration: Codable, Sendable {
         public var ropeParameters: [String: StringOrNumber]?
         public var fullAttentionInterval: Int = 4
 
-        // MoE fields
+        /// Read only so that a mixture-of-experts checkpoint fails at Load (OvisAdapter); this port is dense only.
         public var numExperts: Int = 0
-        public var numExpertsPerTok: Int = 0
-        public var decoderSparseStep: Int = 1
-        public var sharedExpertIntermediateSize: Int = 0
-        public var moeIntermediateSize: Int = 0
-        public var normTopkProb: Bool = true
 
         enum CodingKeys: String, CodingKey {
             case modelType = "model_type"
@@ -62,11 +57,6 @@ public struct Qwen35Configuration: Codable, Sendable {
             case ropeParameters = "rope_parameters"
             case fullAttentionInterval = "full_attention_interval"
             case numExperts = "num_experts"
-            case numExpertsPerTok = "num_experts_per_tok"
-            case decoderSparseStep = "decoder_sparse_step"
-            case sharedExpertIntermediateSize = "shared_expert_intermediate_size"
-            case moeIntermediateSize = "moe_intermediate_size"
-            case normTopkProb = "norm_topk_prob"
         }
 
         public init(from decoder: Decoder) throws {
@@ -104,16 +94,6 @@ public struct Qwen35Configuration: Codable, Sendable {
                 try container.decodeIfPresent(Int.self, forKey: .fullAttentionInterval) ?? 4
 
             self.numExperts = try container.decodeIfPresent(Int.self, forKey: .numExperts) ?? 0
-            self.numExpertsPerTok =
-                try container.decodeIfPresent(Int.self, forKey: .numExpertsPerTok) ?? 0
-            self.decoderSparseStep =
-                try container.decodeIfPresent(Int.self, forKey: .decoderSparseStep) ?? 1
-            self.sharedExpertIntermediateSize =
-                try container.decodeIfPresent(Int.self, forKey: .sharedExpertIntermediateSize) ?? 0
-            self.moeIntermediateSize =
-                try container.decodeIfPresent(Int.self, forKey: .moeIntermediateSize) ?? 0
-            self.normTopkProb =
-                try container.decodeIfPresent(Bool.self, forKey: .normTopkProb) ?? true
 
             let defaultRopeParameters: [String: StringOrNumber] = [
                 "type": .string("default"),
@@ -563,58 +543,6 @@ enum Qwen35Language {
         }
     }
 
-    final class SparseMoeBlock: Module, UnaryLayer {
-        let normTopkProb: Bool
-        let numExperts: Int
-        let topK: Int
-
-        @ModuleInfo(key: "gate") var gate: Linear
-        @ModuleInfo(key: "switch_mlp") var switchMLP: SwitchGLU
-
-        @ModuleInfo(key: "shared_expert") var sharedExpert: MLP
-        @ModuleInfo(key: "shared_expert_gate") var sharedExpertGate: Linear
-
-        init(_ args: Qwen35Configuration.TextConfiguration) {
-            self.normTopkProb = args.normTopkProb
-            self.numExperts = args.numExperts
-            self.topK = args.numExpertsPerTok
-
-            _gate.wrappedValue = Linear(args.hiddenSize, args.numExperts, bias: false)
-            _switchMLP.wrappedValue = SwitchGLU(
-                inputDims: args.hiddenSize,
-                hiddenDims: args.moeIntermediateSize,
-                numExperts: args.numExperts
-            )
-
-            _sharedExpert.wrappedValue = MLP(
-                dimensions: args.hiddenSize,
-                hiddenDimensions: args.sharedExpertIntermediateSize
-            )
-            _sharedExpertGate.wrappedValue = Linear(args.hiddenSize, 1, bias: false)
-            super.init()
-        }
-
-        func callAsFunction(_ x: MLXArray) -> MLXArray {
-            var gates = gate(x)
-            gates = MLX.softmax(gates, axis: -1, precise: true)
-
-            let kth = gates.dim(-1) - topK
-            let inds = MLX.argPartition(gates, kth: kth, axis: -1)[.ellipsis, kth...]
-            var scores = MLX.takeAlong(gates, inds, axis: -1)
-            if normTopkProb {
-                scores = scores / scores.sum(axis: -1, keepDims: true)
-            }
-
-            let y = switchMLP(x, inds)
-            let combined = weightedExpertSum(y, scores)
-
-            var sharedY = sharedExpert(x)
-            sharedY = sigmoid(sharedExpertGate(x)) * sharedY
-
-            return combined + sharedY
-        }
-    }
-
     final class DecoderLayer: Module {
         let isLinear: Bool
 
@@ -635,12 +563,7 @@ enum Qwen35Language {
                 _selfAttn.wrappedValue = Attention(args)
             }
 
-            if args.numExperts > 0 {
-                _mlp.wrappedValue = SparseMoeBlock(args)
-            } else {
-                _mlp.wrappedValue = MLP(
-                    dimensions: args.hiddenSize, hiddenDimensions: args.intermediateSize)
-            }
+            _mlp.wrappedValue = MLP(dimensions: args.hiddenSize, hiddenDimensions: args.intermediateSize)
 
             _inputLayerNorm.wrappedValue = RMSNorm(
                 dimensions: args.hiddenSize, eps: args.rmsNormEps)

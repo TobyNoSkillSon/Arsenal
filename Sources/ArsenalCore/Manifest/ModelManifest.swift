@@ -160,6 +160,7 @@ public struct ModelManifest: Codable, Sendable, Equatable {
         need(URL(string: licence.url)?.scheme == "https", "licence.url must be HTTPS")
         need(weights.repo.split(separator: "/").count == 2 && weights.repo.split(separator: "/").allSatisfy { Self.validRepoPart(String($0)) }, "invalid Hugging Face repo")
         need(Self.isHex(weights.revision, count: 40), "weights.revision must be a 40-hex commit")
+        need(weights.urls == nil && weights.repoType != "url", "pinned URLs are for [[asset]] only; weights come from Hugging Face")
         need(
             ["fp16", "bf16"].contains(weights.dtype)
                 || (weights.dtype == "fp32" && (normalizesNativeHalf || derive?["fp16"] != nil || derive?["bf16"]?.hasPrefix("cast:") == true)),
@@ -182,6 +183,7 @@ public struct ModelManifest: Codable, Sendable, Equatable {
         for (precision, source) in vendor ?? [:] {
             need(Self.validDtype(precision) && precision != basePrecision, "invalid vendor dtype")
             need(source.dtype == precision, "vendor dtype must match its label")
+            need(source.urls == nil && source.repoType != "url", "pinned URLs are for [[asset]] only")
             checkSource(source, label: "vendor.\(precision)", requirePins: requirePins, errors: &errors)
         }
         for operation in operations where operation.prepareImage != nil {
@@ -190,8 +192,9 @@ public struct ModelManifest: Codable, Sendable, Equatable {
         let assetSpecs = asset ?? []
         need(Set(assetSpecs.map(\.id)).count == assetSpecs.count, "duplicate asset id")
         for spec in assetSpecs {
-            need(Self.validID(spec.id) && ["model", "dataset"].contains(spec.repoType), "invalid asset id/repo_type")
-            checkSource(spec.weights, label: "asset.\(spec.id)", requirePins: requirePins, errors: &errors)
+            need(Self.validID(spec.id) && ["model", "dataset", "url"].contains(spec.repoType), "invalid asset id/repo_type")
+            checkSource(spec.weights, label: "asset.\(spec.id)", requirePins: requirePins || spec.repoType == "url", errors: &errors)
+            errors += PinnedURL.problems(spec).map { "\(id): " + $0 }
             if let into = spec.into {
                 need(SafePath.isRelative(into), "asset.\(spec.id).into must be a safe relative directory")
                 need(derive?[basePrecision]?.hasPrefix("cast:") == true, "asset.\(spec.id).into needs the model's own cast: recipe for its base precision")
@@ -237,7 +240,6 @@ public struct ModelManifest: Codable, Sendable, Equatable {
     public var resolvedTools: [String] { tools ?? (schema == 3 ? ["operation"] : []) }
     public var settings: [SettingDeclaration] { setting ?? [] }
     public var operations: [OpDeclaration] { op ?? [] }
-    public var isSuggested: Bool { suggested ?? false }
     public func resolvedOperations(kind: KindSpec?) -> [OpDeclaration] {
         if let op { return op.sorted { $0.name < $1.name } }
         return (kind?.operations ?? []).filter(\.isDefault).sorted { $0.name < $1.name }
@@ -297,7 +299,9 @@ public struct ModelLicence: Codable, Sendable, Equatable {
 public struct WeightSpec: Codable, Sendable, Equatable {
     public var repo: String; public var revision: String; public var dtype: String; public var files: [String]; public var sha256: [String: String]?
     public var bytes: [String: Int64]?; public var format: String?; public var group: Int?; public var repoType: String?
-    enum CodingKeys: String, CodingKey { case repo, revision, dtype, files, sha256, bytes, format, group; case repoType = "repo_type" }
+    /// `repo_type = "url"` assets only: each file's pinned release URL (`PinnedURL`).
+    public var urls: [String: String]?
+    enum CodingKeys: String, CodingKey { case repo, revision, dtype, files, sha256, bytes, format, group, urls; case repoType = "repo_type" }
 }
 public struct RecipeSpec: Codable, Sendable, Equatable { public var recipe: String }
 public struct RunnerSpec: Codable, Sendable, Equatable {
@@ -347,8 +351,12 @@ public struct AssetSpec: Codable, Sendable, Equatable {
     /// format; derived tiers pack it with the rest). Such an asset is staged only while the base is converted and is
     /// never kept as a separate snapshot; Load reads `weights/<into>`. Absent: a separate verified snapshot, as before.
     public var into: String?
-    enum CodingKeys: String, CodingKey { case id, repo, revision, files, licence, sha256, bytes, into; case repoType = "repo_type" }
-    public var weights: WeightSpec { WeightSpec(repo: repo, revision: revision, dtype: "asset", files: files, sha256: sha256, bytes: bytes, repoType: repoType) }
+    /// `repo_type = "url"`: each file's exact GitHub release download URL (`PinnedURL`); sha256 and bytes are then mandatory.
+    public var urls: [String: String]?
+    enum CodingKeys: String, CodingKey { case id, repo, revision, files, licence, sha256, bytes, into, urls; case repoType = "repo_type" }
+    public var weights: WeightSpec {
+        WeightSpec(repo: repo, revision: revision, dtype: "asset", files: files, sha256: sha256, bytes: bytes, repoType: repoType, urls: urls)
+    }
 }
 public enum AssetLicence: Codable, Sendable, Equatable {
     case spdx(String), detail(ModelLicence)
@@ -383,5 +391,34 @@ extension ModelManifest {
         let note = "Runs as \(basePrecision.uppercased()); no eligible Linear/Embedding matrices and no weight compression. " + quantization.reason
         for dtype in ["int8", "int4"] where precisions.contains(dtype) { notes[dtype] = note }
         return notes
+    }
+}
+
+/// Assets fetched from a pinned HTTPS URL instead of Hugging Face: a GitHub release download of the asset's own repository,
+/// `https://github.com/<repo>/releases/download/<tag>/<file name>`. Get sends no token to it and follows redirects only to
+/// GitHub's release download hosts; the bytes are verified against the pinned sha256 and size like any other file.
+public enum PinnedURL {
+    /// A `repo_type = "url"` asset needs one allowed URL per file; any other asset has none.
+    static func problems(_ spec: AssetSpec) -> [String] {
+        guard spec.repoType == "url" else { return spec.urls == nil ? [] : ["asset.\(spec.id).urls requires repo_type = \"url\""] }
+        let urls = spec.urls ?? [:]
+        var out = Set(urls.keys) == Set(spec.files) ? [] : ["asset.\(spec.id) needs one pinned URL per file"]
+        for (file, url) in urls.sorted(by: { $0.key < $1.key }) where !allowed(url, repo: spec.repo, file: file) {
+            out.append("asset.\(spec.id) URL is not an allowed GitHub release download: \(file)")
+        }
+        return out
+    }
+    public static let hosts: Set<String> = ["github.com"]
+    public static let redirectHosts: Set<String> = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
+
+    public static func allowed(_ text: String, repo: String, file: String) -> Bool {
+        guard let url = URL(string: text), url.scheme == "https", let host = url.host, hosts.contains(host), url.user == nil, url.password == nil,
+            url.port == nil, url.query == nil, url.fragment == nil
+        else { return false }
+        let parts = url.path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        // "", owner, repo, "releases", "download", tag, file
+        guard parts.count == 7, parts[0].isEmpty, "\(parts[1])/\(parts[2])" == repo, parts[3] == "releases", parts[4] == "download" else { return false }
+        let tag = parts[5], name = parts[6]
+        return !tag.isEmpty && ![".", ".."].contains(tag) && name == URL(fileURLWithPath: file).lastPathComponent && !name.isEmpty
     }
 }

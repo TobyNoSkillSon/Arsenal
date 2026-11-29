@@ -47,7 +47,7 @@ struct ArsenalPalette: Equatable {
     }()
     static func of(_ a: RenderAppearance) -> ArsenalPalette { a == .light ? light : a == .translucent ? translucent : dark }
 
-    // Vella's table accents (Projects/Vella Sources/Vella/ModelsTable/TierControl.swift, ModelTable.swift), the same in
+    // Vella's table accents (its ModelsTable/TierControl.swift and ModelTable.swift), the same in
     // both appearances: the precision control's blue tint, the loaded row's gold, its white text, and the deltas' lighter
     // green and red that stay legible on the loaded row's blue.
     /// Vella's light blue (HSL 221° 85 % 76 %): Get more models' precision pill on a model that is not loaded.
@@ -94,8 +94,6 @@ struct ArsenalPalette: Equatable {
     }
     /// The menu palette now (the table's AppKit cells read it at draw time).
     @MainActor static var onMenu: ArsenalPalette { Appearance.shared.menuPalette }
-    /// The windows' palette now (the tools' AppKit views read it at draw time).
-    @MainActor static var onWindow: ArsenalPalette { Appearance.shared.palette }
 }
 
 /// System appearance drives every window and menu; there is no app appearance preference.

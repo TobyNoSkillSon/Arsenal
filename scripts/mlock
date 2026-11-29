@@ -1,45 +1,54 @@
 #!/usr/bin/env python3
-"""Arsenal wrapper around Vella's lab lock tools. The only sanctioned way to build or touch the GPU.
+"""Run a build, test or GPU command under Arsenal's locks.
 
-  scripts/mlock work    <label> -- cmd...    builds, swift test, CPU-heavy scripts. Runs the command directly by day, so
-                                             Dictation never stalls the team; goes through Vella's `work` wrapper
-                                             while Vella's window is open; when a Vella `measure` job is running/waiting it
-                                             first yields to it for up to 10 minutes, then runs.
+  scripts/mlock work    <label> -- cmd...    builds, swift test, CPU-heavy scripts: one run at a time per checkout
+                                             (.build/arsenal-work.lock), then the command.
   scripts/mlock gpulock <label> -- cmd...    GPU smokes/correctness runs (exclusive GPU lock). Its timings are never results.
   scripts/mlock measure <label> -- cmd...    benchmark harness runs (exclusive quiet lock + idle check)
 
-GPU modes refuse to start, and kill the running command within ~10 s, when
-  - <project>/.gpu-hold exists (the coordinator closes the gate), or
-  - Vella's measurement window is open: lab/bench/full-measure.STOP is absent AND full-measure.py is running.
+Without the optional lab lock tools (LAB below), every mode runs the command directly after the per-checkout lock.
+With them installed, `gpulock` and `measure` go through the matching lab tool; `work` goes through it only while a
+measurement window is open, and first yields to a pending measurement for up to 10 minutes.
+
+GPU modes refuse to start, and stop the running command within ~10 s, when
+  - <project>/.gpu-hold exists (a hold on the checkout's GPU work), or
+  - a lab measurement window is open.
 Exit 75 = gate closed (not a failure of your code). Keep GPU commands short (minutes, not hours).
 """
 import os, subprocess, sys, time, signal, fcntl
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# Worktrees and clean release clones under .build share the real project's hold and Vella locks.
+# Worktrees and clean release clones under .build share the real project's hold and lab locks.
 try:
-    common = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', '--path-format=absolute', '--git-common-dir'], text=True).strip()
+    common = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                                     text=True, stderr=subprocess.DEVNULL).strip()
     MAIN = os.path.dirname(common)
-except subprocess.CalledProcessError:
+except (subprocess.CalledProcessError, OSError):
     MAIN = ROOT.split('/.worktrees/')[0].split('/.build/')[0]
+# Optional lab lock tools in a sibling checkout of the main project; absent on most machines.
 VELLA = os.path.join(os.path.dirname(MAIN), 'Vella')
-STOP = os.path.join(VELLA, 'lab/bench/full-measure.STOP')
+LAB = os.path.join(VELLA, 'lab')
+STOP = os.path.join(LAB, 'bench/full-measure.STOP')
 HOLD = os.path.join(MAIN, '.gpu-hold')
 YIELD_SECONDS = 600
 
-def vella_window_open():
-    return not os.path.exists(STOP) and subprocess.run(['pgrep', '-f', 'full-measure.py'], capture_output=True).returncode == 0
+def lab_tool(mode):
+    tool = os.path.join(LAB, 'bin', mode)
+    return tool if os.access(tool, os.X_OK) else None
 
-def vella_measure_pending():
-    """A Vella `measure` job is running or waiting: it needs a quiet machine, so our builds go through Vella's `work`
-    wrapper, which yields to it (measures are short, minutes). Without this, our CPU keeps its idle check failing while
-    our GPU jobs queue behind it."""
-    return subprocess.run(['pgrep', '-f', 'Vella/lab/bin/measure'], capture_output=True).returncode == 0
+def window_open():
+    return (os.path.isdir(LAB) and not os.path.exists(STOP)
+            and subprocess.run(['pgrep', '-f', 'full-measure.py'], capture_output=True).returncode == 0)
+
+def measure_pending():
+    """A lab `measure` job is running or waiting: it needs a quiet machine, so builds go through the lab's `work`
+    wrapper, which yields to it (measures are short, minutes)."""
+    return lab_tool('measure') is not None and subprocess.run(['pgrep', '-f', os.path.join(os.path.basename(VELLA), 'lab/bin/measure')], capture_output=True).returncode == 0
 
 def gate_closed():
     if os.path.exists(HOLD):
-        return 'coordinator hold: ' + open(HOLD).read().strip()[:200]
-    if not os.path.exists(STOP) and subprocess.run(['pgrep', '-f', 'full-measure.py'], capture_output=True).returncode == 0:
-        return "Vella's measurement window is open"
+        return 'hold: ' + open(HOLD).read().strip()[:200]
+    if window_open():
+        return 'a measurement window is open'
     return None
 
 def main():
@@ -59,19 +68,21 @@ def main():
             print(f'mlock: another run holds {ROOT}/.build/arsenal-work.lock; waiting', file=sys.stderr, flush=True)
             fcntl.flock(work_lock, fcntl.LOCK_EX)
         os.environ['ARSENAL_WORK_LOCKED_ROOT'] = ROOT
-    tool = os.path.join(VELLA, 'lab/bin', mode)
-    if mode == 'work' and not vella_window_open():
-        # Yield to a pending Vella measurement, but only for a bounded time: if the Mac never gets quiet for reasons
-        # outside Arsenal (browser, other agents), waiting forever would stall the whole team for nothing.
-        waited = 0
-        while vella_measure_pending() and waited < YIELD_SECONDS:
-            if waited == 0: print(f'mlock: yielding to a Vella measurement (up to {YIELD_SECONDS // 60} min)', file=sys.stderr)
-            time.sleep(10); waited += 10
-        os.execvp(cmd[0], cmd)
     if mode != 'work':
         why = gate_closed()
         if why:
             print(f'mlock: GPU gate closed ({why}); not started', file=sys.stderr); sys.exit(75)
+    tool = lab_tool(mode)
+    if mode == 'work' and not window_open():
+        # Yield to a pending measurement, but only for a bounded time: if the Mac never gets quiet for reasons
+        # outside Arsenal (browser, other agents), waiting forever would stall every build for nothing.
+        waited = 0
+        while measure_pending() and waited < YIELD_SECONDS:
+            if waited == 0: print(f'mlock: yielding to a measurement (up to {YIELD_SECONDS // 60} min)', file=sys.stderr)
+            time.sleep(10); waited += 10
+        tool = None
+    if tool is None:
+        os.execvp(cmd[0], cmd)
     p = subprocess.Popen([tool, '--label', f'arsenal-{label}', '--'] + cmd, start_new_session=True)
     try:
         while True:

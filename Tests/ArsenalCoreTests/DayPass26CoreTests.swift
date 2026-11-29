@@ -3,8 +3,8 @@ import Foundation
 import Testing
 @testable import ArsenalCore
 
-/// The 25 Oct requests: added models stay out of the menu, a deleted chosen precision switches to a copy on disk, and the
-/// owner's yes re-approves a changed local runner (with Revoke to forget it).
+/// Added models stay out of the menu, a deleted chosen precision switches to a copy on disk, and the
+/// user's yes re-approves a changed local runner (with Revoke to forget it).
 @Suite(.serialized) struct DayPass26CoreTests {
     @Test func aModelAddedToTheTableStartsWithShowInMenuOff() async throws {
         let f = try await makeLocalCatalogFixture(kinds: ["voices"], addToTable: false); defer { f.stop() }
@@ -47,7 +47,7 @@ import Testing
         await s.shutdown()
     }
 
-    /// Bug note 25 Oct 20:40: an approved local runner whose code changed was refused without parity and bench proof.
+    /// An approved local runner whose code changed was once refused without parity and bench proof.
     @Test func theOwnersYesReapprovesAChangedLocalRunnerAndRevokeForgetsIt() async throws {
         let f = try await makeLocalCatalogFixture(kinds: ["voices"], addToTable: false); defer { f.stop() }
         let s = f.service, id = "local-voices", local = f.paths.support.appendingPathComponent("local-models/" + id)

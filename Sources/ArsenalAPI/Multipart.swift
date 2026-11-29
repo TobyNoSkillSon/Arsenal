@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Ported from Vella Sources/VellaCore/API/Multipart.swift at f4c5c34685829704f6492c49f087628d84838d5a; transport validation adapted for Arsenal.
+// Ported from Vella (MIT, VellaCore/API/Multipart.swift) at f4c5c34; transport validation adapted for Arsenal.
 import Foundation
 
 // MARK: Multipart

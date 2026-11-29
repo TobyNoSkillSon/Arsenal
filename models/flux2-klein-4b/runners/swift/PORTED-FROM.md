@@ -21,3 +21,17 @@ reimplementation of Pillow's algorithm (no Pillow code). mflux is the parity ref
 
 Weights: Black Forest Labs FLUX 3 Image Klein, FLUX Kommunity License v1.0 (not open; text encoder Apache-2.0); a signed
 catalog model (`models/flux3-image-klein`) whose weights the user downloads from Hugging Face after accepting the licence there, never bundled.
+
+# Z-Image Turbo and NitroFusion 2 Swift runner (`Sources/ZImage`, served by FluxWorker for both folders)
+
+Arsenal code under MIT, ported from **mflux** (MIT, Copyright (c) 2026 Filip Strand), commit
+`17b47e9aa0fd4b65a3ec03b46db31c911e8ac18d`: `src/mflux/models/z_image` (transformer, text encoder, VAE, latent creator),
+with diffusers' `ZImagePipeline`, `ZImageTransformer2DModel` and `FlowMatchEulerDiscreteScheduler` (Apache-2.0) as the
+specification for the schedule, positions and dtypes. Licence text: `LICENSE-mflux`. The Qwen3 layers are FLUX 3's
+(`Sources/Flux3Klein/TextEncoder.swift`), the VAE decoder FLUX.2 Klein's (`Sources/Flux2Klein/VAE.swift`, 16-channel
+input). NitroFusion 2's step shifts and LoRA scales follow its maker's `inference.py` (Apache-2.0). mflux, transformers
+and diffusers are parity references, not dependencies.
+
+Weights: Tongyi-MAI Z-Image Turbo (mlx-community's BF16 copy of the transformer) and ChenDY/NitroFusion2, both
+Apache-2.0, pinned in `models/z-image-turbo/model.toml` and `models/nitrofusion2/model.toml`; the shared Qwen3-4B text
+encoder (FLUX.2 Klein 4B's files) and VAE (Tongyi's) are Apache-2.0.

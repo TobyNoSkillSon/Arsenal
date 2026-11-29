@@ -14,9 +14,9 @@ public protocol KernelPathReporting { var kernelPath: String { get } }
 /// the row: their outputs are never read (all layers mask invalid keys, markers point at valid tokens), they
 /// only must stay finite, and no row may have all keys masked (a NaN value times a zero weight is NaN).
 enum LayaWindowedAttention {
-    static let enabled = ProcessInfo.processInfo.environment["VERDICT_LAYA_WINDOW"] != "0"
+    static let enabled = true
     /// Rows shorter than this keep the stock dense path (window covers nearly everything; nothing to save).
-    static let minimumLength = Int(ProcessInfo.processInfo.environment["VERDICT_LAYA_WINDOW_MIN"] ?? "") ?? 768
+    static let minimumLength = 768
 
     /// Block mask for one forward, shared by all sliding layers: [B * H, nb, w, 3w] (the fused SDPA indexes the
     /// flattened batch*head axis with one stride, so it cannot broadcast over heads). ~B*L*H*3w bytes.

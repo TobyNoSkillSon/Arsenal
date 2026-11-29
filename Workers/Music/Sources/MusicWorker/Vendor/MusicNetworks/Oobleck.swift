@@ -168,9 +168,6 @@ package final class OobleckVAE: Module {
     }
 
     // The posterior mean (no sampling) — what upstream's MLX encode path uses for conditioning.
-    package func encodeMean(_ audio: MLXArray) -> MLXArray {
-        MLX.split(encoder(audio), parts: 2, axis: -1)[0]
-    }
 
     // A sample from the posterior: mean + softplus(scale)·noise.
     package func encodeSample(_ audio: MLXArray, key: MLXArray?) -> MLXArray {

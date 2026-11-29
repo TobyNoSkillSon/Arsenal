@@ -6,8 +6,8 @@ import WorkerTransport
 import VireoCore
 import SoundEngine
 
-/// The sound family's entry point: the `arsenal-worker-sound` executable here and the shipped combined native worker
-/// (Workers/Native, one MLX copy for every family) both call it.
+/// The sound family's entry point, called by the shipped combined native worker (Workers/Native, one MLX copy for every
+/// family) when it starts under the `arsenal-worker-sound` link.
 public enum SoundWorker {
     static func progressFrame(_ id: JSONValue, fraction: Double, step: Int? = nil, total: Int? = nil) -> JSONObject {
         var value: JSONObject = ["id": id, "event": "progress", "phase": "step", "fraction": .number(fraction)]
@@ -24,7 +24,7 @@ public enum SoundWorker {
             try wire.send(
                 try WorkerHello(
                     worker: "sound", kinds: ["sound", "enhancement"],
-                    ops: ["generate_sound", "generate_music", "enhance", "convert", "measurement_components", "measurement_source", "parameter_inventory"]
+                    ops: ["generate_sound", "generate_music", "enhance", "convert", "measurement_components", "measurement_source"]
                 ).json)
             let (stream, continuation) = AsyncStream<(JSONObject, GenerationControl)>.makeStream()
             WorkerThread.start(name: "arsenal.sound.stdin") {

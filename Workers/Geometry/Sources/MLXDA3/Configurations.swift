@@ -119,57 +119,6 @@ public struct DA3Config {
         )
     )
 
-    public static let da3Base = DA3Config(
-        name: "da3-base",
-        backbone: .vitb,
-        outLayers: [5, 7, 9, 11],
-        altStart: 4,
-        qknormStart: 4,
-        ropeStart: 4,
-        catToken: true,
-        headType: "dualdpt",
-        head: HeadConfig(
-            dimIn: 1536,
-            features: 128,
-            outChannels: [96, 192, 384, 768],
-            outputDim: 2
-        )
-    )
-
-    public static let da3Large = DA3Config(
-        name: "da3-large",
-        backbone: .vitl,
-        outLayers: [11, 15, 19, 23],
-        altStart: 8,
-        qknormStart: 8,
-        ropeStart: 8,
-        catToken: true,
-        headType: "dualdpt",
-        head: HeadConfig(
-            dimIn: 2048,
-            features: 256,
-            outChannels: [256, 512, 1024, 1024],
-            outputDim: 2
-        )
-    )
-
-    public static let da3Giant = DA3Config(
-        name: "da3-giant",
-        backbone: .vitg,
-        outLayers: [19, 27, 33, 39],
-        altStart: 13,
-        qknormStart: 13,
-        ropeStart: 13,
-        catToken: true,
-        headType: "dualdpt",
-        head: HeadConfig(
-            dimIn: 3072,
-            features: 256,
-            outChannels: [256, 512, 1024, 1024],
-            outputDim: 2
-        )
-    )
-
     public static let da3monoLarge = DA3Config(
         name: "da3mono-large",
         backbone: .vitl,
@@ -189,19 +138,6 @@ public struct DA3Config {
             normType: "idt"
         )
     )
-
-    public static func fromName(_ name: String) -> DA3Config {
-        switch name.lowercased() {
-        case "da3-small": return da3Small
-        case "da3-base": return da3Base
-        case "da3-large": return da3Large
-        case "da3-giant": return da3Giant
-        case "da3mono-large": return da3monoLarge
-        default:
-            let available = ["da3-small", "da3-base", "da3-large", "da3-giant", "da3mono-large"].joined(separator: ", ")
-            fatalError("Unknown model '\(name)'. Available: \(available)")
-        }
-    }
 }
 
 // swiftlint:enable all

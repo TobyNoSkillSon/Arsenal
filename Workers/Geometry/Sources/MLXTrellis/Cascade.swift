@@ -3,24 +3,6 @@
 import Foundation
 import MLX
 
-/// Resolution tier — mirrors upstream `pipeline_type` ('512' / '1024_cascade' / '1536_cascade').
-/// All tiers sample the sparse structure on a 32³ grid; the cascade tiers refine via the
-/// LR(512-flow) → decoder-upsample → re-quantize → HR(1024-flow) ladder.
-public enum Trellis2Tier: String, Sendable, CaseIterable {
-    case res512, res1024, res1536
-
-    /// The dual-grid resolution the HR (final) SLat targets. For cascade tiers the token
-    /// back-off can lower the EFFECTIVE resolution at runtime (see `CascadeQuantize`).
-    public var targetResolution: Int {
-        switch self {
-        case .res512: return 512
-        case .res1024: return 1024
-        case .res1536: return 1536
-        }
-    }
-    public var isCascade: Bool { self != .res512 }
-}
-
 /// Host-side re-quantization of the shape decoder's upsampled coords onto the HR SLat grid,
 /// with the upstream token back-off (`sample_shape_slat_cascade`, trellis2_image_to_3d.py:344-356):
 ///   quant = ((c + 0.5) / lrResolution · (hr/16)).int();  coords = unique(quant)

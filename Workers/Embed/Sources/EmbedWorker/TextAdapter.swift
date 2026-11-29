@@ -26,9 +26,24 @@ final class TextRetrievalAdapter: NativeModel {
     private(set) var limit = 32768
     private var windows: [Bool] = []
     private var slidingWindow = 1024
+    /// Qwen3-Reranker: shared-prefix reuse and batched documents (RerankFastPath.swift), the default since 12 Nov 2026;
+    /// near-tied items may swap places. Its scores stay within about 0.0065 of the one-prompt path on 400 real documents at
+    /// 1.94 times the speed (models/qwen3-reranker-8b/log/002-fast-path.md).
+    /// `ARSENAL_RERANK_PATH=stock` in Arsenal's environment selects the one-prompt path for comparisons.
+    var fastRerank = TextRetrievalAdapter.fastPathSelected(ProcessInfo.processInfo.environment)
+    static func fastPathSelected(_ environment: [String: String]) -> Bool { environment["ARSENAL_RERANK_PATH"] != "stock" }
+    /// Tokens per batch (rows × padded length) on the fast path; 2048 keeps the MLP's intermediates inside MLX's
+    /// 256 MB buffer cache.
+    var rerankBudget = 2048
+    static let rerankRows = 64
+    /// Runs the last layer for the scored token only (tests compare it with the full last layer).
+    var pruneLastLayer = true
+    /// The shared prompt tokens' keys and values from the last request; reused while the tokens are identical.
+    private(set) var prefixState: RerankPrefixState?
 
     func load(_ context: NativeLoadContext, cancellation: NativeCancellation) throws {
         try cancellation.check()
+        prefixState = nil
         let data = try Data(contentsOf: context.weights.appendingPathComponent("config.json"))
         let config = try WireJSON.decode(data)
         architecture = config["model_type"]?.string ?? ""
@@ -115,7 +130,42 @@ final class TextRetrievalAdapter: NativeModel {
         tokenizer?.decode(tokens: ids, skipSpecialTokens: false) ?? String(repeating: "x", count: ids.count)
     }
     private func invalid(_ message: String) -> WorkerFailure { WorkerFailure(code: "invalid_request", message: message) }
-    func unload() { graph = nil; tokenizer = nil; windows = [] }
+    func unload() { graph = nil; tokenizer = nil; windows = []; prefixState = nil }
+
+    private func fastScores(
+        _ model: RetrievalGraph, prompts: [[Int]], reference: [Int], yes: Int, no: Int, cancellation: NativeCancellation
+    ) throws -> [Double] {
+        let shared = RerankPlan.sharedLength(reference: reference, prompts: prompts)
+        let sharedIDs = Array(prompts[0].prefix(shared))
+        let state: RerankPrefixState
+        if let cached = prefixState, cached.ids == sharedIDs {
+            state = cached
+        } else {
+            prefixState = nil
+            state = shared > 0 ? try model.backbone.prefixState(sharedIDs, cancellation: cancellation) : RerankPrefixState(ids: [], keys: [], values: [])
+            prefixState = state
+        }
+        let own = prompts.map { Array($0[shared...]) }
+        var scores = [Double](repeating: .nan, count: prompts.count)
+        for batch in RerankPlan.batches(lengths: own.map(\.count), budget: rerankBudget, maxRows: Self.rerankRows, prefix: shared) {
+            try cancellation.check()
+            let lengths = batch.map { own[$0].count }
+            let width = lengths.max() ?? 1
+            var flat: [Int32] = []
+            flat.reserveCapacity(batch.count * width)
+            for index in batch {
+                let row = own[index]
+                flat += row.map(Int32.init) + Array(repeating: Int32(row[row.count - 1]), count: width - row.count)
+            }
+            let hidden = try model.backbone.suffixHidden(
+                MLXArray(flat).reshaped(batch.count, width), lengths: lengths, prefix: state, pruneLast: pruneLastLayer, cancellation: cancellation)
+            let logits = take(model.logits(hidden), MLXArray([no, yes]), axis: 1).asType(.float32)
+            let probabilities = softmax(logits, axis: -1)[0..., 1].asArray(Float.self)
+            guard probabilities.count == batch.count, probabilities.allSatisfy(\.isFinite) else { throw invalid("Non-finite reranking score.") }
+            for (j, index) in batch.enumerated() { scores[index] = Double(probabilities[j]) }
+        }
+        return scores
+    }
 
     func run(_ operation: String, input: JSONObject, cancellation: NativeCancellation, emit: (WireFrame) throws -> Void) throws -> JSONObject {
         try cancellation.check()
@@ -139,17 +189,25 @@ final class TextRetrievalAdapter: NativeModel {
             let suffix = encode(Self.suffix)
             let yes = try token("yes"), no = try token("no")
             let body = "<Instruct>: \(instruction)\n<Query>: \(query)\n<Document>: "
-            let leading = encode(body).count
-            scores = try documents.map { document in
+            let bodyIDs = encode(body)
+            let leading = bodyIDs.count
+            let model = graph as! RetrievalGraph
+            let prompts = try documents.map { document in
                 try cancellation.check()
-                let ids = try Self.qwenRerankIDs(
+                return try Self.qwenRerankIDs(
                     prefix: prefix, leading: leading, pair: encode(body + document), suffix: suffix, maxDocument: maxDoc, limit: limit)
-                let model = graph as! RetrievalGraph
-                let hidden = try model.backbone(MLXArray(ids).reshaped(1, -1), cancellation: cancellation)
-                let logits = model.logits(hidden[0, ids.count - 1])[MLXArray([no, yes])].asType(.float32)
-                let probability = softmax(logits, axis: -1)[1].item(Float.self)
-                guard probability.isFinite else { throw invalid("Non-finite reranking score.") }
-                return Double(probability)
+            }
+            if fastRerank {
+                scores = try fastScores(model, prompts: prompts, reference: prefix + bodyIDs, yes: yes, no: no, cancellation: cancellation)
+            } else {
+                scores = try prompts.map { ids in
+                    try cancellation.check()
+                    let hidden = try model.backbone(MLXArray(ids).reshaped(1, -1), cancellation: cancellation)
+                    let logits = model.logits(hidden[0, ids.count - 1])[MLXArray([no, yes])].asType(.float32)
+                    let probability = softmax(logits, axis: -1)[1].item(Float.self)
+                    guard probability.isFinite else { throw invalid("Non-finite reranking score.") }
+                    return Double(probability)
+                }
             }
         }
         guard scores.count == documents.count, scores.allSatisfy(\.isFinite) else { throw invalid("Non-finite or incomplete reranking output.") }

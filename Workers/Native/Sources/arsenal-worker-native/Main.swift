@@ -17,6 +17,7 @@ import RestorationWorker
 import PerceptionWorker
 import GeometryWorker
 import QwenImageWorker
+import VideoWorker
 
 // The family is the name the binary was started under: the app ships Helpers/arsenal-worker-native plus one symlink
 // per family (arsenal-worker-voices, arsenal-worker-chat), and core launches arsenal-worker-<family>. One mechanism on
@@ -34,6 +35,7 @@ import QwenImageWorker
         case "arsenal-worker-perception": PerceptionWorker.run()
         case "arsenal-worker-geometry": GeometryWorker.run()
         case "arsenal-worker-qwenimage": QwenImageWorker.run()
+        case "arsenal-worker-video": VideoWorker.run()
         case "arsenal-worker-voices": await VoicesWorker.run()
         case "arsenal-worker-chat": ChatWorker.run()
         case "arsenal-worker-sound", "arsenal-worker-enhancement": await SoundWorker.run()

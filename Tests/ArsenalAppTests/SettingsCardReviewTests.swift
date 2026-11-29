@@ -73,7 +73,7 @@ import Testing
         try await service.setSetting(id: row.id, key: "context", value: .number(131_072))
         await controller.refresh()
         let loaded = try #require(controller.rows.first { $0.id == row.id })
-        #expect(SettingsPane.footer(controller.settings[row.id] ?? [], loaded: controller.presentation(loaded).hot).reload)
+        #expect(SettingsPane.reload(controller.settings[row.id] ?? [], loaded: controller.presentation(loaded).hot))
         let (host, content) = try await open(controller, loaded)
         defer { host.close() }
         let reason = "The runner stopped while reloading."
@@ -127,34 +127,6 @@ import Testing
         try await waitUntil { controller.lastError?.contains(reason) == true }
         await controller.refresh()
         #expect(controller.rows.first { $0.id == row.id }?.withdrawnTiers == ["int8": 1_200_000_000])
-    }
-
-    // MARK: Restore defaults
-
-    /// Off with only locked settings away from their defaults, Restore defaults says they are locked, not that
-    /// everything is at its default.
-    @Test func restoreDefaultsSaysWhyWhenOnlyLockedSettingsDiffer() async throws {
-        var row = try chatRow
-        row.states = ["int4": .init(state: .ready)]
-        let service = FixtureService(rows: [row] + Self.others, metadata: [row.id: Self.chat], kinds: PolishTableTests.kinds)
-        let controller = TableController(service: service)
-        defer { controller.stop() }
-        try await service.setSetting(id: row.id, key: "context", value: .number(131_072))
-        await controller.refresh()
-        let ready = try #require(controller.rows.first { $0.id == row.id })
-        let (host, content) = try await open(controller, ready)
-        defer { host.close() }
-        // The card has no Restore glyph; the controller's restore state still says what Restore defaults would do.
-        #expect(!controller.restorable(ready).isEmpty)
-        #expect(SettingsPane.restore(controller, row: ready) == (true, SettingsPane.restoreHelp))
-        var busy = ready
-        busy.states["int4"] = PrecisionState(state: .downloading, progress: 0.2)
-        controller.apply(rows: controller.rows.map { $0.id == busy.id ? busy : $0 }, kinds: PolishTableTests.kinds)
-        await host.settle()
-        #expect(controller.restorable(busy).isEmpty)
-        let restore = SettingsPane.restore(controller, row: busy)
-        #expect(!restore.enabled && restore.help == "Locked while downloading", "Off because the changed setting is locked: \(restore)")
-        #expect(restore.help != SettingsPane.restoredHelp)
     }
 
     // MARK: Helpers

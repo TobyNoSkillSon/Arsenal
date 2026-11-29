@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: MIT
+schema = 3
+id = "relayvsr"
+name = "RelayVSR"
+kind = "restoration"
+params = "5B"
+publisher = "USTC"
+released = 2026
+suggested = false
+purpose = "Video super-resolution"
+summary = "Enlarge real-world video four times: a large model draws sparse keyframes, a small one every frame."
+tasks = ["upscale_video"]
+languages = ["und"]
+good_for = ["Real-world and compressed footage", "Steady detail over long clips"]
+limits = ["Invents detail; not for anime, cartoons, graphics or text", "Output is four times a model input of at most about 262,000 pixels (about 4.2 megapixels out)", "Job files are limited by the host to 4 GiB"]
+architecture = "relayvsr"
+[facets]
+modalities_in = ["video"]
+modalities_out = ["video"]
+[licence]
+spdx = "LicenseRef-RelayVSR-Unstated"
+name = "No licence stated (weights)"
+commercial = false
+conditions = "RelayVSR's code is Apache-2.0 and its Wan2.2-TI2V-5B base is Apache-2.0, but the RelayVSR weights on Hugging Face carry no licence, so their terms are unclear: use them only for your own experiments."
+url = "https://huggingface.co/kopper/RelayVSR/tree/d43dc5545f9a3bd1c7730b68ebff4ab1f9199bd1"
+# Mixed release: `dtype` is the Wan file's (BF16, 10.07 GB of the 10.19 GB); flash.safetensors is FP32 (0.13 GB). The
+# manifest holds one dtype per download, so the FP32 file is declared here and in [derive].
+[weights]
+repo = "kopper/RelayVSR"
+revision = "d43dc5545f9a3bd1c7730b68ebff4ab1f9199bd1"
+dtype = "bf16"
+files = ["flash.safetensors", "wan.safetensors"]
+[weights.sha256]
+"flash.safetensors" = "7b8b8c99275fd5c4501b0589cc7b4c4506456a5df83160ef4e207e147b30f714"
+"wan.safetensors" = "638acb6a27c17ba87b2e66a1770f17e61a99ad87cfff6fa3d3e05c2d57f2eb98"
+[weights.bytes]
+"flash.safetensors" = 127759784
+"wan.safetensors" = 10066399024
+# Get casts every float tensor to FP16 file by file: wan.safetensors BF16 → FP16, flash.safetensors FP32 → FP16
+# (Workers/Restoration RelayVSRAdapter, cast:restoration-relayvsr); about 10.13 GB on disk after Get; nothing is quantized.
+[derive]
+fp16 = "cast:restoration-relayvsr"
+[selection]
+default = "native"
+[[runner]]
+name = "native"
+language = "swift"
+worker = "restoration"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+[[op]]
+name = "upscale_video"
+title = "Upscale video"
+input = "ops/upscale_video.input.json"
+output_schema = "kinds/restoration/ops/upscale_video.output.json"
+output = "file"
+stream = false
+timeout_s = 3600
+first_response_timeout_s = 3600
+[gate]
+recipe = "gate/gate.toml"
+[bench]
+recipe = "bench/bench.toml"

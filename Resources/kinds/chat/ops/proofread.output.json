@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": {"type": "string", "description": "The fragment as the model quoted it."},
+          "problem": {"type": "string", "description": "What sounds wrong, in the text's language."},
+          "rewrite": {"type": "string", "description": "A native version of the same fragment."},
+          "verbatim": {"type": "boolean", "description": "The quote occurs in the text exactly (whitespace folded)."}
+        },
+        "required": ["quote", "problem", "rewrite", "verbatim"],
+        "additionalProperties": false
+      }
+    },
+    "naturalness": {"type": ["number", "null"], "minimum": 0, "maximum": 10, "description": "Lowest chunk score, 0 machine-translated to 10 fully native; null when the model gave none."},
+    "verdict": {"type": "string"},
+    "language": {"type": "string"},
+    "chunks": {"type": "integer", "minimum": 1},
+    "salvaged": {"type": "boolean", "description": "Some model output was malformed JSON and only complete flags were kept."},
+    "usage": {
+      "type": "object",
+      "properties": {"prompt_tokens": {"type": "integer"}, "completion_tokens": {"type": "integer"}},
+      "required": ["prompt_tokens", "completion_tokens"]
+    }
+  },
+  "required": ["flags", "naturalness", "verdict", "language", "chunks", "salvaged", "usage"],
+  "additionalProperties": false
+}

@@ -34,6 +34,8 @@ public actor WorkerProcess {
         let stall: Double
         let generation: UUID
         let op: String
+        /// The first-result deadline while no result has come yet (kept across a pause for Heimdall); nil after.
+        var first: Double?
     }
     private var pending: [Int: Pending] = [:]
     private struct Delivery { let token: UUID; let task: Task<Void, Never>; let reply: CheckedContinuation<Void, any Error> }
@@ -65,7 +67,7 @@ public actor WorkerProcess {
     /// and the sampler that enforces the memory stops while any request runs.
     private var ceilings: [Int: WorkerMemoryCeiling] = [:]
     private var memoryWatch: Task<Void, Never>?
-    /// Footprint sampling period while a request runs; nothing is sampled while idle. A runaway seen on 20 Oct grew
+    /// Footprint sampling period while a request runs; nothing is sampled while idle. A runaway worker has grown
     /// about 1 GB/s, so half a second bounds the overshoot to about half a gigabyte for two syscalls per tick.
     private let memorySampleSeconds: Double
     public private(set) var memoryCeilingStops = 0
@@ -74,10 +76,20 @@ public actor WorkerProcess {
     private let macMemory: MacMemoryGuard
     private nonisolated let memoryToken = UUID()
     private var defaultCeiling = WorkerMemoryCeiling.unmetered("the worker")
-    public init(cancellationGrace: Double = 2, memorySampleSeconds: Double = 0.5, macMemory: MacMemoryGuard = .shared) {
+    // MARK: Heimdall's compute flag (docs/HEIMDALL.md)
+    /// The flag this worker's jobs pause for (`ComputeFlag.shared` outside tests).
+    private let computeFlag: ComputeFlag
+    private nonisolated let computeToken = UUID()
+    /// A job is running and the worker takes part in the flag.
+    private var computeJoined = false
+    /// Stopped (SIGSTOP) for a red flag now. Every deadline waits while it is.
+    public private(set) var paused = false
+    public private(set) var pauses = 0
+    public init(cancellationGrace: Double = 2, memorySampleSeconds: Double = 0.5, macMemory: MacMemoryGuard = .shared, computeFlag: ComputeFlag = .shared) {
         self.cancellationGrace = max(0.01, cancellationGrace); self.memorySampleSeconds = max(0.01, memorySampleSeconds); self.macMemory = macMemory
+        self.computeFlag = computeFlag
     }
-    deinit { WorkerPIDRegistry.remove(telemetryPIDToken); macMemory.leave(memoryToken); child?.signal(SIGKILL) }
+    deinit { WorkerPIDRegistry.remove(telemetryPIDToken); macMemory.leave(memoryToken); computeFlag.leave(computeToken); child?.signal(SIGKILL) }
     public func start(
         _ launch: WorkerLaunch, handshakeTimeout: Double = 10, status: (@Sendable (WorkerMemory) async -> Void)? = nil,
         statusDetails: (@Sendable (JSONObject) async -> Void)? = nil,
@@ -141,11 +153,14 @@ public actor WorkerProcess {
                 let generation = UUID()
                 pending[id] = Pending(
                     reply: continuation, progress: progress, sink: sink, timer: deadlineTask(id, after: first, generation: generation), stall: timeout, generation: generation,
-                    op: op)
+                    op: op, first: first)
                 Task.detached { [weak self] in
                     do { try await processIO { try child.write(.json(WorkerRequest(id: id, op: op, params: params).json), deadline: deadline) } } catch {
                         await self?.fail(WorkerFailure(code: "write", message: "Worker request could not be written."))
+                        return
                     }
+                    // Written first, so a request is never stuck in a full pipe of a stopped worker.
+                    if Self.isJob(op) { await self?.updateCompute() }
                 }
             }
         } onCancel: {
@@ -153,7 +168,9 @@ public actor WorkerProcess {
         }
     }
     private func deadlineTask(_ id: Int, after seconds: Double, generation: UUID) -> Task<Void, Never> {
-        Task { [weak self] in do { try await Task.sleep(for: .seconds(seconds)); await self?.timeout(id, generation: generation) } catch {} }
+        // Paused for Heimdall: no deadline runs; each is armed afresh on resume (`reconcileCompute`).
+        if paused { return Task {} }
+        return Task { [weak self] in do { try await Task.sleep(for: .seconds(seconds)); await self?.timeout(id, generation: generation) } catch {} }
     }
     private func refresh(_ id: Int) {
         guard var p = pending[id], p.reply != nil else { return }
@@ -171,6 +188,8 @@ public actor WorkerProcess {
         pending[id] = Pending(
             reply: nil, progress: nil, sink: nil, timer: deadlineTask(id, after: cancellationGrace, generation: generation), stall: p.stall, generation: generation, op: p.op)
         reply.resume(throwing: reason)
+        // A cancelled job must be able to read its cancel and stop: it runs to its end whatever Heimdall's flag says.
+        exemptFromCompute()
         // A cancel acknowledgement is NOT the target's terminal frame. Its drain record remains armed.
         if !stopping && !exited {
             Task { [weak self] in _ = try? await self?.request(op: "cancel", params: ["target": .number(Double(id))], timeout: self?.cancellationGrace ?? 2) }
@@ -250,6 +269,7 @@ public actor WorkerProcess {
                 await deliver(frame, id: id)
             } else {
                 pending[id] = nil; ceilings[id] = nil; p.timer.cancel(); streams = streams.filter { $0.value != id }
+                if Self.isJob(p.op) { updateCompute() }
                 if Self.isJob(p.op), !pending.values.contains(where: { Self.isJob($0.op) }) {
                     // The last job ended: its peak takes the kernel's final maximum, and the window closes, so later
                     // bookkeeping cannot raise it from the kernel.
@@ -296,12 +316,14 @@ public actor WorkerProcess {
             || (!stopping && !["timeout", "cancel_timeout", "cancelled_exit", "write", "memory"].contains(error?.code ?? "") && !pending.values.contains(where: { $0.reply == nil })
                 && code != 0)
         exited = true; memory = WorkerMemory(); jobPeakBytes = 0; kernelPeakWindow = false
+        computeFlag.leave(computeToken); computeJoined = false; paused = false
         for id in Array(exitWaiters.keys) { finishExitWait(id) }
         await statusSink?(memory)
     }
     private func failPending(_ failure: WorkerFailure) {
         let jobs = pending; pending.removeAll(); ceilings.removeAll(); streams.removeAll(); for id in Array(deliveries.keys) { stopDelivery(id) }
         for p in jobs.values { p.timer.cancel(); p.reply?.resume(throwing: failure) }
+        updateCompute()
     }
     private func fail(_ failure: WorkerFailure) async {
         if error == nil { error = failure }; if ["wire", "worker_exit"].contains(error?.code ?? "") && !stopping { unexpectedExit = true }
@@ -388,13 +410,17 @@ public actor WorkerProcess {
     }
     public func unload(grace: Double = 1) async {
         if stopping { await waitExit(); return }; stopping = true
+        exemptFromCompute()
         if !exited && error == nil { _ = try? await request(op: "unload", timeout: grace) }
         await terminate(grace: grace)
         await reader?.value
         await child?.finishReaders()
     }
     private func terminate(grace: Double = 0.2) async {
-        guard let child else { return }; Task.detached { _ = try? await processIO { child.closeInput() } }
+        guard let child else { return }
+        // A stopped worker cannot see EOF or act on SIGTERM.
+        exemptFromCompute()
+        Task.detached { _ = try? await processIO { child.closeInput() } }
         if !exited { await waitExit(timeout: grace) }
         if !exited { child.signal(SIGTERM); await waitExit(timeout: grace) }
         if !exited { child.signal(SIGKILL) }
@@ -410,6 +436,66 @@ public actor WorkerProcess {
             if let timeout {
                 exitWaiters[id]?.timer = Task.detached { [weak self] in
                     do { try await Task.sleep(for: .seconds(max(0, timeout))); await self?.finishExitWait(id) } catch {}
+                }
+            }
+        }
+    }
+    // MARK: Heimdall's compute flag
+
+    /// Joins the flag while a job is running (and not exempt), leaves it when none is; then reconciles.
+    private func updateCompute() {
+        let running = !exited && !stopping && error == nil && child != nil && pending.values.contains { Self.isJob($0.op) && $0.reply != nil }
+        // A cancelled job still draining must read its cancel and stop: the worker runs whatever the flag says.
+        let draining = pending.values.contains { Self.isJob($0.op) && $0.reply == nil }
+        let want = running && !draining
+        if want && !computeJoined {
+            computeJoined = true
+            // Signals are sent at once from the flag's thread; the actor's bookkeeping follows (`reconcileCompute`).
+            let child = child
+            computeFlag.join(
+                computeToken,
+                pause: { [weak self] in
+                    child?.signal(SIGSTOP); Task { await self?.reconcileCompute() }
+                },
+                resume: { [weak self] in
+                    child?.signal(SIGCONT); Task { await self?.reconcileCompute() }
+                })
+        } else if !want && computeJoined {
+            computeJoined = false
+            computeFlag.leave(computeToken)
+        }
+        reconcileCompute()
+    }
+    /// Cancel, unload and terminate: `updateCompute` sees the drain or the stop and lets the worker run.
+    private func exemptFromCompute() { updateCompute() }
+    /// Brings `paused`, the process and the deadlines in line with the flag: whatever order the flag's callbacks
+    /// arrived in, the last reconcile leaves the worker stopped exactly when it is joined and the flag is red.
+    private func reconcileCompute() {
+        let shouldPause = computeJoined && computeFlag.red && !exited
+        if shouldPause {
+            child?.signal(SIGSTOP)
+            guard !paused else { return }
+            paused = true; pauses += 1
+            for p in pending.values { p.timer.cancel() }
+        } else {
+            if !exited { child?.signal(SIGCONT) }
+            guard paused else { return }
+            paused = false
+            // Each running request's deadline starts again; cancellation drains get their grace again.
+            for (id, p) in pending {
+                if let first = p.first, p.reply != nil {
+                    // Still before its first result (queued, loading, prefill): the longer deadline again.
+                    let generation = UUID()
+                    pending[id] = Pending(
+                        reply: p.reply, progress: p.progress, sink: p.sink, timer: deadlineTask(id, after: first, generation: generation), stall: p.stall,
+                        generation: generation, op: p.op, first: first)
+                } else if p.reply != nil {
+                    refresh(id)
+                } else {
+                    let generation = UUID()
+                    pending[id] = Pending(
+                        reply: nil, progress: nil, sink: nil, timer: deadlineTask(id, after: cancellationGrace, generation: generation), stall: p.stall,
+                        generation: generation, op: p.op)
                 }
             }
         }

@@ -58,7 +58,7 @@ enum ReUseMetalSelectiveScan {
     }
     """
 
-    // Per-thread register layout (see docs/kernel-optimization.md § Fusion decisions):
+    // Per-thread register layout (see upstream SpeechLens docs/kernel-optimization.md § Fusion decisions):
     //   x[n]     — the SSM hidden state, updated every timestep.
     //   a_reg[n] — slice `-exp(A_log[d, :])`, fused from raw A_log and
     //              hoisted out of the L loop (avoids L*N reloads under Metal
@@ -66,7 +66,7 @@ enum ReUseMetalSelectiveScan {
     //   d_reg    — Dparam[d], likewise hoisted out of the L loop.
     //
     // Delta (`delta_raw`) is consumed pre-softplus: softplus runs per L step
-    // inside the kernel (see docs/kernel-optimization.md).
+    // inside the kernel (see upstream SpeechLens docs/kernel-optimization.md).
     //
     private static let fixed16Source = """
     #pragma clang fp contract(off)
@@ -263,52 +263,6 @@ enum ReUseMetalSelectiveScan {
         guard dtProjWeightShape == [256, 4] else {
             throw ReUseSelectiveScanError.invalidShape(
                 "dtProj.weight must have shape [256, 4] for the fixed-16 Metal scan"
-            )
-        }
-    }
-
-    static func validateInputShapes(
-        deltaRaw: MLXArray,
-        A_log: MLXArray,
-        B: MLXArray,
-        C: MLXArray,
-        u: MLXArray,
-        D: MLXArray,
-        z: MLXArray
-    ) throws {
-        guard deltaRaw.shape.count == 3, u.shape == deltaRaw.shape else {
-            throw ReUseSelectiveScanError.invalidShape("delta_raw and u must both have shape [B, L, D]")
-        }
-        guard A_log.shape.count == 2 else {
-            throw ReUseSelectiveScanError.invalidShape("A_log must have shape [D, N]")
-        }
-        guard B.shape.count == 3, C.shape == B.shape else {
-            throw ReUseSelectiveScanError.invalidShape("B and C must both have shape [B, L, N]")
-        }
-        guard D.shape.count == 1 else {
-            throw ReUseSelectiveScanError.invalidShape("D must have shape [D]")
-        }
-        guard z.shape == deltaRaw.shape else {
-            throw ReUseSelectiveScanError.invalidShape("z must have shape [B, L, D]")
-        }
-
-        let batch = deltaRaw.shape[0]
-        let seqLen = deltaRaw.shape[1]
-        let dSize = deltaRaw.shape[2]
-        let nSize = A_log.shape[1]
-
-        guard A_log.shape[0] == dSize else {
-            throw ReUseSelectiveScanError.invalidShape("A_log first dimension must equal D")
-        }
-        guard B.shape[0] == batch, B.shape[1] == seqLen, B.shape[2] == nSize else {
-            throw ReUseSelectiveScanError.invalidShape("B must have shape [B, L, N]")
-        }
-        guard D.shape[0] == dSize else {
-            throw ReUseSelectiveScanError.invalidShape("D length must equal D")
-        }
-        guard nSize == reUseMambaStateSize else {
-            throw ReUseSelectiveScanError.invalidShape(
-                "selective_scan requires RE-USE model nState \(reUseMambaStateSize)"
             )
         }
     }

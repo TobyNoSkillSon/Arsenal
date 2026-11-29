@@ -10,6 +10,7 @@ import MLX
 import MLXNN
 import MLXLMCommon
 import Tokenizers
+import VellaSTT
 
 /// Wrapper to pass non-Sendable values across concurrency boundaries when safety is managed externally.
 struct UncheckedSendableBox<T>: @unchecked Sendable {

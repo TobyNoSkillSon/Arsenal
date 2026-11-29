@@ -151,18 +151,6 @@ public class DACVAEFullDecoder: Module {
         return h
     }
 
-    /// Decode with optional watermarking.
-    public func decodeWithWatermark(_ x: MLXArray, message: MLXArray? = nil) -> MLXArray {
-        if let msg = message, alpha > 0.0 {
-            return watermark(x, message: msg)
-        } else {
-            // Standard path: snake -> conv -> tanh
-            var h = snakeOut(x)
-            h = MLX.tanh(convOut(h))
-            return h
-        }
-    }
-
     /// Apply watermarking to the decoder output.
     private func watermark(_ x: MLXArray, message: MLXArray) -> MLXArray {
         // Watermark encoder: snake_out -> conv_out -> tanh -> wm_conv
@@ -513,27 +501,6 @@ public class DACVAE: Module {
             Memory.clearCache()
             return (out, false)
         }
-    }
-
-    /// Stream decode with callback for each emitted audio chunk.
-    @discardableResult
-    public func decodeStream(
-        _ encodedFrames: MLXArray,
-        callback: (_ audioChunk: MLXArray, _ chunkIndex: Int, _ isLast: Bool) -> Void,
-        chunkSize: Int = 50,
-        overlap: Int = 4
-    ) -> Int {
-        var totalSamples = 0
-        var chunkIndex = 0
-        let stream = decodeStreaming(encodedFrames, chunkSize: chunkSize, overlap: overlap)
-
-        while let (audioChunk, isLast) = stream.next() {
-            callback(audioChunk, chunkIndex, isLast)
-            totalSamples += audioChunk.shape[1]
-            chunkIndex += 1
-        }
-
-        return totalSamples
     }
 
     /// Encode waveform to codebook space (for SAM-Audio).

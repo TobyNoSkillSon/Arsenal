@@ -57,7 +57,7 @@ Prediction records, selected runner/dtype/mode/catalog commit and output paths a
 
 ## Control API
 
-Under `/arsenal/v1`: `GET status`, `GET models[?kind=]`, `POST get`, `GET get/{id}`, `POST cancel-get`, `POST load`, `POST unload`, `POST keep-hot`, `POST delete`, `GET catalog/browse, GET catalog/status`, `POST bench`, `GET bench/{job}`. JSON commands use `id`; Get adds `dtype`; Load optionally `dtype` and `fast` (legacy `precision` is accepted); Keep Hot requires `on`. Get starts asynchronously; load returns when loaded. Model rows include pending `downloadBytes` per dtype and the service's `verification` wording. Benchmark requests decode the injected `BenchmarkRequest` (including `quick_check`); a host without a configured benchmark controller returns 503 rather than pretend to run one.
+Under `/arsenal/v1`: `GET status`, `GET models[?kind=]`, `POST get`, `GET get/{id}`, `POST cancel-get`, `POST load`, `POST unload`, `POST keep-hot`, `POST delete`, `GET catalog/browse, GET catalog/status`. JSON commands use `id`; Get adds `dtype`; Load optionally `dtype` and `fast` (legacy `precision` is accepted); Keep Hot requires `on`. Get starts asynchronously; load returns when loaded. Model rows include pending `downloadBytes` per dtype (0 when nothing is left to fetch), pending `localCopyBytes` per dtype, the service's `verification` wording, `installed` (true when some precision is on this Mac; per-precision detail is in `states`) and `local` (true only for an unsigned folder under `local-models/`, false for signed catalog models whether downloaded or not).
 
 A Get of a gated Hugging Face model ends with `get_error_code: "waiting_on_person"` (HTTP 403 where an error is returned), a message that says what the user must accept and where, and the row's state `failed` with phase `gated` and a `gate` object (`repo`, `page`, `hasToken`, `tokenRejected` when Hugging Face refused the token found, `mode`, `tries`, `limit`, `retryAt`; no `retryAt` once Arsenal stopped retrying). The app opens the model's page (and the token page when it has no token) once, retries every 30 s up to 10 times, and a new `POST get` retries at once. The token comes from Arsenal's Keychain item (Settings › Hugging Face Token…), else `HF_TOKEN`, else the Hugging Face CLI's token file; no route sets it.
 
@@ -93,45 +93,44 @@ curl -s http://127.0.0.1:8798/arsenal/v1/models/stable-audio-3-small-sfx/ops/gen
 
 These paths have the `/arsenal/v1` prefix. Rows still serialize the existing `selectedPrecision/precisions` keys for compatibility; their values are dtypes, not bit counts.
 
-## Vireo and Verdict parity
+## Provider compatibility
 
-ElevenLabs paths below have `/providers/elevenlabs` prepended. `X-Arsenal-Model` names the local model; `X-Arsenal-Warnings` names ignored controls. The new audio routes default to WAV; explicitly request PCM for official SDK output. MP3/Opus/G.711 encoders are **not ported**: requests for those formats fail honestly. This is a supported local wire profile, not full Vireo/provider parity.
+ElevenLabs paths below have `/providers/elevenlabs` prepended. `X-Arsenal-Model` names the local model; `X-Arsenal-Warnings` names ignored controls. The new audio routes default to WAV; explicitly request PCM for official SDK output. MP3/Opus/G.711 encoders are **not ported**: requests for those formats fail honestly. This is a supported local wire profile, not full provider parity.
 
-| Route | ElevenLabs behaviour | Arsenal |
-|---|---|---|
-| `POST /v1/text-to-speech/{voice}/stream` | Incremental speech, disconnect cancellation; many codecs | PCM/WAV profile retained; currently buffered. Inline `reference:{path,text}` passes to `speak` for one-shot cloning. |
-| `POST /v1/sound-generation` | SA3, prompt, duration, model aliases; loop/influence warned | `generate_sound` (needs a user-added sound model; no catalog model has it); local IDs or `eleven_text_to_sound_v2`; defaults 5 s; loop/influence warned; stereo WAV retained at native rate. |
-| `POST /v1/music` and `/stream` | Instrumental SA3; composition plans flattened; stream after render | `generate_music`; music aliases; duration ms → seconds; flattened styles/negative prompt; direct lyrics/language/instrumental fields follow model support; composition-plan lyric lines still warn; binary chunks after render. |
-| `POST /v1/audio-isolation` and `/stream` | Uploaded audio → RE-USE; SAM extension unavailable | Multipart upload → `enhance`; accepts PCM16/16 kHz form mode; no arbitrary client file paths; SAM returns 409. |
-| `POST /v1/text-to-voice/design`, `/create-previews` | Three description-based previews | Three `design_voice` calls; SDK preview fields; bounded preview history (32), preview controls not supported are warned. |
-| `GET /v1/text-to-voice/{id}/stream` | Preview audio until restart | PCM/WAV preview bytes; preview IDs are session-scoped. |
-| `POST /v1/text-to-voice` | Saves a selected preview | Uses `clone_voice` with preview audio/transcript/name; worker owns persistent saved voices. Requires an installed cloning-capable model. |
-| `POST /v1/voices/add` | Uploaded reference; transcript uses Base, otherwise Pocket; optional Vella transcription/noise cleanup | `clone_voice` using uploaded first reference, optional transcript/labels; no automatic Vella transcription; current clone schemas require transcript text; no automatic Vella transcription or noise-cleanup. |
-| `GET /v1/voices`, `/v2/voices`, `/{id}` | Curated/preset/saved voices; facets/paging | Lists worker `voices` including saved voices; one-page profile, no Vireo paging/filter parity. |
-| `POST /v1/systemone` (also TypeSafe prefix) | Ordered System One input and response; probabilities unchanged | Raw request/response preserved through decision worker; 39 golden response-byte cases pass. |
-| `POST /v1/judge` (also TypeSafe prefix) | Batch results, per-item errors, order retained | Worker batch reply preserved; worker-directed split routing reassembles input order. |
-| Decision `model:auto` | ≥99.5% ASCII letters → English, otherwise Multilingual | The decision worker owns that rule; router forwards unchanged bytes and follows `wrong_model` routes. Discovery offers auto only with both installed. |
-| Replicate `/v1/predictions` | Standard durable slow jobs (Vireo has no Replicate adapter) | Images and sound (`generate_sound`/`generate_music`); wait/get/cancel/restart persistence, WAV URLs/data URIs. |
+| Route | What Arsenal does |
+|---|---|
+| `POST /v1/text-to-speech/{voice}/stream` | PCM/WAV profile; currently buffered rather than incremental. Inline `reference:{path,text}` passes to `speak` for one-shot cloning. |
+| `POST /v1/sound-generation` | `generate_sound` (needs a user-added sound model; no catalog model has it); local IDs or `eleven_text_to_sound_v2`; defaults 5 s; loop/influence warned; stereo WAV at native rate. |
+| `POST /v1/music` and `/stream` | `generate_music`; music aliases; duration ms → seconds; composition plans flattened to styles/negative prompt; direct lyrics/language/instrumental fields follow model support; composition-plan lyric lines still warn; binary chunks after render. |
+| `POST /v1/audio-isolation` and `/stream` | Multipart upload → `enhance`; accepts PCM16/16 kHz form mode; no arbitrary client file paths; the SAM extension returns 409. |
+| `POST /v1/text-to-voice/design`, `/create-previews` | Three `design_voice` calls; SDK preview fields; bounded preview history (32); unsupported preview controls are warned. |
+| `GET /v1/text-to-voice/{id}/stream` | PCM/WAV preview bytes; preview IDs are session-scoped. |
+| `POST /v1/text-to-voice` | Saves a selected preview with `clone_voice` (preview audio/transcript/name); the worker owns persistent saved voices. Requires an installed cloning-capable model. |
+| `POST /v1/voices/add` | `clone_voice` using the first uploaded reference, optional transcript/labels; current clone schemas require transcript text; no automatic transcription or noise cleanup. |
+| `GET /v1/voices`, `/v2/voices`, `/{id}` | Lists worker `voices` including saved voices; one page, no paging or filters. |
+| `POST /v1/systemone` (also TypeSafe prefix) | Raw System One request/response preserved through the decision worker, probabilities unchanged; 39 golden response-byte cases pass. |
+| `POST /v1/judge` (also TypeSafe prefix) | Worker batch reply preserved with per-item errors; worker-directed split routing reassembles input order. |
+| Decision `model:auto` | ≥99.5% ASCII letters → English, otherwise Multilingual. The decision worker owns that rule; the router forwards unchanged bytes and follows `wrong_model` routes. Discovery offers auto only with both installed. |
+| Replicate `/v1/predictions` | Durable slow jobs for images and sound (`generate_sound`/`generate_music`); wait/get/cancel/restart persistence, WAV URLs/data URIs. |
 
 Replicate sound inputs: `prompt`, `duration`, `seed`, `steps`, `negative_prompt`, `op="generate_sound"|"generate_music"`, `output_type="url"|"data_uri"`. A model must declare the requested operation. Folder settings and Exact/Fast/dtype are shared by every client; provider requests never switch dtype.
 
 ## Transport and tests
 
-HTTP/1.1 has one request per connection (`Connection: close`); request chunking and response chunking are supported. Requests are bounded to 64 KiB headers, 1 MiB JSON and 16 MiB multipart, with 32 concurrent connections, 10-second head timeout and 30-second body-idle timeout. Duplicate framing/security headers, ambiguous Content-Length/Transfer-Encoding and malformed multipart are refused before routing. Multipart parsers preserve repeated fields; uploads do not imply an implemented image-edit route. Synchronous disconnect cancels its task through ModelsService; durable predictions have independent tasks.
+HTTP/1.1 has one request per connection (`Connection: close`); request chunking and response chunking are supported. Requests are bounded to 64 KiB headers, 1 MiB JSON and 16 MiB multipart, with 64 concurrent connections (beyond that Arsenal answers 503 with a one-line reason and closes), 10-second head timeout and 30-second body-idle timeout. Duplicate framing/security headers, ambiguous Content-Length/Transfer-Encoding and malformed multipart are refused before routing. Multipart parsers preserve repeated fields; uploads do not imply an implemented image-edit route. Synchronous disconnect cancels its task through ModelsService; durable predictions have independent tasks.
 
 ```sh
-tests/conformance/run.sh
+Tests/conformance/run.sh
 ```
 
-The command creates the private hash-pinned SDK venv, builds the real listener, runs sync/async SDK tests plus new sound/music/isolation/design/clone profiles, generated OpenAPI validation and adverse transport/disconnect/restart tests, and prints a compact pass/fail table. It checks the measurement window and runs through `scripts/mlock work`. Evidence goes to `.build/conformance/cache/results.json` by default; support/cache never use the real app directory. Dependency pins and hashes are in `tests/conformance/requirements.lock`.
+The command creates the private hash-pinned SDK venv, builds the real listener, runs sync/async SDK tests plus new sound/music/isolation/design/clone profiles, generated OpenAPI validation and adverse transport/disconnect/restart tests, and prints a compact pass/fail table. Evidence goes to `.build/conformance/cache/results.json` by default; support/cache never use the real app directory. Dependency pins and hashes are in `Tests/conformance/requirements.lock`.
 
 Responses, browser, LAN and full provider parity are not advertised. Capability profiles below define the supported embedding, transcription and Realtime subset. An unsupported endpoint returns a dialect-native error rather than a successful no-op.
 
 ## Embedding in the app
 
 ```swift
-let server = ArsenalAPIServer(service: realModelsService, supportDirectory: paths.support,
-                             benchmarkController: controller)
+let server = ArsenalAPIServer(service: realModelsService, supportDirectory: paths.support)
 let actualPort = try await server.start()
 // Keep server alive with the app; server.stop() cancels connections and clears its status port.
 ```

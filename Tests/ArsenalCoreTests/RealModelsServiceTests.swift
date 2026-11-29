@@ -76,7 +76,10 @@ func makeLocalCatalogFixture(
 ) async throws -> LocalCatalogFixture {
     let root = URL(fileURLWithPath: "/private/tmp/arsenal-core/real-service-\(UUID().uuidString)").resolvingSymlinksInPath()
     let paths = ArsenalPaths(support: root.appendingPathComponent("support"))
-    if let configuration { try configuration.write(paths.support.appendingPathComponent("config.json")) }
+    // The fixture's minute is 10 ms, so the shipped 15-minute idle unload of a model loaded by hand would expire it
+    // mid-test; fixtures keep hand-loaded models resident unless a test passes its own configuration.
+    var neverIdle = ArsenalConfiguration(); neverIdle.residency.manualIdleMinutes = 0
+    try (configuration ?? neverIdle).write(paths.support.appendingPathComponent("config.json"))
     let serverRoot = root.appendingPathComponent("hf"); let revision = String(repeating: "a", count: 40)
     let hash = FileDigest.sha256(filePayloads["base.bin"] ?? filePayloads.values.first!)
     for (repo, payloads) in [("fixture", filePayloads), ("asset", assetPayloads)] {
@@ -94,7 +97,7 @@ func makeLocalCatalogFixture(
     if let gatedRequests { code = gatedServerCode(root: serverRoot, refusals: gatedRequests) }
     let server = FixtureHTTPServer(
         try ChildProcess(
-            executable: URL(fileURLWithPath: "/opt/homebrew/bin/python3"), arguments: ["-I", "-c", code], environment: RunnerEnvironment.scrub(),
+            executable: URL(fileURLWithPath: "/usr/bin/python3"), arguments: ["-I", "-c", code], environment: RunnerEnvironment.scrub(),
             log: root.appendingPathComponent("http-server.log")))
     var transferred = false
     defer { if !transferred { server.stop() } }

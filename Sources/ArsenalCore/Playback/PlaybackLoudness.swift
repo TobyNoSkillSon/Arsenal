@@ -3,7 +3,7 @@
 import Accelerate
 import Foundation
 
-/// ITU-R BS.1770-4 loudness and true peak, and the level Vireo applies to speech it plays itself.
+/// ITU-R BS.1770-4 loudness and true peak, and the downward-only gain applied to speech before playback.
 ///
 /// Measurement: K-weighting (high-shelf pre-filter + RLB high-pass, derived for the clip's own sample rate
 /// from the analogue prototypes so 48 kHz reproduces the coefficients printed in BS.1770), mean square per
@@ -50,12 +50,6 @@ public enum PlaybackLoudness {
         var gain = loudness.isFinite ? min(target - loudness, 0) : 0
         if truePeak.isFinite { gain = min(gain, ceiling - truePeak) }
         return gain
-    }
-
-    public static func scaled(_ samples: [Float], db: Double) -> [Float] {
-        guard db != 0 else { return samples }
-        let factor = Float(pow(10, db / 20))
-        return samples.map { $0 * factor }
     }
 
     static func db(power: Double) -> Double { power > 0 ? -0.691 + 10 * log10(power) : -.infinity }
@@ -201,14 +195,6 @@ public struct PlaybackLoudnessMeter: Sendable {
 
     /// BS.1770 gated integrated loudness over 400 ms blocks every 100 ms (a partial final block is not counted).
     public var integrated: Double { Self.gated(blocks(span: 4)) }
-
-    /// A quick estimate for a first chunk of speech that may be shorter than one block: the same gates applied to
-    /// 100 ms segments (the unfinished one counts from 50 ms), so leading silence does not dilute it.
-    public var estimate: Double {
-        var blocks = blocks(span: 1)
-        if currentFrames * 20 >= rate { blocks.append(current / Double(currentFrames)) }
-        return Self.gated(blocks)
-    }
 
     /// Mean weighted power of each block of `span` consecutive segments.
     private func blocks(span: Int) -> [Double] {

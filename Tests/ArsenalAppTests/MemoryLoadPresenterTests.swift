@@ -216,7 +216,7 @@ import ArsenalAPI
         #expect(shown == 1)
     }
 
-    @Test(arguments: ["preview", "menu", "rollback"], [false, true])
+    @Test(arguments: ["menu", "rollback"], [false, true])
     func nativeActionEntryPointsUseTheInjectedPresenter(_ route: String, _ anyway: Bool) async throws {
         let presentation = MemoryPresentationState()
         defer { presentation.restore() }
@@ -240,12 +240,8 @@ import ArsenalAPI
             app.runner.writeClipboard = { _ in }
             app.runner.play = { _, _, _ in true }
             await app.table.refresh()
-            let row = try #require(app.table.rows.first)
-            if route == "preview" {
-                app.table.toggleVoicePreview(row, "voice")
-            } else {
-                #expect(app.runner.run(LoadedAction(id: "menu", modelID: "model", title: "Answer", op: "chat")))
-            }
+            _ = try #require(app.table.rows.first)
+            #expect(app.runner.run(LoadedAction(id: "menu", modelID: "model", title: "Answer", op: "chat")))
             try await waitUntil(timeout: 10) { app.runner.running == nil && shown == 1 }
             #expect(app.runner.failure == nil)
             if !anyway { #expect(app.runner.lastResult == "Cancelled") }

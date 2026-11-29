@@ -206,11 +206,17 @@ public struct OnDiskModel: Sendable, Equatable, Identifiable {
         self.id = id; self.precisions = precisions; self.cacheBytes = cacheBytes; self.offered = offered
     }
 }
-/// Since 21 Oct, only 16-bit is offered and int8 is dropped; int4 stays. A saved, recommended or default int8 falls back to the
+/// Only 16-bit is offered and int8 is dropped; int4 stays. A saved, recommended or default int8 falls back to the
 /// model's 16-bit format, and a request for int8 (get, load, plan, precision choice) is refused.
 public enum RetiredDtype {
     public static let names: Set<String> = ["int8"]
     public static func isRetired(_ dtype: String) -> Bool { names.contains(dtype) }
+    /// Derived int8 tiers are retired; a model whose int8 is the maker's own published quantization (`source = "vendor"`,
+    /// e.g. Bielik's MLX 8-bit release) keeps it, since nothing is derived on the Mac and the owner chose that release.
+    public static func isRetired(_ dtype: String, in model: ModelManifest) -> Bool {
+        guard isRetired(dtype) else { return false }
+        return model.formats.first { $0.id == dtype }?.source != .vendor
+    }
 }
 public protocol ModelsService: Sendable {
     func setToolsShown(id: String, on: Bool) async throws

@@ -26,9 +26,8 @@ enum ReUseCausalConv1dError: LocalizedError {
 /// ```
 ///
 /// Why a custom kernel?
-///   One Metal dispatch / one graph node regardless of L. The MLXNN path and
-///   a rejected multi-node MLX rewrite are documented in
-///   `docs/kernel-optimization.md`.
+///   One Metal dispatch / one graph node regardless of L (upstream SpeechLens
+///   documents the MLXNN path and a rejected multi-node MLX rewrite).
 ///
 /// Assumptions enforced by `run(...)`:
 ///   * kernelSize = 4
@@ -39,12 +38,6 @@ enum ReUseCausalConv1dError: LocalizedError {
 /// These all hold for ReUseMamba's `conv1d`; if they're violated the wrapper
 /// throws and ReUseMamba falls back to MLXNN.Conv1d on that call.
 enum ReUseMetalCausalConv1d {
-    static var isEnabled: Bool {
-        let env = ProcessInfo.processInfo.environment
-        if env["SPEECHLENS_DISABLE_METAL_CONV1D"] == "1" { return false }
-        return true
-    }
-
     // Thread layout:
     //   One thread per (batch, channel). Each thread walks the L dimension
     //   in order, shifting a 3-register window of past inputs (x_m3..x_m1)

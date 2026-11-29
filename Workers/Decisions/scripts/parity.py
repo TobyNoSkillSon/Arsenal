@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Parity and smoke runs of arsenal-worker-decisions against Verdict's own gates (read from Projects/Verdict, never run).
+"""Parity and smoke runs of arsenal-worker-decisions against Verdict's own gates (read from ARSENAL_VERDICT_FIXTURES, never run).
 
   convert                     derive Von fp16 (from fp32) and int8/int4 views for all five models   (CPU: mlock work)
   laya MODEL DTYPE [--exact]  Verdict's Laya fixture gate: 202 items, each judged alone, wire answers must match the
@@ -12,6 +12,7 @@ Writes evidence JSON to models/<id>/gate/. Exit 1 when a gate fails.
 """
 import gzip
 import json
+import os
 import statistics
 import sys
 import time
@@ -20,8 +21,8 @@ from pathlib import Path
 
 from wire import MODELS, WEIGHTS, Worker
 
-VERDICT = Path(__file__).resolve().parents[3].parent / 'Verdict'
-FIXTURES = VERDICT / 'lab/fixtures'
+# Verdict's lab/fixtures folder (the maintainer's repository, not part of Arsenal).
+FIXTURES = Path(os.environ.get('ARSENAL_VERDICT_FIXTURES', '/nonexistent'))
 REPO = MODELS.parent
 SUITE = REPO / 'Tests/Fixtures/Bench/kinds/decisions/fixtures-v1.json'
 LAYA = ['laya-english', 'laya-multilingual', 'laya-typed-decisions']
@@ -117,7 +118,7 @@ def laya(model, dtype, fast=True):
     finally:
         code = w.close()
     result = {'gate': 'verdict laya fixture regression (exact wire match, items judged alone)', 'model': model, 'dtype': dtype,
-              'fast': fast, 'fixture': f'Projects/Verdict/lab/fixtures/{model}-{BITS[dtype]}bit.json.gz', 'snapshot': fixture['meta']['snapshot'],
+              'fast': fast, 'fixture': f'Verdict lab/fixtures/{model}-{BITS[dtype]}bit.json.gz', 'snapshot': fixture['meta']['snapshot'],
               'items': len(fixture['items']), 'mismatches': len(mismatches), 'changed_answers': len(changed), 'max_delta': max_delta,
               'decide_mismatches': len(decide_mismatches), 'load_s': load['load_s'], 'engine': load.get('engine'),
               'engine_reason': load.get('engine_reason'), 'optimizations': load.get('optimizations'),
@@ -219,7 +220,7 @@ def von(model):
               'footprint_mb', status['memory']['footprint_mb'], flush=True)
     save(model, 'parity-von-sdk.json', {'gate': 'verdict von SDK gate: fp32 dp<=1e-4 (three modes); fp16 argmax/side + |dp|<=0.1; '
                                                 'int8/int4 valid answers (lossy by design)',
-                                        'fixture': f'Projects/Verdict/lab/fixtures/von-{version}-sdk.json.gz', 'model': model, 'results': summary})
+                                        'fixture': f'Verdict lab/fixtures/von-{version}-sdk.json.gz', 'model': model, 'results': summary})
     return ok
 
 

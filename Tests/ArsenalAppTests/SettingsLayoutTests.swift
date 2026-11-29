@@ -100,42 +100,6 @@ import Testing
         }
     }
 
-    /// Restore defaults puts back the card's load settings that can change now, never Keep loaded and never a request
-    /// setting (the apps' business): while a Get or Load runs nothing restores; when Arsenal quits nothing restores.
-    @Test func restoreTouchesOnlyLoadSettingsThatAreEnabled() async throws {
-        var row = ModelRow(id: "m", name: "M", kind: "chat", states: ["bf16": PrecisionState(state: .ready)])
-        row.keepHot = true
-        let metadata: JSONObject = [
-            "setting": [
-                ["id": "context", "title": "Context", "type": "choice", "default": 1024, "choices": [1024, 2048], "applies": "load"],
-                ["id": "tone", "title": "Tone", "type": "choice", "default": "a", "choices": ["a", "b"], "applies": "request", "maps_to": "request.tone"]
-            ]
-        ]
-        let service = FixtureService(rows: [row], metadata: [row.id: metadata], kinds: Fixtures.kinds)
-        try await service.setSettings(id: row.id, values: ["context": 2048, "tone": "b"])
-        try await service.setKeepHot(id: row.id, on: true)
-        let c = TableController(service: service)
-        await c.refresh()
-        let ready = try #require(c.rows.first)
-        #expect(c.restorable(ready).map(\.id) == ["context"])
-        // Busy: the load-time setting is locked, so nothing restores.
-        var busy = ready
-        busy.states[busy.selectedPrecision] = PrecisionState(state: .loading)
-        c.apply(rows: [busy], kinds: Fixtures.kinds)
-        #expect(c.restorable(busy).isEmpty)
-        c.apply(rows: [ready], kinds: Fixtures.kinds)
-        c.restoreDefaults(ready)
-        try await waitUntil { (try? await service.settings(id: row.id).first { $0.id == "context" }?.value) == 1024 }
-        #expect((try await service.settings(id: row.id)).first { $0.id == "tone" }?.value == "b")
-        let keepHot = await service.rows().first?.keepHot
-        #expect(c.lastError == nil && keepHot == true)
-        // Quitting: nothing restores.
-        try await service.setSettings(id: row.id, values: ["context": 2048])
-        await c.refresh()
-        c.admitting = false
-        #expect(c.restorable(try #require(c.rows.first)).isEmpty)
-    }
-
     /// The runner picker comes after both switches, and every runner is named the same way.
     @Test func runnerPickerComesLastAndNamesAlike() {
         let row = ModelRow(id: "m", name: "M", kind: "chat")

@@ -1,25 +1,6 @@
 import Foundation
 import MLX
 
-public enum SAMAudioProcessorError: Error, LocalizedError {
-    case mismatchedBatchCounts
-    case emptyAudioBatch
-
-    public var errorDescription: String? {
-        switch self {
-        case .mismatchedBatchCounts:
-            return "Descriptions, audio inputs, and anchors must have matching batch sizes."
-        case .emptyAudioBatch:
-            return "Audio batch is empty."
-        }
-    }
-}
-
-public enum SAMAudioProcessorAudioInput {
-    case file(String)
-    case array(MLXArray)
-}
-
 /// Input processor for SAMAudio prompts and waveforms.
 public final class SAMAudioProcessor {
     public static let anchorDict: [String: Int] = [

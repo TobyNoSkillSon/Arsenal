@@ -17,7 +17,7 @@ import Testing
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true); return url
     }
     func client(_ server: StandIn, token: String?) -> HuggingFaceClient {
-        var c = HuggingFaceClient(baseURL: server.url); c.deadline = 10; c.maximumAttempts = 1; c.token = { token }; c.sendsTokenToLoopback = true
+        var c = HuggingFaceClient(baseURL: server.url); c.stallTimeout = 10; c.maximumAttempts = 1; c.token = { token }; c.sendsTokenToLoopback = true
         return c
     }
     /// The public metadata the client reads for the gate mode.

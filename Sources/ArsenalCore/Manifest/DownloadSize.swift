@@ -23,12 +23,3 @@ extension ModelManifest {
         Dictionary(uniqueKeysWithValues: precisions.compactMap { p in downloadBytes(precision: p).map { (p, $0) } })
     }
 }
-extension BlobStore {
-    /// Remaining bytes ignores already verified blobs. Call away from the UI thread; hashing belongs to Get/work jobs.
-    public func remainingDownloadBytes(files: [DerivedFile]) throws -> Int64 {
-        var hashes: Set<String> = []; var total: Int64 = 0
-        for file in files where hashes.insert(file.sha256).inserted {
-            if try !isVerifiedPresent(sha256: file.sha256, bytes: file.bytes) { total += file.bytes }
-        }; return total
-    }
-}

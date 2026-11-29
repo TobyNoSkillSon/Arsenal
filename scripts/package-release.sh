@@ -5,8 +5,8 @@
 #   Arsenal-VERSION-arm64.zip            the app (the name the updater, install.sh and the cask download)
 #   Arsenal-VERSION-arm64-symbols.zip    unstripped binaries + UUIDS.txt, to symbolicate crash reports
 #   SHA256SUMS                           `shasum -a 256` lines for both zips
-# Signing: scripts/build.sh signs with ARSENAL_SIGN_IDENTITY (CI: the release-signing environment; locally:
-# with-release-keychain.sh). A zip not signed by "Arsenal Release Signing" with the pinned requirement gets
+# Signing: scripts/build.sh signs with ARSENAL_SIGN_IDENTITY (CI: the release-signing environment; locally: the
+# maintainer's release keychain wrapper). A zip not signed by "Arsenal Release Signing" with the pinned requirement gets
 # LOCAL-ONLY-NOT-FOR-UPLOAD.txt beside it (release-identity.sh mark-local) and is never uploaded.
 set -euo pipefail
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"

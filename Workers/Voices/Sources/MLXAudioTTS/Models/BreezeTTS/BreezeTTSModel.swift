@@ -220,7 +220,6 @@ public final class BreezeTTSModel: Module, SpeechGenerationModel, @unchecked Sen
     ///    distribution of every depth step (guidance and temperature applied) within `maximumProbabilityError`
     ///    (max |Δp| over the vocabulary) of stock's, then a finite run of the full fast configuration. Guidance
     ///    (u + 4(c − u) = 4c − 3u) amplifies a logit difference up to 7×, so guided steps get 5× the bound.
-    ///    Measured on M5 Max (4-bit): see lab/perf/NOTES.md.
     /// Returns a one-line detail or throws.
     public func fastPathSelfTest(_ options: FastOptions, frames: Int = 10, minimumSNR: Double = 40,
                                  maximumProbabilityError: Double = 0.02) throws -> String {
@@ -409,7 +408,7 @@ public final class BreezeTTSModel: Module, SpeechGenerationModel, @unchecked Sen
         let prefillTime = Date().timeIntervalSince(started)
 
         // Vireo: without an explicit seed the sampler draws its seed from MLX's global key, so MLXRandom.seed
-        // (request seed, VIREO_SPEECH_SEED) makes Breeze reproducible like the other models; upstream seeded it
+        // (the request seed) makes Breeze reproducible like the other models; upstream seeded it
         // from system entropy, which no seed could fix.
         let seed = parameters.seed ?? Self.seedFromGlobalKey()
         let sampler = parameters.temperature > 0

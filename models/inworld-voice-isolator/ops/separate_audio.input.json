@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "audio": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-arsenal-file": {
+        "accept": [
+          "audio/*",
+          "video/*"
+        ]
+      },
+      "x-arsenal-control": "audio-picker",
+      "description": "The recording to clean: any audio file, or a video file (its first audio track). Up to one hour."
+    },
+    "stems": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "background"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 2,
+      "description": "Which files to return: voice (the isolated voice) and background (everything removed). Default: both."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "extract",
+        "remove"
+      ],
+      "default": "extract",
+      "description": "extract returns the stems listed; remove returns the ones not listed."
+    }
+  },
+  "required": [
+    "audio"
+  ],
+  "additionalProperties": false
+}

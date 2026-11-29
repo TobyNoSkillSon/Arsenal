@@ -1,5 +1,6 @@
 import Foundation
 import Accelerate
+import VellaSTT
 
 /// 128-dim log-mel feature extractor for Sortformer diarization.
 ///

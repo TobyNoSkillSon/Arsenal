@@ -38,14 +38,10 @@ public struct BenchmarkConfiguration: Sendable {
     public var appBuild: String
     public var workerURL: URL?
     public var stub: Bool
-    public var gatePassed: Bool
     public var context: Int?
-    public init(
-        repository: URL, outputDirectory: URL, appBuild: String = "development", workerURL: URL? = nil,
-        stub: Bool = false, gatePassed: Bool = false, context: Int? = nil
-    ) {
+    public init(repository: URL, outputDirectory: URL, appBuild: String = "development", workerURL: URL? = nil, stub: Bool = false, context: Int? = nil) {
         self.repository = repository; self.outputDirectory = outputDirectory; self.appBuild = appBuild
-        self.workerURL = workerURL; self.stub = stub; self.gatePassed = gatePassed; self.context = context
+        self.workerURL = workerURL; self.stub = stub; self.context = context
     }
 }
 
@@ -94,12 +90,6 @@ public struct BenchmarkHarness: Sendable {
         }
         if !configuration.stub && configuration.workerURL == nil {
             throw BenchmarkError.invalid("Real benchmark needs a worker artifact path to record its digest.")
-        }
-        if !configuration.stub {
-            if request.quickCheck && !BenchmarkLocalProof.allowedModels.contains(request.id) {
-                throw BenchmarkError.invalid("Quick checks are currently limited to Kokoro 82M.")
-            }
-            try BenchmarkGate.check(repository: configuration.repository, requireMeasurement: !request.quickCheck)
         }
         guard let row = await service.rows().first(where: { $0.id == request.id }) else { throw BenchmarkError.invalid("Unknown benchmark model \(request.id).") }
         let folder = configuration.repository.appendingPathComponent("Tests/Fixtures/Bench/kinds/\(row.kind)")
@@ -175,7 +165,6 @@ public struct BenchmarkHarness: Sendable {
         do {
             for repetition in 0..<(request.profile == "full" ? 10 : 1) {
                 for entry in cases {
-                    if !configuration.stub { try BenchmarkGate.check(repository: configuration.repository, requireMeasurement: !request.quickCheck) }
                     let meter = StreamObservations(), start = Date()
                     let reply = try await service.run(id: request.id, op: entry.op, params: params(entry), sink: { frame in await meter.receive(frame) })
                     let wall = Date().timeIntervalSince(start), stream = await meter.values()
@@ -209,10 +198,11 @@ public struct BenchmarkHarness: Sendable {
         metrics["peak_ram_mb"] = .some(peak)
         if row.kind == "chat" { metrics["context"] = .some(configuration.context.map(Double.init)) }
         let conditions = BenchmarkConditions(
-            locked: !configuration.stub && !request.quickCheck, idle: idle, run: during,
+            // No measurement lock is taken by the harness itself, so a result never claims one.
+            locked: false, idle: idle, run: during,
             note: configuration.stub
                 ? "Synthetic stub; not a model measurement."
-                : (request.quickCheck ? "Quick check under gpulock; gpulock quick proof; not controlled measurement, never ranked or Measured. " : "")
+                : (request.quickCheck ? "Quick check; not controlled measurement, never ranked or Measured. " : "")
                     + "Speed and quality only; energy not measured. RAM is sampled worker footprint, a lower bound on transient peak.")
         let workerDigest: String
         if let worker = configuration.workerURL {
@@ -227,7 +217,8 @@ public struct BenchmarkHarness: Sendable {
             osBuild: try BenchCommand.output("/usr/bin/sw_vers", ["-buildVersion"]).trimmingCharacters(in: .whitespacesAndNewlines),
             appBuild: configuration.appBuild, runner: row.runner, workerDigest: workerDigest,
             precision: request.precision, mode: request.mode, suite: suite, profile: request.profile,
-            stub: configuration.stub, gatePassed: !configuration.stub && configuration.gatePassed,
+            // A harness run is never a quality gate; gate evidence is recorded separately.
+            stub: configuration.stub, gatePassed: false,
             conditions: conditions, metrics: metrics, cases: results)
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let data = try encoder.encode(result); try ResultValidation.validate(data: data)

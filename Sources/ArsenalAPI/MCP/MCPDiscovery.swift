@@ -265,8 +265,8 @@ extension APIRouter {
     nonisolated static func mcpFigure(_ metric: StatMetric, _ value: Double) -> String {
         func number(_ v: Double) -> String { v >= 100 ? String(Int(v.rounded())) : v >= 10 ? String(format: "%.1f", v) : String(format: "%.2f", v) }
         switch metric {
-        // Memory in Activity Monitor's GB, as the table and the "needs ~… RAM" lines show it (2 Nov: SeedVR2 read 38.7 here
-        // and ~36 there for the same recorded peak).
+        // Memory in Activity Monitor's GB, as the table and the "needs ~… RAM" lines show it, so one recorded peak reads the
+        // same everywhere.
         case .peakMemoryGB: return "peak memory \(number(MemoryDisplay.gib(decimalGB: value))) GB"
         case .loadPeakMemoryGB: return "load peak \(number(MemoryDisplay.gib(decimalGB: value))) GB"
         case .realTimeFactor: return "real-time factor \(number(value))"
@@ -315,6 +315,7 @@ extension APIRouter {
             var values: [JSONValue] = []
             for (job, _) in jobs { values.append(.object(await mcpJobObject(job))) }
             object["jobs"] = .array(values)
+            object["mcp_sessions"] = .object(await mcpSessionsObject())
             if history { object["recent"] = .array(recent.compactMap { try? JSONDecoder().decode(JSONValue.self, from: JSONEncoder.mcp.encode($0)) }) }
             return try mcpJSON(object)
         }
@@ -342,6 +343,7 @@ extension APIRouter {
                 let title = record.kind == .run ? "\(record.operation ?? "run") with \(record.name)" : "\(record.kind.rawValue) of \(record.name)"
                 lines.append("  \(record.id) \(record.status.rawValue) — \(title)" + (record.line.map { ": " + $0 } ?? ""))
             }
+            lines.append(await mcpSessionsLine())
             let minute = activity.models.compactMap { model in model.recent.map { "\(model.id) \($0.finished) finished, \($0.failed) failed" } }
             if !minute.isEmpty { lines.append("Last minute: " + minute.joined(separator: " · ") + ".") }
         }

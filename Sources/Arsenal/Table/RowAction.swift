@@ -1,4 +1,4 @@
-// Adapted from Projects/Vella Sources/Vella/ModelsTable/RowAction.swift @ f4c5c34 (Vella; relicensed MIT by its author, 2 Oct 2026): adds the
+// Adapted from Vella's ModelsTable/RowAction.swift @ f4c5c34 (Vella; relicensed MIT by its author, 2 Oct 2026): adds the
 // download's cancel glyph (always shown while a Get runs) beside the progress text.
 import AppKit
 import SwiftUI

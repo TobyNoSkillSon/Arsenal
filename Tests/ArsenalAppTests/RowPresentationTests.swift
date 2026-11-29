@@ -224,7 +224,6 @@ import ArsenalCore
         let status = RowPresentation(r).status
         #expect(status.text == "Quick check")
         #expect(status.help == QuickCheck.help && QuickCheck.help.contains("uncontrolled"))
-        #expect(ColumnHelp.cell(r, accuracy, chip: "M5 Max").contains(QuickCheck.help))
     }
 
     @Test func noFastPathPinsTheSwitchAtExact() {
@@ -262,17 +261,15 @@ import ArsenalCore
         let r = ModelRow(id: "q", name: "Q", kind: "chat", badge: .unverified, metrics: ["context": 262_144, "tokens_per_s": 30])
         #expect(MetricText(r, KindColumn(id: "context", title: "Context", unit: "tokens")).value == "256K")
         #expect(MetricText(r, KindColumn(id: "tokens_per_s", title: "Tokens/s", unit: "tokens/s")).value == "\u{2014}")
-        #expect(ColumnHelp.cell(r, KindColumn(id: "context", title: "Context", unit: "tokens"), chip: nil).hasSuffix("Arsenal runs up to 256K tokens."))
+        #expect(ModelHelp.text(r, presentation: RowPresentation(r)).contains("max 256K tokens"))
     }
 
-    /// The vendor's larger maximum (`metrics["native_context"]`) follows what Arsenal runs; an equal one adds nothing.
+    /// The Model cell's hover names the model's own maximum (`metrics["native_context"]`) over what Arsenal runs.
     @Test func contextTooltipNamesTheModelsOwnMaximum() {
         let column = KindColumn(id: "context", title: "Context", unit: "tokens")
         let r = ModelRow(id: "q", name: "Q", kind: "chat", metrics: ["context": 32_768, "native_context": 262_144])
-        #expect(ColumnHelp.cell(r, column, chip: nil).hasSuffix("Arsenal runs up to 32K tokens; the model supports 256K."))
+        #expect(ModelHelp.text(r, presentation: RowPresentation(r)).contains("max 256K tokens"))
         #expect(MetricText(r, column).value == "32K")
-        let same = ModelRow(id: "q", name: "Q", kind: "chat", metrics: ["context": 32_768, "native_context": 32_768])
-        #expect(ColumnHelp.cell(same, column, chip: nil).hasSuffix("Arsenal runs up to 32K tokens."))
     }
 
     @Test func unitsFormat() {

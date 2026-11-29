@@ -211,14 +211,7 @@ public enum CatalogCommand {
             doc["popularity"] = .table(["hf_downloads": .integer(metadata.downloads), "hf_likes": .integer(metadata.likes), "as_of": .string(formatter.string(from: Date()))])
         }
         func pinned(_ value: TOMLValue, dtype: String? = nil) async throws -> TOMLValue {
-            guard case .table(var table) = value else { throw ManifestError.invalid("source is not a table") }
-            if table["dtype"] == nil { table["dtype"] = .string(dtype ?? "asset") }
-            let source = try TOMLParser.decode(WeightSpec.self, from: TOMLWriter.encode(table))
-            let pins = try await client.pins(source)
-            table["sha256"] = .table(Dictionary(uniqueKeysWithValues: pins.map { ($0.path, .string($0.sha256)) }))
-            table["bytes"] = .table(Dictionary(uniqueKeysWithValues: pins.map { ($0.path, .integer($0.bytes)) }))
-            if dtype == "asset" { table.removeValue(forKey: "dtype") }
-            return .table(table)
+            try await Self.pinned(value, dtype: dtype) { try await client.pins($0) }
         }
         if !metadataOnly, let source = doc["weights"] { doc["weights"] = try await pinned(source) }
         if !metadataOnly, case .table(var vendors) = doc["vendor"] {
@@ -229,6 +222,19 @@ public enum CatalogCommand {
         }
         try TOMLWriter.encode(doc).write(to: manifestURL, atomically: true, encoding: .utf8)
         let errors = validation(folder: folder, kinds: kinds); guard errors.isEmpty else { throw ManifestError.invalid(errors.joined(separator: "; ")) }
+    }
+    /// One source table with its sha256 and bytes filled in from Hugging Face. A `repo_type = "url"` asset is not on
+    /// Hugging Face: it passes through unchanged (its sha256 and bytes are mandatory in the folder and Get checks them).
+    static func pinned(_ value: TOMLValue, dtype: String? = nil, pins: (WeightSpec) async throws -> [DerivedFile]) async throws -> TOMLValue {
+        guard case .table(var table) = value else { throw ManifestError.invalid("source is not a table") }
+        if table["repo_type"] == .string("url") { return value }
+        if table["dtype"] == nil { table["dtype"] = .string(dtype ?? "asset") }
+        let source = try TOMLParser.decode(WeightSpec.self, from: TOMLWriter.encode(table))
+        let pins = try await pins(source)
+        table["sha256"] = .table(Dictionary(uniqueKeysWithValues: pins.map { ($0.path, .string($0.sha256)) }))
+        table["bytes"] = .table(Dictionary(uniqueKeysWithValues: pins.map { ($0.path, .integer($0.bytes)) }))
+        if dtype == "asset" { table.removeValue(forKey: "dtype") }
+        return .table(table)
     }
     static func help() {
         print(

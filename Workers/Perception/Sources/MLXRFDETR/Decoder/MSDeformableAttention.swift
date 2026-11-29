@@ -1,7 +1,7 @@
 // Vendored model implementation; source and adaptations: Workers/Perception/licenses/MLXRFDETR/PORTED-FROM.md
 // Multi-Scale Deformable Attention using Metal grid_sample kernel.
 //
-// PORT FROM: ../../python/rf-detr/src/rfdetr/models/ops/modules/ms_deform_attn.py (MSDeformAttn)
+// PORT FROM: roboflow/rf-detr src/rfdetr/models/ops/modules/ms_deform_attn.py (MSDeformAttn)
 
 import Foundation
 import MLX

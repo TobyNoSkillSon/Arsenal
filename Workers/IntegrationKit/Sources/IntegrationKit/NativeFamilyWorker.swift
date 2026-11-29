@@ -13,7 +13,7 @@ public enum NativeFamilyWorker {
         host.send(
             (try? WorkerHello(
                 worker: family, kinds: kinds,
-                ops: ["load", "ping", "status", "cancel", "unload", "parameter_inventory", "convert"] + operations
+                ops: ["load", "ping", "status", "cancel", "unload", "convert"] + operations
             ).json) ?? [:])
         do {
             while let frame = try autoreleasepool(invoking: { try FrameIO.read(from: .standardInput) }) {
@@ -95,9 +95,13 @@ private final class NativeFamilyHost: @unchecked Sendable {
                         }
                         model = instance; let weights = Memory.activeMemory; state.withLock { weightsBytes = weights }
                         result = ["engine": "mlx-swift", "dtype": .string(context.precision), "load_s": .number(ProcessInfo.processInfo.systemUptime - start)]
+                        if let paths = (instance as? any NativeFastPathReporting)?.fastPaths { result["fast_path"] = .array(paths.map { .object($0.mapValues(JSONValue.string)) }) }
                     case "unload": model?.unload(); model = nil; state.withLock { weightsBytes = nil }; Memory.clearCache()
-                    case "status": result = ["loaded": .bool(model != nil), "memory": .object(memory()), "peak_bytes": .number(Double(model?.peakBytes ?? Memory.peakMemory))]
+                    case "status":
+                        result = ["loaded": .bool(model != nil), "memory": .object(memory()), "peak_bytes": .number(Double(model?.peakBytes ?? Memory.peakMemory))]
+                        if let paths = (model as? any NativeFastPathReporting)?.fastPaths { result["fast_path"] = .array(paths.map { .object($0.mapValues(JSONValue.string)) }) }
                     case "parameter_inventory":
+                        // Lab-only, so not in the hello (like parse_output).
                         guard ProcessInfo.processInfo.environment["ARSENAL_NATIVE_LAB"] == "1", let model else {
                             throw WorkerFailure(code: "invalid_request", message: "Parameter inventory requires a loaded isolated lab worker.")
                         }

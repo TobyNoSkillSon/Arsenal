@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Fish S1 DAC transformers. Derived from mlx-audio-swift FishS1DACTransformer.swift at 01dec7c9 (MIT); numerics and the
-// streaming step follow mlx-audio Python fish_s1_dac.py at dad2087f. See lab/drama3-port/codec-notes.md.
+// streaming step follow mlx-audio Python fish_s1_dac.py at dad2087f.
 import Foundation
 import MLX
 import MLXFast

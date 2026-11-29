@@ -1,0 +1,88 @@
+schema = 3
+architecture = "mirage"
+id = "mirage"
+name = "Mirage"
+kind = "perception"
+params = "51.3M"
+publisher = "Cactus-Compute"
+released = 2026
+suggested = false
+summary = "Describes one image as a JSON record: scene, named objects with boxes, masks and attributes, relations, and the text it can read."
+description = "Mirage from Cactus Compute: a 51.3M-parameter multi-task vision model. A convolutional and attention image encoder feeds detection, mask and OCR heads and an 8-layer text decoder that names and grounds what it sees, so one call returns scene, objects, masks, OCR lines with boxes, relations and a short reasoning trace. The maker publishes no detection, OCR or caption benchmark."
+purpose = "Describe an image as structured JSON"
+tasks = ["image-to-text", "object-detection", "image-segmentation"]
+languages = ["en", "es", "fr", "pt", "de", "it", "nl", "pl", "ru", "ar", "zh"]
+tools = ["operation"]
+good_for = [
+  "One structured record per image: scene, objects with 0-1000 boxes, polygon or RLE masks, attributes, relations and OCR lines in one call",
+  "Reading printed text with line boxes: the 5 lines of a rendered invoice came back word for word",
+  "Writing its names and attributes in another language with `language` (11 languages, Polish included)",
+]
+limits = [
+  "Object names are often wrong: it called the two cats of the COCO two-cats photo puppies.",
+  "Only the decoder's names are grounded to its own detector's boxes; there is no class list and no score calibration.",
+  "The form/extract mode of the maker's engine (constrained fields with probabilities) is not offered.",
+  "Arsenal runs the maker's full-precision weights rounded to FP16; the maker's own app runs a 2-bit export of them, so Arsenal's records differ from the app's for the same image.",
+  "Each image is fitted into 512x512, so small objects and small text in large photos are easy to miss.",
+]
+
+[links]
+homepage = "https://huggingface.co/Cactus-Compute/mirage"
+
+[licence]
+spdx = "Apache-2.0"
+name = "Apache-2.0"
+commercial = true
+url = "https://huggingface.co/Cactus-Compute/mirage/blob/3d03cee88c0acbe4e71b94b567ab14e6e55f40c9/README.md"
+
+[facets]
+modalities_in = ["image"]
+modalities_out = ["text"]
+
+[weights]
+repo = "Cactus-Compute/mirage"
+revision = "3d03cee88c0acbe4e71b94b567ab14e6e55f40c9"
+dtype = "fp32"
+files = ["mirage.safetensors", "mirage.cact", "config.json"]
+
+[weights.sha256]
+"mirage.safetensors" = "6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd"
+"mirage.cact" = "4249a0f7515272ff76b9414bec17d7e7daf84b15b66c7fb4f17fce1e66f9f237"
+"config.json" = "f7a3c37642086f954b1000fe80edb544a153c76fe68fb1b8173ddb97d465e915"
+
+[weights.bytes]
+"mirage.safetensors" = 216370504
+"mirage.cact" = 21611043
+"config.json" = 1430
+
+[derive]
+fp16 = "cast:mirage-v1"
+
+[selection]
+default = "native"
+
+[[runner]]
+name = "native"
+language = "swift"
+worker = "perception"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+
+[[op]]
+name = "describe_image"
+title = "Describe image"
+input = "ops/describe_image.input.json"
+output = "json"
+output_schema = "ops/describe_image.output.json"
+stream = false
+timeout_s = 300
+first_response_timeout_s = 300
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"

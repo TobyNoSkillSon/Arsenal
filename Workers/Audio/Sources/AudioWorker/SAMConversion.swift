@@ -30,7 +30,7 @@ enum SAMConversion {
 
     static func prepare(_ context: NativeConversionContext, _ cancellation: NativeCancellation) throws -> JSONObject {
         guard context.bits == nil, let asset = context.assets[textAsset] else {
-            throw PrecisionError("SAM Audio base preparation needs a half tier and the verified T5-base asset")
+            throw PrecisionError("SAM Audio preparation needs a half tier and the verified T5-base asset")
         }
         try context.convertTree(from: context.source, cancellation: cancellation, eligible: { _, _ in false })
         try prepareText(context, asset: asset, cancellation: cancellation)
@@ -42,7 +42,7 @@ enum SAMConversion {
     /// stored FP32, cast to the selected half and written before the next is read.
     static func prepareOfficial(_ context: NativeConversionContext, _ cancellation: NativeCancellation) throws -> JSONObject {
         guard context.bits == nil, let asset = context.assets[textAsset] else {
-            throw PrecisionError("SAM Audio base preparation needs a half tier and the verified T5-base asset")
+            throw PrecisionError("SAM Audio preparation needs a half tier and the verified T5-base asset")
         }
         let files = try NativeConversionContext.files(in: context.source)
         guard Set(files) == [checkpoint, "config.json"] else {

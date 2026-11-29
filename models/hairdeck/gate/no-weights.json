@@ -1,0 +1,30 @@
+{
+  "config": {},
+  "files": {
+    "character.png": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAgCAYAAAAIXrg4AAAAh0lEQVR4nGNgGOqAkViFJ6J6/qOLWSwrIaifkRyDSbGIiYFCwwmpY6LUcELqmahhOD59eIOIGoCJWq7HpZ/+PqA2YBp+FlgQkf3xAXT9AxNEFmT6woJUfaA0/eHDB4IYX94haOOHDx8IZjwBAQHySlNqgFELCILRICIIRoOIIBgNIoKA5kEEALCvTo02yfFMAAAAAElFTkSuQmCC"
+  },
+  "operations": [
+    {
+      "operation": "image_to_hair",
+      "input": {
+        "image": {
+          "path": "$INBOX/character.png"
+        },
+        "steps": 2
+      }
+    },
+    {
+      "operation": "image_to_hair",
+      "input": {
+        "image": {
+          "path": "$INBOX/character.png"
+        },
+        "steps": 1,
+        "variations": 2,
+        "seed": 5,
+        "chains": false,
+        "colors": false
+      }
+    }
+  ]
+}

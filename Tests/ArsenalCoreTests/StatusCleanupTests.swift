@@ -52,7 +52,7 @@ private struct StatusGapArtifact: WorkerArtifact {
     func launch(model: ModelManifest, runner: RunnerSpec, directory: URL, paths: ArsenalPaths) async throws -> WorkerLaunch {
         let script = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/status_cleanup_worker.py")
         return WorkerLaunch(
-            executable: URL(fileURLWithPath: "/opt/homebrew/bin/python3"), arguments: ["-I", "-B", script.path, gate.path], kind: "chat", runner: "native",
+            executable: URL(fileURLWithPath: "/usr/bin/python3"), arguments: ["-I", "-B", script.path, gate.path], kind: "chat", runner: "native",
             environment: ["ARSENAL_SUPPORT_DIR": paths.support.path], log: paths.support.appendingPathComponent("status-gap.log"))
     }
 }

@@ -168,7 +168,7 @@ enum SettingControl {
         }
     }
 
-    /// A small symbol button (voice preview, random seed, choose a file, restore defaults).
+    /// A small symbol button (random seed, choose a file).
     struct Glyph: NSViewRepresentable {
         let symbol: String; let tooltip: String; var label: String?; var enabled = true
         /// Drawn against the frame's trailing edge (a glyph that ends a row) instead of centred.

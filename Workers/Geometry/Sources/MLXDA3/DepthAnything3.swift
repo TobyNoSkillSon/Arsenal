@@ -16,8 +16,6 @@ public struct DA3Outputs: OptionSet, Sendable {
     public static let rayConfidence = DA3Outputs(rawValue: 1 << 3)
     public static let sky = DA3Outputs(rawValue: 1 << 4)
 
-    public static let depthOnly: DA3Outputs = [.depth]
-    public static let depthWithConfidence: DA3Outputs = [.depth, .depthConfidence]
     public static let all: DA3Outputs = [.depth, .depthConfidence, .ray, .rayConfidence, .sky]
 }
 
@@ -60,11 +58,9 @@ public class DepthAnything3: Module {
         let H = x.dim(2)
         let W = x.dim(3)
 
-        let feats = DA3Profiler.measure("  backbone", sync: { MLX.eval($0.map { $0.0 }) }) {
-            backbone(x, refViewStrategy: refViewStrategy, checkpoint: {}).0
-        }
+        let feats = backbone(x, refViewStrategy: refViewStrategy, checkpoint: {}).0
 
-        let output: [String: MLXArray] = DA3Profiler.measure("  head", sync: { MLX.eval($0) }) {
+        let output: [String: MLXArray] = {
             if let dualHead = head as? DualDPT {
                 return dualHead.callAsFunction(feats: feats, H: H, W: W)
             } else if let dptHead = head as? DPT {
@@ -72,7 +68,7 @@ public class DepthAnything3: Module {
             } else {
                 fatalError("Unknown head type")
             }
-        }
+        }()
         return Self.processMonoSky(output)
     }
 
@@ -146,12 +142,10 @@ public class DepthAnything3: Module {
         let W = x.dim(3)
 
         // Backbone: extract multi-scale features
-        let feats = DA3Profiler.measure("  backbone", sync: { MLX.eval($0.map { $0.0 }) }) {
-            backbone(x, refViewStrategy: refViewStrategy, checkpoint: {}).0
-        }
+        let feats = backbone(x, refViewStrategy: refViewStrategy, checkpoint: {}).0
 
         // Head: decode features to depth
-        let output: [String: MLXArray] = DA3Profiler.measure("  head", sync: { MLX.eval($0) }) {
+        let output: [String: MLXArray] = {
             if let dualHead = head as? DualDPT {
                 return dualHead.callAsFunction(feats: feats, H: H, W: W, outputs: requestedOutputs)
             } else if let dptHead = head as? DPT {
@@ -159,20 +153,12 @@ public class DepthAnything3: Module {
             } else {
                 fatalError("Unknown head type")
             }
-        }
+        }()
         return Self.processMonoSky(output)
     }
 }
 
 // MARK: - Factory
-
-/// Build a DepthAnything3 model from a config name.
-///
-/// - Parameter configName: One of "da3-small", "da3-base", "da3-large", "da3-giant", "da3mono-large"
-/// - Returns: Uninitialized model (use `loadModel` for weights)
-public func buildModel(configName: String) -> DepthAnything3 {
-    return buildModel(config: DA3Config.fromName(configName))
-}
 
 public func buildModel(config cfg: DA3Config) -> DepthAnything3 {
     let bb = cfg.backbone

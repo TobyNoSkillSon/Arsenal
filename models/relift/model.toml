@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: MIT
+schema = 3
+id = "relift"
+name = "ReLift"
+architecture = "relift"
+kind = "perception"
+params = "153M"
+publisher = "Technion and NVIDIA"
+released = 2026
+suggested = false
+summary = "A video to the 3D path of every tracked point, including while it is hidden."
+description = "ReLift (Singer, Khriesh, Rotstein, Kasten and Litany; Technion and NVIDIA, 2026) turns a dense 2D point tracker and a video depth and camera model into 3D trajectories: tracked pixels are lifted along their camera rays at the predicted depth, and a 19.1M-parameter transformer, the corrector, repairs the lifted paths and fills them in where the tracker lost the point. Arsenal runs it with AllTracker (Harley et al., MIT) for the 2D tracks and Solv3R (UBC, Wayve and Sony) for depth and cameras of every frame. The corrector was trained on PointOdyssey; with AllTracker and VGGT-Omega it scores 86.57 mean APD3D on the WorldTrack benchmark (paper Table 1)."
+purpose = "Video to 3D point tracks"
+good_for = [
+  "3D trajectories of a grid of points (or chosen points) of the first frame through up to 84 frames, in the first camera's coordinates",
+  "Points that are hidden for a while: their path is filled in, and each frame says whether the tracker saw the point",
+  "Camera poses and intrinsics per frame, with the 2D tracks in video pixels, for match-moving or motion analysis",
+  "A preview video of the tracks projected into every frame",
+]
+limits = [
+  "Relative scale: distances are consistent within one result but not in metres",
+  "Points come from the first frame only; things that enter later are not tracked",
+  "Depth and cameras come from Solv3R, not the paper's DA3 nested giant; clips over 32 frames are solved in windows that share the first frame, joined by its depth scale",
+  "At most 84 frames per request (the corrector's training window); frames are processed at 504 pixels on the long side",
+  "Weights of the depth and camera model (Solv3R) are for non-commercial research and evaluation only (NVIDIA License)",
+  "Rotated videos are turned upright; mirrored videos are refused",
+  "Checked per component against the makers' code (AllTracker on 24 frames at 256 x 232, the corrector on synthetic tracks) and on one 48-frame clip; not benchmarked here",
+]
+languages = ["mul"]
+tasks = ["video-point-tracking", "depth-estimation"]
+tools = ["operation"]
+assets = ["solv3r", "relift-corrector"]
+
+[links]
+homepage = "https://relift3d.github.io/"
+paper = "https://arxiv.org/abs/2610.42136"
+code = "https://github.com/ReLift3D/ReLift"
+
+[facets]
+modalities_in = ["video"]
+modalities_out = ["video"]
+
+[licence]
+spdx = "LicenseRef-NVIDIA-License"
+name = "NVIDIA License (non-commercial), through the Solv3R front end"
+commercial = false
+conditions = "The ReLift corrector and AllTracker are MIT, but the depth and camera front end, Solv3R, ships weights built on NVIDIA's DVLT that may be used only non-commercially, for research or evaluation; redistribution must carry the NVIDIA License and keep its notices."
+url = "https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE"
+
+# AllTracker (aharley/alltracker), the released full model; FP32, cast to FP16 at Get.
+[weights]
+repo = "aharley/alltracker"
+revision = "c8ba31225828cab9ec512d0627f0f826e641a877"
+dtype = "fp32"
+files = ["alltracker.pth"]
+[weights.sha256]
+"alltracker.pth" = "ffd9ebcfb6d206d594b646999a150540f92c049cf9b2bf940facf7123f62aa1d"
+[weights.bytes]
+"alltracker.pth" = 66005722
+
+[derive]
+fp16 = "cast:geometry-relift-v1"
+
+[[asset]]
+id = "solv3r"
+repo = "jgkwak/solv3r"
+repo_type = "model"
+into = "components/solv3r"
+revision = "c95998a2458e49232b2fbef7a247a2de9edb03fe"
+files = ["solv3r.safetensors"]
+licence = "LicenseRef-NVIDIA-License"
+
+[asset.sha256]
+"solv3r.safetensors" = "3cf9f215e6fee4639547cea482081be8103f7be5fdea57f58c795f552a624cb4"
+[asset.bytes]
+"solv3r.safetensors" = 469484684
+
+# The ReLift corrector is released only on GitHub (ReLift3D/ReLift v1.0, tag commit f940c103; MD5 644f9f92 as the makers'
+# configs/weights.yaml pins it): a pinned-URL asset, verified by its sha256 and size.
+[[asset]]
+id = "relift-corrector"
+repo = "ReLift3D/ReLift"
+repo_type = "url"
+into = "components/relift-corrector"
+revision = "f940c103274943d0e7081cbe1eec9df17d8ae23b"
+files = ["released_checkpoint.pt"]
+licence = "MIT"
+
+[asset.sha256]
+"released_checkpoint.pt" = "29b93f3241f5282a5d6dd61e8f0e2f7b218991ec7d2845a16cf30e2f075c9e26"
+[asset.bytes]
+"released_checkpoint.pt" = 76634315
+[asset.urls]
+"released_checkpoint.pt" = "https://github.com/ReLift3D/ReLift/releases/download/v1.0/released_checkpoint.pt"
+
+[selection]
+default = "native"
+
+[[runner]]
+name = "native"
+language = "swift"
+worker = "geometry"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+
+[[op]]
+name = "track_points_3d"
+title = "Track points in 3D"
+input = "ops/track_points_3d.input.json"
+output_schema = "ops/track_points_3d.output.json"
+output = "file"
+stream = false
+timeout_s = 900
+first_response_timeout_s = 900
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"

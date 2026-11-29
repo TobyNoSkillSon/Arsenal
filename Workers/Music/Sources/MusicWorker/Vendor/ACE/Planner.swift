@@ -37,14 +37,6 @@ struct PlannerSettings: Sendable, Equatable {
 }
 
 // What the planner wrote.
-struct PlannerOutput: Sendable {
-    var metadata: PlannedMetadata
-    var reasoningText: String
-    var codes: [Int]
-    var reasoningSeconds: Double
-    var codesSeconds: Double
-    var reasoningTokens: Int
-}
 
 // The 5 Hz LM with its tokenizer and constraint vocabulary.
 final class Planner {

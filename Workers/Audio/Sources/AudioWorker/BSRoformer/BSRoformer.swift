@@ -6,6 +6,7 @@ import Foundation
 import MLX
 import MLXFast
 import MLXNN
+import VellaSTT
 
 struct BSRoformerConfig: Equatable {
     var dim = 512

@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "$defs": {
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65536
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Width, height in pixels."
+    }
+  },
+  "properties": {
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "application/octet-stream",
+              "video/mp4"
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967296
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "mime"
+        ],
+        "additionalProperties": false
+      },
+      "description": "tracks (safetensors: points_3d [N,T,3] float32, raw_3d [N,T,3] float16, points_2d [N,T,2] float32, visibility [N,T] float16, visible [N,T] uint8, query [N,2], camera_poses [T,4,4], intrinsics [T,3,3], times [T]), then preview (mp4) when asked."
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 84
+    },
+    "points": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "frame_indices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 3,
+      "maxItems": 84
+    },
+    "video_size": {
+      "$ref": "#/$defs/size"
+    },
+    "grid_size": {
+      "$ref": "#/$defs/size"
+    },
+    "fps": {
+      "type": "number",
+      "minimum": 0
+    },
+    "scale": {
+      "type": "string",
+      "enum": [
+        "relative"
+      ]
+    },
+    "depth_scale": {
+      "type": "number",
+      "description": "Median depth of the first frame, in the result's units."
+    },
+    "observed_fraction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Share of point-frames the 2D tracker saw; the rest were filled in."
+    },
+    "invalid_points": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Points without valid depth in the first frame; they keep the raw lift."
+    },
+    "convention": {
+      "type": "string"
+    },
+    "solver_calls": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "maxItems": 3,
+      "description": "Solv3R solver calls per window of at most 32 frames."
+    }
+  },
+  "required": [
+    "files",
+    "frames",
+    "points",
+    "frame_indices",
+    "video_size",
+    "grid_size",
+    "fps",
+    "scale",
+    "depth_scale",
+    "observed_fraction",
+    "invalid_points",
+    "convention",
+    "solver_calls"
+  ],
+  "additionalProperties": false
+}

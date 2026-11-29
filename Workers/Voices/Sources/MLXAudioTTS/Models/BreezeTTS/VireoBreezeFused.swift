@@ -7,7 +7,7 @@ import MLXNN
 /// the buffer inside a lazy frame, SDPA, the head-transpose copy, o, add, RMSNorm, gate/up, SiLU, multiply, down,
 /// add); at M = 1–2 each costs a few µs of latency on the dependent chain, 12 layers × 14 steps per codec frame.
 /// Here the layer runs 14 (measured: the attention kernel and the compiled SiLU-gate pay; a residual-add + RMSNorm
-/// kernel did not, lab/perf/NOTES.md):
+/// kernel did not):
 /// - `attention`: RoPE of q and of the new k, attention over the cached positions plus the new one, float softmax,
 ///   and the new frame-sized KV buffers (old positions + the new one) in one dispatch (one simdgroup per row and query
 ///   head; the first head of each KV group writes the buffers). RoPE replays MLX's `rope_single` (inverse frequency

@@ -123,7 +123,7 @@ import Testing
         for site in sites {
             app.menuWillOpen(app.menu); menu.delegate?.menuWillOpen?(menu)
             switch site {
-            case .removeConfirmation: _ = app.table.confirmRemove(row)
+            case .removeConfirmation: _ = app.table.confirmDeleteWeights(row, 0)
             case .codeConfirmation: _ = app.table.confirmCode(row)
             case .filePicker: _ = app.table.pickFile(row, SettingState(declaration: ["id": "path", "title": "PRIVATE-SETTING-TEXT", "type": "path"], value: ""))
             case .modelBrowser: app.table.openBrowser()

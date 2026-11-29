@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Vella's FastPathGate (Projects/Vella/Worker/Sources/MLXAudioSTT/Gate/FastPathGate.swift), reduced to its one-time
+// Vella's FastPathGate (Vella `Worker/Sources/MLXAudioSTT/Gate/FastPathGate.swift` at 6d311195), reduced to its one-time
 // token check. Vella runs the check in a child process with a 45 s deadline and a retry budget; here it runs inside the
 // worker's Load, on one short clip.
 import CryptoKit

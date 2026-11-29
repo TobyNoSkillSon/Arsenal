@@ -36,13 +36,13 @@ public final class TransformerBlock: Module {
 
     public func callAsFunction(
         _ vidIn: MLXArray, _ txtIn: MLXArray, emb: MLXArray,
-        vidShape: [[Int]], txtLen: Int
+        vidShape: [[Int]], txtLen: Int, fast: SeedVR2FastPath? = nil
     ) -> (MLXArray, MLXArray) {
         var vid = vidIn, txt = txtIn
 
         var vidAttn = ada.modulateVid(rmsNormOnes(vid, eps: eps), emb, .attn, .modIn)
         var txtAttn = ada.modulateTxt(rmsNormOnes(txt, eps: eps), emb, .attn, .modIn)
-        (vidAttn, txtAttn) = attn(vidAttn, txtAttn, vidShape: vidShape, txtLen: txtLen)
+        (vidAttn, txtAttn) = attn(vidAttn, txtAttn, vidShape: vidShape, txtLen: txtLen, fast: fast)
         vidAttn = ada.modulateVid(vidAttn, emb, .attn, .modOut)
         txtAttn = ada.modulateTxt(txtAttn, emb, .attn, .modOut)
         // swiftlint:disable:next shorthand_operator

@@ -1,7 +1,7 @@
 Third-party notices for arsenal-worker-decisions
 
-Copied from Projects/Verdict/Resources/THIRD_PARTY_NOTICES.txt @ f8177ed: this worker links exactly Verdict's
-package set (Package.resolved pins identical). Each licence or notice is reproduced verbatim from the pinned
+Copied from Verdict's Resources/THIRD_PARTY_NOTICES.txt @ f8177ed: this worker links Verdict's package set (the
+shipped pins are those of Workers/Package.resolved). Each licence or notice is reproduced verbatim from the pinned
 checkout. Verdict itself (Apache-2.0, Copyright 2026 Arsenal contributors): LICENSE-verdict and NOTICE.
 
 ==============================================================================

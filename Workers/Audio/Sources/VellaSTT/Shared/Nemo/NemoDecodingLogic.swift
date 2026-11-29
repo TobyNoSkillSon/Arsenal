@@ -14,30 +14,6 @@ struct NemoDecodingLogic {
         let emittedToken: Bool
     }
 
-    struct CTCSpan: Sendable, Equatable {
-        let token: Int
-        let startFrame: Int
-        let endFrame: Int
-    }
-
-    static func rnntStep(
-        predictedToken: Int,
-        blankToken: Int,
-        time: Int,
-        newSymbols: Int,
-        maxSymbols: Int?
-    ) -> RNNTReductionResult {
-        if predictedToken == blankToken {
-            return RNNTReductionResult(nextTime: time + 1, nextNewSymbols: 0, emittedToken: false)
-        }
-
-        let nextSymbols = newSymbols + 1
-        if let maxSymbols, nextSymbols >= maxSymbols {
-            return RNNTReductionResult(nextTime: time + 1, nextNewSymbols: 0, emittedToken: true)
-        }
-        return RNNTReductionResult(nextTime: time, nextNewSymbols: nextSymbols, emittedToken: true)
-    }
-
     static func tdtStep(
         predictedToken: Int,
         blankToken: Int,
@@ -66,45 +42,4 @@ struct NemoDecodingLogic {
         )
     }
 
-    static func ctcSpans(bestTokens: [Int], blankToken: Int) -> [CTCSpan] {
-        guard !bestTokens.isEmpty else { return [] }
-
-        var spans: [CTCSpan] = []
-        var previous = -1
-        var currentStart: Int? = nil
-
-        for (t, token) in bestTokens.enumerated() {
-            if token == blankToken {
-                if previous != -1, let startFrame = currentStart {
-                    spans.append(CTCSpan(token: previous, startFrame: startFrame, endFrame: t))
-                    previous = -1
-                    currentStart = nil
-                }
-                continue
-            }
-
-            if token == previous {
-                continue
-            }
-
-            if previous != -1, let startFrame = currentStart {
-                spans.append(CTCSpan(token: previous, startFrame: startFrame, endFrame: t))
-            }
-            previous = token
-            currentStart = t
-        }
-
-        if previous != -1, let startFrame = currentStart {
-            var lastNonBlank = bestTokens.count - 1
-            for t in stride(from: bestTokens.count - 1, through: startFrame, by: -1) {
-                if bestTokens[t] != blankToken {
-                    lastNonBlank = t
-                    break
-                }
-            }
-            spans.append(CTCSpan(token: previous, startFrame: startFrame, endFrame: lastNonBlank + 1))
-        }
-
-        return spans
-    }
 }

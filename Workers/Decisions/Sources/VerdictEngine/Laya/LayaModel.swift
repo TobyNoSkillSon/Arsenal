@@ -27,9 +27,8 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
     private let bits: Int
     /// 0 and 16 both load plain fp16 Linear weights (LayaNetwork quantizes only 8 and 4), so both take the fp16 path.
     private var fp16: Bool { bits == 0 || bits == 16 }
-    /// Rows chunked in length order under the token budget: fp16, and quantized unless VERDICT_LAYA_QUANT_SORT=0.
-    /// Quantized keep exact (unbucketed) lengths, so a single item's rows match the Python worker exactly.
-    private var sorted: Bool { Self.sortByLength && (fp16 || Self.quantizedSorted) }
+    // Rows are chunked in length order under the token budget at every precision. Quantized keep exact (unbucketed)
+    // lengths, so a single item's rows match the Python worker exactly.
     public var residentBytes: Int { network.residentBytes }
     public var kernelPath: String { network.kernelPath }
     public var optimizedPathActive: Bool { prompt.hasFastTokenizer || network.windowedActive || network.smallMActive || network.exactDownActive }
@@ -49,18 +48,13 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
     /// Keyed by the question's source JSON, which fully determines both values, as exact UTF-8 bytes:
     /// String keys compare by canonical equivalence, but the Multilingual tokenizer (no normalizer)
     /// gives NFC and NFD spellings different token IDs.
-    static let sortByLength = ProcessInfo.processInfo.environment["VERDICT_LAYA_ARRIVAL_ORDER"] != "1"
-    static let tokenBudget = Int(ProcessInfo.processInfo.environment["VERDICT_LAYA_TOKEN_BUDGET"] ?? "") ?? 8192
-    static let padMultiple = Int(ProcessInfo.processInfo.environment["VERDICT_LAYA_PAD_MULTIPLE"] ?? "") ?? 16
-    static let parallelBytesFast = Int(ProcessInfo.processInfo.environment["VERDICT_LAYA_PARALLEL_BYTES"] ?? "") ?? Int.max
-    static let bucketAll = Int(ProcessInfo.processInfo.environment["VERDICT_LAYA_BUCKET"] ?? "") ?? 8
-    static let quantizedSorted = ProcessInfo.processInfo.environment["VERDICT_LAYA_QUANT_SORT"] != "0"
-    /// Rows per forward chunk (default 64, as the Python worker).
-    static let quantizedBudget = ProcessInfo.processInfo.environment["VERDICT_LAYA_QUANT_BUDGET"] != "0"
-    static let rowCap = max(1, Int(ProcessInfo.processInfo.environment["VERDICT_LAYA_ROWS"] ?? "") ?? 64)
-    static let exactSingle = Int(ProcessInfo.processInfo.environment["VERDICT_LAYA_EXACT_SINGLE"] ?? "") ?? 512
-    static let unmaskedFull = ProcessInfo.processInfo.environment["VERDICT_LAYA_UNMASKED"] != "0"
-    static let profile = ProcessInfo.processInfo.environment["VERDICT_PROFILE"] == "1"
+    static let tokenBudget = 8192
+    static let padMultiple = 16
+    static let parallelBytesFast = Int.max
+    static let bucketAll = 8
+    /// Rows per forward chunk (64, as the Python worker).
+    static let rowCap = 64
+    static let exactSingle = 512
     private var questionCache: [Data: (template: LayaPrompt.QuestionTemplate, count: Int)] = [:]
 
     /// 0 = the native fp16 weights (16 means the same).
@@ -226,7 +220,7 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
         let length = paddedLength(rows)
         // No padding in the chunk (e.g. a long row alone): full-attention layers skip the key mask
         // (−20% per global layer at 2k–8k tokens; an all-true mask changes nothing).
-        return network.launch(inputs(rows, length: length), unmasked: Self.unmaskedFull && rows.allSatisfy { $0.ids.count == length })
+        return network.launch(inputs(rows, length: length), unmasked: rows.allSatisfy { $0.ids.count == length })
     }
 
     private func inputs(_ rows: [LayaPreparedRow], length: Int) -> [MLXArray] {
@@ -249,8 +243,8 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
     var intakeLayers: Int { network.config.num_hidden_layers }
     var intakeHeadLayers: Int { network.headLayers }
 
-    /// Sequence length a chunk is padded to. fp16 rounds up to a bucket (VERDICT_LAYA_PAD_MULTIPLE, default 16, for
-    /// chunks of <= 8 rows; VERDICT_LAYA_BUCKET, default 8, above); quantized models keep exact lengths.
+    /// Sequence length a chunk is padded to. fp16 rounds up to a bucket (16 for chunks of <= 8 rows, 8 above);
+    /// quantized models keep exact lengths.
     /// Still worth it without compile (fewer distinct shapes for MLX's kernel and buffer reuse), measured
     /// 24 Sep: jobs batches 22-23% vs 42-44% helper CPU at the same items/s; single items 4.3 vs 5.1 ms
     /// CPU and 7.5 vs 7.9 ms wall p50.
@@ -266,8 +260,6 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
     private func collect(_ output: MLXArray, rows: [LayaPreparedRow], serving: Bool = true) throws -> [[Float]] {
         let count = max(2, rows.map { $0.markers.count }.max()!)
         var flat = output.asArray(Float.self)
-        if serving && OptimizedPathFault.poisons(optimized: optimizedPathActive) { flat[0] = .nan }
-        if serving && SmallMRoute.injectNaN && network.smallMActive { flat[0] = .nan }
         guard flat.allSatisfy(\.isFinite) else { throw LayaError.invalid("Non-finite model outputs; retry with dtype='float32'") }
         return rows.indices.map { Array(flat[($0 * count)..<($0 * count + count)]) }
     }
@@ -294,8 +286,6 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
 
     private func predictPass(_ groups: [RequestGroup]) throws -> [GroupResult] {
         guard groups.allSatisfy({ !$0.questions.isEmpty }) else { throw LayaError.invalid("questions must be a nonempty object") }
-        try OptimizedPathFault.check(optimized: optimizedPathActive)
-        let clock = ContinuousClock(), t0 = clock.now
         let prepared = try groups.map { try $0.questions.map(cachedQuestion) }
         var results = groups.map { Array(repeating: ItemResult.answers([:]), count: $0.items.count) }
         var answers = groups.map { Array(repeating: Answers(), count: $0.items.count) }
@@ -321,15 +311,13 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
                 }
             }
         }
-        let t1 = clock.now
-        var gpu = Duration.zero, padded = 0
         // fp16: chunk rows in length order so each 64-row forward pads only to similar lengths.
         // Not always bit-identical to the Python worker's arrival-order chunks: MLX picks matmul tiling
         // from the chunk's total size (e.g. M*N >= 2^20), so a row in a small chunk (a lone tail row) can
-        // differ in the 4th decimal (measured 11/1261 random batched items, max 0.0031; arrival order,
-        // VERDICT_LAYA_ARRIVAL_ORDER=1, matched 1261/1261). Quantized (8/4-bit) are sorted too (their results
+        // differ in the 4th decimal (measured 11/1261 random batched items, max 0.0031; arrival order
+        // matched 1261/1261). Quantized (8/4-bit) are sorted too (their results
         // depend on chunk shape: 9-set batches max |dp| 0.001, 0 changed answers; mixed requests ~2x faster).
-        let order = sorted ? rows.indices.sorted { (rows[$0].ids.count, $0) < (rows[$1].ids.count, $1) } : Array(rows.indices)
+        let order = rows.indices.sorted { (rows[$0].ids.count, $0) < (rows[$1].ids.count, $1) }
         // Double-buffered: queue chunk k+1 on the GPU before waiting for chunk k, so the CPU encodes the
         // next graph while the GPU runs the current one. Same computation, only scheduling changes.
         // At most two chunks are in flight, which bounds activation memory.
@@ -341,24 +329,16 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
                 answers[g][index][question.id] = answer(values[r], optionCount: row.markers.count, question: question)
             }
         }
-        let gpuStart = clock.now
         var inflight: ([Int], MLXArray)? = nil
         for slots in chunks(order, rows: rows) {
             let chunk = slots.map { rows[$0] }
             let output = try launch(chunk)
-            padded += chunk.count * paddedLength(chunk)
             if let (previous, previousOutput) = inflight { try finish(previous, previousOutput) }
             inflight = (slots, output)
         }
         if let (previous, previousOutput) = inflight { try finish(previous, previousOutput) }
-        gpu = clock.now - gpuStart
         for g in groups.indices {
             for i in groups[g].items.indices { if case .answers = results[g][i] { results[g][i] = .answers(answers[g][i]) } }
-        }
-        if Self.profile {
-            let total = clock.now - t0, real = rows.reduce(0) { $0 + $1.ids.count }
-            func ms(_ d: Duration) -> String { String(format: "%.1f", Double(d.components.attoseconds) / 1e15 + Double(d.components.seconds) * 1000) }
-            FileHandle.standardError.write(Data("profile \(id) items=\(states.count) rows=\(rows.count) tokens=\(real) padded=\(padded) prepare=\(ms(t1 - t0))ms forward=\(ms(gpu))ms post=\(ms(total - (t1 - t0) - gpu))ms total=\(ms(total))ms groups=\(groups.count)\n".utf8))
         }
         return groups.indices.map { GroupResult(results: results[$0], inputTokens: tokens[$0]) }
     }
@@ -380,25 +360,9 @@ public final class LayaModel: DecisionModel, KernelPathReporting, InferencePathS
         return out
     }
 
-    /// Chunks of at most 64 rows. Length-sorted, a chunk also closes when its padded size would exceed the
+    /// Chunks of at most 64 rows, length-sorted. A chunk also closes when its padded size would exceed the
     /// token budget, so a request of long items cannot allocate gigabytes of activations at once.
     private func chunks(_ order: [Int], rows: [LayaPreparedRow]) -> [[Int]] {
-        guard sorted else {
-            // Arrival order (quantized): plain 64-row chunks, except that a chunk also closes when its padded
-            // size would exceed the token budget. Only chunks holding long rows change shape; 64 rows of ~7.5k
-            // tokens otherwise peaked at 8.9 GB.
-            guard Self.quantizedBudget else { return stride(from: 0, to: order.count, by: Self.rowCap).map { Array(order[$0..<min($0 + Self.rowCap, order.count)]) } }
-            var out: [[Int]] = [], current: [Int] = [], longest = 0
-            for slot in order {
-                let length = rows[slot].ids.count
-                if !current.isEmpty && (current.count == Self.rowCap || (current.count + 1) * max(longest, length) > Self.tokenBudget) {
-                    out.append(current); current = []; longest = 0
-                }
-                current.append(slot); longest = max(longest, length)
-            }
-            if !current.isEmpty { out.append(current) }
-            return out
-        }
         var out: [[Int]] = [], current: [Int] = []
         for slot in order {
             let length = rows[slot].ids.count   // ascending, so this row sets the padded length

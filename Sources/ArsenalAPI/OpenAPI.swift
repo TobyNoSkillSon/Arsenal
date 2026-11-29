@@ -100,9 +100,11 @@ extension APIRouter {
             }
         }
         schemas["ModelRow"] = [
-            "type": "object", "required": ["id", "needsReload", "codeConsentRequired", "contentDigest"],
+            "type": "object", "required": ["id", "installed", "local", "needsReload", "codeConsentRequired", "contentDigest"],
             "properties": [
                 "id": ["type": "string"], "needsReload": ["type": "boolean"], "codeConsentRequired": ["type": "boolean"],
+                "installed": ["type": "boolean", "description": "Some precision is on this Mac; per-precision detail is in states"],
+                "local": ["type": "boolean", "description": "An unsigned folder under local-models/, not whether the model is downloaded"],
                 "contentDigest": ["type": ["string", "null"], "description": "Current local-folder digest; approve only this exact content"]
             ]
         ]

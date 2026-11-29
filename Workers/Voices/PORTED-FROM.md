@@ -1,11 +1,11 @@
 # Vireo TTS port
 
-Copied from the sibling `../Vireo` project, commit `9366da5e14dcafe846fc41565c94f4f145eaf7cc`:
+Copied from Vireo (the V-family speech app), commit `9366da5e14dcafe846fc41565c94f4f145eaf7cc`:
 
 - `Sources/VireoEngine/{MLXSpeech,FastPath,Quantization,KernelGate,RuntimeCaches}.swift`.
-- `Sources/VireoEngine/Vendor/{MLXAudioTTS,MLXAudioCodecs,MLXAudioCore,SmallMGEMM}` (DACVAE omitted).
-- Speech-only subset of `Sources/VireoCore/{Generators,Tiers,DiagnoseReport}.swift`.
-- `Resources/models.json` and `voices.json` metadata. Full upstream model metadata is retained in `metadata/models.json`; the shipped `Sources/VoicesWorker/Resources/models.json` contains only the five fields decoded by `SpeechSpec` (tested against the retained source). Developer pin/import/smoke scripts use the full metadata.
+- Vireo's vendored `MLXAudioTTS`, `MLXAudioCodecs`, `MLXAudioCore` and `SmallMGEMM`, now `Sources/{MLXAudioTTS,MLXAudioCodecs,MLXAudioCore,SmallMGEMM}` (DACVAE omitted).
+- Speech-only subset of `Sources/VireoCore/{Generators,Tiers,DiagnosticSwitches}.swift`.
+- `Resources/models.json` metadata. Full upstream model metadata is retained in `metadata/models.json`; the shipped `Sources/VoicesWorker/Resources/models.json` contains only the five fields decoded by `SpeechSpec` (tested against the retained source).
 
 Changes: remove non-TTS engines; route vendored logs to stderr; persist gates in Arsenal support, not Vireo; frame stdio instead of HTTP/playback. Numerical engine and quantization paths retained. Kernel child inherits the lock-owning worker's process group.
 
@@ -13,7 +13,7 @@ Vendor sources: mlx-audio-swift MIT `01dec7c9bdce3088a6b6b7ab9f2e403458195efb`; 
 
 ## Fish Audio Drama 3
 
-- `Sources/FishS1Codec/`: the Fish S1 DAC from mlx-audio-swift MIT `01dec7c9bdce3088a6b6b7ab9f2e403458195efb` (`Sources/MLXAudioCodecs/FishS1DAC`), rewritten to match the mlx-audio Python codec MIT `dad2087f790dfe96b07d5aac1405db4b578b411f` (`mlx_audio/codec/models/fish_s1_dac`) key for key, with its streaming decode ported. Changes: `lab/drama3-port/codec-notes.md`.
+- `Sources/FishS1Codec/`: the Fish S1 DAC from mlx-audio-swift MIT `01dec7c9bdce3088a6b6b7ab9f2e403458195efb` (`Sources/MLXAudioCodecs/FishS1DAC`), rewritten to match the mlx-audio Python codec MIT `dad2087f790dfe96b07d5aac1405db4b578b411f` (`mlx_audio/codec/models/fish_s1_dac`) key for key, with its streaming decode ported.
 - `Sources/FishDrama3/`: our port of mlx-audio `mlx_audio/tts/models/fish_drama3` at the same commit. The backbone adapts mlx-swift-lm MIT `bd4b7434e6bdb588c7ef55706ff8904cb7fd4c57` `Libraries/MLXLLM/Models/{Qwen35,Qwen3Next}.swift` to take frame embeddings, with float32 zero-centred norms as in the reference.
 - Weights and the model itself are under the Fish Audio Community License 1.0 (`models/fish-drama-3/model.toml`); no voice clip ships.
 

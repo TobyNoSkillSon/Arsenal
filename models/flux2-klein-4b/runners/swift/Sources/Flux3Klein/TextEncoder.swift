@@ -107,7 +107,7 @@ public final class Flux3QwenLayer: Module {
     @ModuleInfo var mlp: Flux3QwenMLP
     @ModuleInfo(key: "input_layernorm") var inputNorm: RMSNorm
     @ModuleInfo(key: "post_attention_layernorm") var postNorm: RMSNorm
-    init(_ c: Flux3TextConfig) {
+    public init(_ c: Flux3TextConfig) {
         _attention.wrappedValue = Flux3QwenAttention(c); _mlp.wrappedValue = Flux3QwenMLP(c)
         _inputNorm.wrappedValue = RMSNorm(dimensions: c.hidden, eps: c.eps)
         _postNorm.wrappedValue = RMSNorm(dimensions: c.hidden, eps: c.eps)

@@ -31,7 +31,11 @@ struct FolderReferenceFiguresTests {
             // Every entry cites a file that exists (the kit folder's record, or the measurements file).
             let cited = try #require(entry.peakMemoryGB.provenance?.source?.split(separator: ";").first.map(String.init))
             let citedPath = cited.hasPrefix("~/") ? NSString(string: cited).expandingTildeInPath : repo.appendingPathComponent(cited).path
-            #expect(FileManager.default.fileExists(atPath: citedPath), "\(entry.model): \(cited)")
+            // planned-models/ holds folders not yet in the catalog; the public tree does not ship it, so its citations
+            // are provenance only and the file may be absent here.
+            if !cited.hasPrefix("planned-models/") {
+                #expect(FileManager.default.fileExists(atPath: citedPath), "\(entry.model): \(cited)")
+            }
             let folder = repo.appendingPathComponent("models/" + entry.model)
             guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("model.toml").path) else { continue }
             let manifest = try shippedManifest(entry.model)

@@ -23,14 +23,18 @@ extension Mesh {
         let indices = indexValues.map { UInt32($0) }
         let state = AtlasCancellation(cancellation)
         var result = GeometryAtlas()
-        let status = positions.withUnsafeBufferPointer { p in
-            indices.withUnsafeBufferPointer { i in
-                geometry_atlas_generate(
-                    p.baseAddress, UInt32(vertexCount), i.baseAddress, UInt32(indices.count), UInt32(resolution),
-                    { pointer in
-                        guard let pointer else { return 1 }
-                        return Unmanaged<AtlasCancellation>.fromOpaque(pointer).takeUnretainedValue().check() ? 1 : 0
-                    }, Unmanaged.passUnretained(state).toOpaque(), &result)
+        // xatlas calls back with the unretained pointer for the whole generate call: keep `state` alive until it returns
+        // (Swift may otherwise release an object right after its last use, the `passUnretained` argument).
+        let status = withExtendedLifetime(state) {
+            positions.withUnsafeBufferPointer { p in
+                indices.withUnsafeBufferPointer { i in
+                    geometry_atlas_generate(
+                        p.baseAddress, UInt32(vertexCount), i.baseAddress, UInt32(indices.count), UInt32(resolution),
+                        { pointer in
+                            guard let pointer else { return 1 }
+                            return Unmanaged<AtlasCancellation>.fromOpaque(pointer).takeUnretainedValue().check() ? 1 : 0
+                        }, Unmanaged.passUnretained(state).toOpaque(), &result)
+                }
             }
         }
         defer { geometry_atlas_free(&result) }

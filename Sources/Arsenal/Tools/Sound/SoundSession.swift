@@ -75,20 +75,22 @@ struct SoundTake: Identifiable, Equatable {
     /// The take's audio, saved as `<date> <time> <model> <seed or voice>.wav`, its length and envelope read once. A batch
     /// (ACE-Step, YuE2 and MiniMax Music take `batch_size`) gives one take per song, the last one shown.
     override func deliver(_ result: OperationResult, op: OperationDescriptor, model: ModelChoice, input: JSONObject) throws {
-        let audio = result.files.filter(\.isAudio)
-        let files = audio.isEmpty ? Array(result.files.prefix(1)) : audio
+        let files = Self.takeFiles(result)
         guard !files.isEmpty else { throw Undelivered(.init(message: "The model answered without audio.", action: nil)) }
         let seed = input["seed"]?.number.flatMap(\.roundedInt), voice = input["voice"]?.string
         let text = form?.main.flatMap { input[$0.key]?.string } ?? ""
         for file in files {
+            // Read by `prepareDelivery` off the main thread; a long take's full decode never runs here.
+            let shape = AudioCache.shape(file.url)
             let url = try ToolFiles.save(file.url, into: outputDirectory, model: model.id, tag: seed.map(String.init) ?? voice ?? "", what: "sound")
-            guard let shape = AudioShape.read(url) else {
+            guard let shape else {
                 throw Undelivered(
                     .init(
                         message: "\(model.name) answered with audio Arsenal cannot read; it is saved in \(outputDirectory.lastPathComponent) as \(url.lastPathComponent).",
                         action: nil)
                 )
             }
+            AudioCache.store(shape, for: url)
             takes.append(
                 SoundTake(
                     url: url, model: model.id, modelName: model.name, operation: op.title, text: text, seed: seed, voice: voice, shape: shape,
@@ -96,6 +98,15 @@ struct SoundTake: Identifiable, Equatable {
         }
         shown = takes.last?.id
         if model.id == selected, voices == nil { listVoices() }
+    }
+
+    /// The result's takes: its audio files, or its first file when it names none as audio.
+    static func takeFiles(_ result: OperationResult) -> [ResultFile] {
+        let audio = result.files.filter(\.isAudio)
+        return audio.isEmpty ? Array(result.files.prefix(1)) : audio
+    }
+    override func prepareDelivery(_ result: OperationResult) async {
+        for file in Self.takeFiles(result) { _ = await AudioCache.load(file.url) }
     }
 
     /// A take chosen: shown, and (unless a take is being made) its words and options come back (a random seed stays

@@ -1,5 +1,5 @@
 {
- "source": "Projects/Verdict/lab/fixtures/laya-typed-decisions-0bit.json.gz",
+ "source": "Verdict lab/fixtures/laya-typed-decisions-0bit.json.gz",
  "model": "laya-typed-decisions",
  "dtype": "fp16",
  "cases": [

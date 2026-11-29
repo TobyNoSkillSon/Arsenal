@@ -5,9 +5,9 @@ import Foundation
 // `SA3Checkpoint`, which also covers Stability's official F16 MLX export; `SA3Variant` names the
 // official DiT/codec pairs (medium, small SFX).
 
-/// The Stable Audio 3 checkpoints Vireo runs from Stability's official MLX export (`sa3_mlx.py` `DIT_CHOICES` /
+/// The Stable Audio 3 checkpoints Arsenal runs from Stability's official MLX export (`sa3_mlx.py` `DIT_CHOICES` /
 /// `DECODER_CHOICES`). Each DiT family has a fixed codec: medium → SAME-L, the small DiTs → SAME-S. Encoders
-/// (`same_*_encoder_f32.npz`) are only needed for audio-to-audio and inpainting, which Vireo does not offer.
+/// (`same_*_encoder_f32.npz`) are only needed for audio-to-audio and inpainting, which Arsenal does not offer.
 public enum SA3Variant: String, Sendable, CaseIterable {
     case medium
     /// sa3-sm-sfx: the small DiT post-trained for sound effects.
@@ -29,7 +29,7 @@ public enum SA3Variant: String, Sendable, CaseIterable {
     /// Longest render: medium keeps the conditioner's 380 s (model card 6 min 20 s); the small DiTs ~2 min (Stability's
     /// model overview, `docs/guides/model-overview.md`).
     public var maxSeconds: Double { self == .medium ? SA3Audio.maxSeconds : 120 }
-    /// Files Vireo needs from `SA3Checkpoint.officialRepo`.
+    /// Files Arsenal needs from `SA3Checkpoint.officialRepo`.
     public var officialFiles: [String] {
         ["MLX/" + ditFile, "MLX/" + decoderFile, "MLX/t5gemma_f16.npz", "LICENSE.md", "LICENSE_GEMMA.md", "NOTICE"]
     }
@@ -48,7 +48,7 @@ public struct SA3Checkpoint: Sendable, Equatable {
     /// Repo holding the official 16-bit MLX export (ungated; Stability AI Community
     /// License + Gemma Terms of Use for T5Gemma).
     public static let officialRepo = "stabilityai/stable-audio-3-optimized"
-    /// Files Vireo needs from `officialRepo` for the medium model (≈5.2 GB). The rest of
+    /// Files Arsenal needs from `officialRepo` for the medium model (≈5.2 GB). The rest of
     /// the repo (ONNX, TensorRT, TFLite, CPU-AMX, encoders) is not needed.
     public static let officialMediumFiles = SA3Variant.medium.officialFiles
 
@@ -59,23 +59,6 @@ public struct SA3Checkpoint: Sendable, Equatable {
         return SA3Checkpoint(dit: mlx.appendingPathComponent(variant.ditFile),
                              decoder: mlx.appendingPathComponent(variant.decoderFile),
                              t5gemma: mlx.appendingPathComponent("t5gemma_f16.npz"))
-    }
-
-    /// aufklarer bundle layout (`aufklarer/Stable-Audio-3-DiT-Medium-MLX-8bit`):
-    /// `<bundle>/{dit_medium,same_l_decoder,t5gemma}/model.safetensors`.
-    public static func aufklarerBundle(_ root: URL) -> SA3Checkpoint {
-        SA3Checkpoint(dit: root.appendingPathComponent("dit_medium", isDirectory: true),
-                      decoder: root.appendingPathComponent("same_l_decoder", isDirectory: true),
-                      t5gemma: root.appendingPathComponent("t5gemma", isDirectory: true))
-    }
-
-    /// Standard Hugging Face hub cache snapshot for `officialRepo` at `refs/main`.
-    public static func officialInHubCache(env: [String: String] = ProcessInfo.processInfo.environment) -> SA3Checkpoint? {
-        let hub = env["HF_HUB_CACHE"] ?? (env["HF_HOME"].map { $0 + "/hub" } ?? NSHomeDirectory() + "/.cache/huggingface/hub")
-        let root = URL(fileURLWithPath: hub).appendingPathComponent("models--" + officialRepo.replacingOccurrences(of: "/", with: "--"))
-        guard let sha = try? String(contentsOf: root.appendingPathComponent("refs/main"), encoding: .utf8)
-            .trimmingCharacters(in: .whitespacesAndNewlines), !sha.isEmpty else { return nil }
-        return official(snapshot: root.appendingPathComponent("snapshots/\(sha)", isDirectory: true))
     }
 }
 

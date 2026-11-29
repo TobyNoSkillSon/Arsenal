@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import Foundation
 import ArsenalCore
-import ArsenalBench
 
 extension APIRouter {
     func control(_ request: HTTPRequest, _ connection: HTTPConnection) async throws {
@@ -121,6 +120,9 @@ extension APIRouter {
                     if row["contentDigest"] == nil { row["contentDigest"] = NSNull() }
                     if row["verification"] == nil { row["verification"] = "Not tried on this Mac yet" }
                     if row["downloadBytes"] == nil { row["downloadBytes"] = [row["selectedPrecision"] as? String ?? "bf16": row["sizeBytes"] ?? NSNull()] }
+                    // `local` alone does not mean "on this Mac". An update waits only on a precision whose files are here.
+                    let updating = (row["states"] as? [String: Any])?.values.contains { ($0 as? [String: Any])?["state"] as? String == "updateAvailable" } == true
+                    row["installed"] = APIRouter.isInstalled(row) || updating
                     return row
                 }
                 try await connection.respond(models)
@@ -128,18 +130,17 @@ extension APIRouter {
                 let models = await service.rows(), memory = await service.memory()
                 let memoryObject = try JSONSerialization.jsonObject(with: JSONEncoder().encode(memory))
                 let loaded = models.filter { $0.residentDType != nil }.map { ["id": $0.id, "kind": $0.kind, "dtype": $0.residentDType ?? $0.selectedPrecision] }
+                let sessions = try JSONSerialization.jsonObject(with: WireJSON.encode(await mcpSessionsObject()))
                 try await connection.respond([
-                    "version": Self.releaseVersion(), "build": "development", "chip": HostChip.current, "os": ProcessInfo.processInfo.operatingSystemVersionString, "port": port,
+                    "version": Self.releaseVersion(), "build": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "development", "chip": HostChip.current,
+                    "os": ProcessInfo.processInfo.operatingSystemVersionString, "port": port,
                     "pid": ProcessInfo.processInfo.processIdentifier, "api": 1,
                     "base_urls": [
                         "openai": origin + "/v1", "anthropic": origin + "/providers/anthropic", "elevenlabs": origin + "/providers/elevenlabs",
                         "replicate": origin + "/providers/replicate", "typesafe": origin + "/providers/typesafe"
-                    ], "counts": ["models": models.count, "loaded": loaded.count], "memory": memoryObject, "loaded_models": loaded
+                    ], "counts": ["models": models.count, "loaded": loaded.count], "memory": memoryObject, "loaded_models": loaded,
+                    "mcp_sessions": sessions
                 ])
-            case let path where path.hasPrefix("bench/"):
-                guard let controller = benchmarkController else { throw HTTPFailure(503, "Benchmark controller is not configured.") }
-                guard let job = await controller.status(String(path.dropFirst(6))) else { throw HTTPFailure(404, "Benchmark job not found.") }
-                try await connection.respondBytes(try JSONEncoder().encode(job), type: "application/json")
             case "catalog", "catalog/browse":
                 try await connection.respondBytes(try JSONEncoder().encode(await service.catalog(query: catalogQuery(request.query))), type: "application/json")
             case "catalog/status": try await connection.respondBytes(try JSONEncoder().encode(await service.catalogStatus()), type: "application/json")
@@ -161,7 +162,7 @@ extension APIRouter {
             try await connection.respondBytes(try JSONEncoder().encode(await service.memorySettings()), type: "application/json"); return
         }
         if path == "refresh" { try await refreshControl(connection); return }
-        guard ["get", "cancel-get", "load", "unload", "keep-hot", "delete", "bench"].contains(path) else {
+        guard ["get", "cancel-get", "load", "unload", "keep-hot", "delete"].contains(path) else {
             throw HTTPFailure(404, "Control endpoint not found.")
         }
         let body = try object(request), id = try required(body, "id")
@@ -196,12 +197,6 @@ extension APIRouter {
             guard let on = body["on"]?.bool else { throw HTTPFailure(422, "on must be a boolean.") }
             try await service.setKeepHot(id: id, on: on); try await connection.respond(["ok": true])
         case "delete": try await service.delete(id: id); try await connection.respond(["ok": true])
-        case "bench":
-            guard let controller = benchmarkController else { throw HTTPFailure(503, "Benchmark controller is not configured.") }
-            guard let request = try? JSONDecoder().decode(BenchmarkRequest.self, from: request.body) else { throw HTTPFailure(422, "Invalid benchmark request.") }
-            do { let job = try await controller.start(request); try await connection.respondBytes(try JSONEncoder().encode(job), type: "application/json", status: 202) } catch {
-                throw HTTPFailure(422, error.localizedDescription)
-            }
         default: throw HTTPFailure(404, "Control endpoint not found.")
         }
     }

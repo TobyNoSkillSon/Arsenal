@@ -23,7 +23,7 @@ Most fields have no default in the schema; where the runner has one it is given 
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `prompt` | string | yes | 1–512 characters. Upstream's `caption`: what the music is (genre, mood, instruments, production). |
+| `prompt` | string | yes | 1–10000 characters. Upstream's `caption`: what the music is (genre, mood, instruments, production). The planner reads all of it; the diffusion model's text encoder keeps the first 256 tokens of its prompt (instruction, caption and metadata), as upstream truncates. |
 | `lyrics` | string | no | Up to 100000 characters. Lyrics with section tags in square brackets, such as `[Verse]` and `[Chorus]`. Empty lyrics are treated as instrumental. |
 | `instrumental` | boolean | no | Default `false`. `true` replaces the lyrics with upstream's `[Instrumental]` marker. |
 | `language` | string | no | Default `unknown`. Upstream's `vocal_language`. One of `ar`, `az`, `bg`, `bn`, `ca`, `cs`, `da`, `de`, `el`, `en`, `es`, `fa`, `fi`, `fr`, `he`, `hi`, `hr`, `ht`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `la`, `lt`, `ms`, `ne`, `nl`, `no`, `pa`, `pl`, `pt`, `ro`, `ru`, `sa`, `sk`, `sr`, `sv`, `sw`, `ta`, `te`, `th`, `tl`, `tr`, `uk`, `ur`, `vi`, `yue`, `zh`, or `unknown` to let the planner detect it when `detect_language` is on. |

@@ -323,26 +323,6 @@ func arsenalGemma4ApplyBlockwiseBidirectionalOverlay(
     return .array(baseMask | expandedDimensions(sameBlock, axis: 1))
 }
 
-func arsenalGemma4CompactPrefixRows(features: MLXArray, validMask: MLXArray) -> MLXArray {
-    let maskRows = validMask.asArray(Bool.self)
-    let batch = validMask.dim(0)
-    let length = validMask.dim(1)
-    var rows: [MLXArray] = []
-    rows.reserveCapacity(batch)
-
-    for batchIdx in 0..<batch {
-        let start = batchIdx * length
-        let count = maskRows[start..<start + length].reduce(0) { $0 + ($1 ? 1 : 0) }
-        if count > 0 {
-            rows.append(features[batchIdx, ..<count, 0...])
-        }
-    }
-
-    guard !rows.isEmpty else {
-        return features.reshaped(-1, features.dim(-1))[..<0, 0...]
-    }
-    return concatenated(rows, axis: 0)
-}
 // MARK: - Configuration
 
 public struct ArsenalGemma4TextConfiguration: Codable, Sendable {

@@ -39,7 +39,7 @@ import SwiftUI
         init(_ e: NSEvent) { timestamp = e.timestamp; number = e.eventNumber; window = e.windowNumber }
     }
 
-    /// The first line: the model's name and Restore defaults; as tall as a table row, so the name sits level with the row's.
+    /// The first line: the model's name; as tall as a table row, so the name sits level with the row's.
     static let headerHeight: CGFloat = ModelTable.rowHeight
     /// Between the card's trailing edge and the gear's leading edge.
     static let gap: CGFloat = 4

@@ -536,11 +536,6 @@ struct RequestLine: View {
     }
 }
 
-struct StateDot: View {
-    let color: NSColor
-    var body: some View { Circle().fill(color.swiftUI).frame(width: 7, height: 7).frame(width: 16, height: 14) }
-}
-
 struct Tag: View {
     let text: String
     let p: ArsenalPalette
@@ -783,7 +778,7 @@ enum ActivityText {
     /// decimal, whole GB when asked. Every memory figure in the panel uses it, so the bar, its legend and the cards agree.
     static func gb(_ mb: Double?, decimals: Int = 1) -> String? {
         guard let mb, mb.isFinite, mb >= 0, mb < 1e12 else { return nil }
-        return String(format: "%.\(decimals)f", mb * 1e6 / 1_073_741_824)
+        return String(format: "%.\(decimals)f", MemoryDisplay.gib(decimalGB: mb / 1000))
     }
 
     /// The memory macOS reports as free: a short legend word, so "Free 71.0" never truncates; its hover names it in

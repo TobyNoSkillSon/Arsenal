@@ -4,8 +4,8 @@
 #   ARSENAL_STRICT=1             a gap, a dirty tree or a missing app --smoke is a failure (use for the review candidate)
 #   ARSENAL_PKG_COMPILE_ONLY=1   compile both release graphs and stop: nothing assembled, signed or published (scripts/ready.sh
 #                                runs it beside the test suites, so the signed build afterwards finds its compile done)
-# Signing needs "Arsenal Release Signing" (ARSENAL_SIGN_IDENTITY + ARSENAL_SIGN_KEYCHAIN): locally run this through the
-# private with-release-keychain.sh wrapper, in CI release.yml sets them (scripts/check-identity.sh).
+# Signing needs "Arsenal Release Signing" (ARSENAL_SIGN_IDENTITY + ARSENAL_SIGN_KEYCHAIN): the maintainer's release keychain
+# wrapper sets them locally, release.yml in CI (scripts/check-identity.sh). Other local builds: ARSENAL_ALLOW_OTHER_IDENTITY=1.
 # Outputs: dist/Arsenal.app, dist/Arsenal.app.sha256 (per-file sha256, verify with `cd dist && shasum -c Arsenal.app.sha256`),
 #          dist/BUILD-INFO.json, dist/Arsenal.symbols/ (unstripped binaries, to symbolicate crash reports).
 # dist/Arsenal.app is replaced only after the new candidate signed and passed its smoke; a failed build leaves the old one.
@@ -13,7 +13,7 @@ set -euo pipefail
 source "$(dirname "$0")/pkg-lib.sh"
 cd "$PKG_ROOT"
 
-# Every build and compile is heavy CPU: WORKER-RULES route it through the lock (direct by day, Vella's wrapper in a window).
+# Every build and compile is heavy CPU: one at a time per checkout, through scripts/mlock.
 if [[ -z "${ARSENAL_PKG_LOCKED:-}" && "${ARSENAL_WORK_LOCKED_ROOT:-}" != "$PKG_ROOT" ]]; then
   exec env ARSENAL_PKG_LOCKED=1 nice -n 10 scripts/mlock work pkg-build -- "$PKG_ROOT/scripts/build.sh" "$@"
 fi

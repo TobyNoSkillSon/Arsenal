@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "video": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-arsenal-file": {
+        "accept": [
+          "video/*"
+        ]
+      },
+      "x-arsenal-control": "video-picker",
+      "description": "The video. Points of its first used frame are tracked."
+    },
+    "start_frame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000,
+      "default": 0,
+      "description": "First frame to use."
+    },
+    "frame_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "default": 1,
+      "description": "Use every n-th frame."
+    },
+    "max_frames": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 84,
+      "default": 48,
+      "description": "Frames to track through (84 is the corrector's training window)."
+    },
+    "points": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16384,
+      "items": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "additionalProperties": false
+      },
+      "x-arsenal-control": "image-points",
+      "x-arsenal-image": "video",
+      "description": "Points of the first frame to track, as fractions of its width and height. Without points, a grid is tracked."
+    },
+    "grid_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "description": "Track every n-th pixel of the working grid (grown until max_points fits)."
+    },
+    "max_points": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536,
+      "default": 4096,
+      "description": "Most grid points to track."
+    },
+    "preview": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also write preview.mp4 with the tracks drawn into every frame."
+    }
+  },
+  "required": [
+    "video"
+  ],
+  "additionalProperties": false
+}

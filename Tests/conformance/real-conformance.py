@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Bounded Layer 3. Invoke one allowed model per scripts/mlock gpulock call; never downloads weights."""
+"""Bounded Layer 3. Invoke one allowed model per scripts/mlock gpulock call; never downloads weights (seed them first with
+seed-real.py)."""
 import argparse,array,io,json,math,os,pathlib,signal,subprocess,time,traceback,wave
 import httpx
 from openai import OpenAI

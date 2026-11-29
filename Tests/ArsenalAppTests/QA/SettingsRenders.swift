@@ -34,7 +34,7 @@ import SwiftUI
                 model: "qwen3.8-27b", error: "Not enough free memory for a 512K context; the model stays loaded at 256K.",
                 choices: ["context_limit": [32_768, 65_536, 131_072, 262_144, 524_288].map { .number($0) }]),
             Shot(name: "flux2-klein-4b-custom", dir: "", values: ["width": .number(1088), "steps": .number(20), "seed": .number(421_337)], model: "flux2-klein-4b"),
-            Shot(name: "kokoro-82m-loaded", dir: "", values: ["voice": .string("af_heart")], state: .loaded, voices: true, model: "kokoro-82m")
+            Shot(name: "kokoro-82m-loaded", dir: "", values: ["voice": .string("af_heart")], state: .loaded, model: "kokoro-82m")
         ]
     }
     /// A model folder's declarations, panel (nil without settings.toml), name, kind and tools.
@@ -54,7 +54,6 @@ import SwiftUI
         var values: [String: JSONValue] = [:]
         var pending: Set<String> = []
         var state: ModelState = .ready
-        var voices = false
         var runners = ["native"]
         /// The first field has keyboard focus (a field being edited).
         var focus = false
@@ -74,7 +73,6 @@ import SwiftUI
         "images": "Image model", "images/resolution": "FLUX.2 Klein 4B", "chat": "Qwen3.8 27B", "decisions": "Laya Multilingual", "voices": "Kokoro 82M",
         "voices/design": "Qwen3 TTS VoiceDesign", "sound": "Stable Audio 3 Small", "enhancement": "RE-USE", "video": "Video model"
     ]
-    static let kokoro = ["af_heart", "af_bella", "am_adam", "am_michael", "bf_emma", "bm_george"]
     static func shots() -> [Shot] {
         SettingsPanel.referenceDirectories.map { Shot(name: $0.replacingOccurrences(of: "/", with: "-"), dir: $0) } + [
             Shot(name: "images-custom", dir: "images", values: ["width": .number(1088), "steps": .number(20), "seed": .number(421_337)]),
@@ -86,7 +84,7 @@ import SwiftUI
             Shot(name: "chat-runners", dir: "chat", runners: ["native", "mlx-lm"]),
             Shot(name: "chat-single", dir: "chat", single: "context_limit"),
             Shot(name: "voices-unloaded", dir: "voices", values: ["voice": .string("af_heart")]),
-            Shot(name: "voices-loaded", dir: "voices", values: ["voice": .string("af_heart"), "speed": .number(1.2)], state: .loaded, voices: true),
+            Shot(name: "voices-loaded", dir: "voices", values: ["voice": .string("af_heart"), "speed": .number(1.2)], state: .loaded),
             Shot(name: "chat-generic", dir: "chat", panel: false),
             Shot(name: "chat-refused", dir: "chat", error: "Thinking is not supported by this runner.")
         ]
@@ -141,15 +139,10 @@ import SwiftUI
             if let choices = shot.choices[d.id] { declaration["choices"] = .array(choices) }
             return SettingState(declaration: declaration, value: shot.values[d.id] ?? d.defaultValue.map(SettingsPanel.json) ?? .null, pending: shot.pending.contains(d.id))
         }
-        // Its settings, panel and voices first (the menu sizes its columns to them when it opens; a loaded voice model
-        // then has its voices). The menu is never popped up; the render draws its view off every screen.
+        // Its settings and panel first (the menu sizes its columns to them when it opens). The menu is never popped up;
+        // the render draws its view off every screen.
         c.settings[row.id] = states
         if shot.panel, let panel = reference.panel { c.panels[row.id] = panel }
-        if shot.voices {
-            c.showVoices(
-                row.id,
-                ["voices": .array(kokoro.map { ["id": .string($0), "name": .string($0), "language": .string($0.hasPrefix("b") ? "en-GB" : "en-US")] })])
-        }
         c.openSettings(row)
         // Opening starts without an old failure: the shot's failure is the one these settings saw.
         c.rowErrors[row.id] = shot.error

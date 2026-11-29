@@ -8,6 +8,7 @@ import Foundation
 import MLX
 import MLXFast
 import MLXNN
+import VellaSTT
 
 struct MelBandRoformerConfig: Equatable {
     var dim = 384

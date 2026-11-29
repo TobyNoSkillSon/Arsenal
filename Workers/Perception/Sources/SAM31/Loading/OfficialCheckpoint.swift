@@ -336,7 +336,8 @@ enum OfficialCheckpoint {
     /// Converts the verified source file by file: the checkpoint streams tensor by tensor into `model.safetensors` in the
     /// selected half, `config.json` gets the port's form, other files are copied. A source holding only config files
     /// (a per-file cast) yields no tensors.
-    static func convert(_ context: NativeConversionContext, cancellation: NativeCancellation, dropping: Set<String>) throws -> JSONObject {
+    /// `receipt` false: a component of another model's snapshot, whose own receipt hashes these files once.
+    static func convert(_ context: NativeConversionContext, cancellation: NativeCancellation, dropping: Set<String>, receipt: Bool = true) throws -> JSONObject {
         for path in try NativeConversionContext.files(in: context.source) {
             try cancellation.check()
             let file = URL(fileURLWithPath: path).lastPathComponent
@@ -369,7 +370,7 @@ enum OfficialCheckpoint {
                 try FileManager.default.copyItem(at: source, to: target)
             }
         }
-        return try context.receipt(cancellation: cancellation)
+        return receipt ? try context.receipt(cancellation: cancellation) : [:]
     }
 
     /// Meta's config.json in the form the port reads: the checkpoint's FPN necks have no 0.5x level (the port builds one

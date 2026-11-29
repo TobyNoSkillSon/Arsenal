@@ -17,7 +17,7 @@ summary = "Black Forest Labs' 16-step image model: text to image, edits and comp
 tasks = ["text-to-image", "image-to-image"]
 languages = ["en"]
 good_for = ["Photographs, illustrations and product shots from full scene captions, up to 4 megapixels", "Text rendered inside the image: signs, labels, posters", "Editing a photo from a caption of the result, and composing up to 10 reference images", "Layout with bounding boxes written into the prompt (a JSON list of elements on a 0 to 1000 grid)"]
-limits = ["FLUX Kommunity License: non-commercial use; commercial output only for Qualifying Users under US$5M annual revenue; FLUX trademarks need permission", "Takes full scene captions: the maker says not to use it without a prompt upsampler (its 9B Pup model, not included); a short prompt gives generic images", "No negative prompt or guidance (distilled, 16 steps)", "About 31 GB of memory at 1024 x 1024 in BF16 (the maker's figure); a 20 GB download from a gated repository"]
+limits = ["FLUX Kommunity License: non-commercial use; commercial output only for Qualifying Users under US$5M annual revenue; FLUX trademarks need permission", "Takes full scene captions: write one yourself (medium and style, each subject with colours, materials and position, setting, light, framing), which replaces the maker's 9B Pup prompt upsampler (not included); a short prompt gives generic images", "No negative prompt or guidance (distilled, 16 steps)", "About 31 GB of memory at 1024 x 1024 in BF16 (the maker's figure); a 20 GB download from a gated repository"]
 
 [facets]
 modalities_in = ["text", "image"]

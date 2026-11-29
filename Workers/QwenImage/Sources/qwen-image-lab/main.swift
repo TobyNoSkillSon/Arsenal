@@ -51,14 +51,16 @@ func footprintPeakBytes() -> Int {
 }
 let gb = 1_000_000_000.0
 let startSwap = swapUsedBytes()
-/// Refuses to load when the Mac would pass 95 GB in use, and stops if swap grew by more than 1 GB since start.
+/// Refuses to load when the Mac would pass 69 % of its memory in use (95 GB on a 128 GB Mac), and stops if swap grew by more than 1 GB since start.
+let admissionLimit = Int(Double(ProcessInfo.processInfo.physicalMemory) * 0.69)
 func admit(_ label: String, expectedBytes: Int) throws {
     let inUse = macInUseBytes()
     FileHandle.standardError.write(
         Data(String(format: "[%@] Mac in use %.1f GB, expected +%.1f GB, swap %.2f GB\n", label, Double(inUse) / gb, Double(expectedBytes) / gb, Double(swapUsedBytes()) / gb).utf8)
     )
-    guard inUse + expectedBytes < 95_000_000_000 else {
-        throw LabError("\(label): \(String(format: "%.1f", Double(inUse) / gb)) GB in use + \(String(format: "%.1f", Double(expectedBytes) / gb)) GB would pass 95 GB")
+    guard inUse + expectedBytes < admissionLimit else {
+        let limit = String(format: "%.1f", Double(admissionLimit) / gb)
+        throw LabError("\(label): \(String(format: "%.1f", Double(inUse) / gb)) GB in use + \(String(format: "%.1f", Double(expectedBytes) / gb)) GB would pass \(limit) GB")
     }
     try checkSwap(label)
 }

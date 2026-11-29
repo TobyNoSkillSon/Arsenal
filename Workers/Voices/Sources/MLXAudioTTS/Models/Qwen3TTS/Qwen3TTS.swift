@@ -24,28 +24,26 @@ public final class Qwen3TTSModel: Module, SpeechGenerationModel, @unchecked Send
 
     public var cancellationRequested: (() -> Bool)?
     /// Vireo fast paths (set by the adapter after its self-test), all bit-identical:
-    /// pipelined decode loop; fused RoPE kernel (talker + code predictor); code-predictor rotary/mask tables and a
+    /// fused RoPE kernel (talker + code predictor); code-predictor rotary/mask tables and a
     /// frame-sized KV cache; fused code-predictor sampler (top-k + inverse-CDF categorical per sub-step, keys and
     /// uniform draws for all sub-steps in one dispatch).
     public struct FastOptions: Sendable, Equatable {
-        public var pipeline: Bool
         public var fusedRope: Bool
         public var predictorTables: Bool
         public var fusedSampler: Bool
-        public init(pipeline: Bool, fusedRope: Bool, predictorTables: Bool, fusedSampler: Bool = false) {
-            self.pipeline = pipeline; self.fusedRope = fusedRope; self.predictorTables = predictorTables
+        public init(fusedRope: Bool, predictorTables: Bool, fusedSampler: Bool = false) {
+            self.fusedRope = fusedRope; self.predictorTables = predictorTables
             self.fusedSampler = fusedSampler
         }
-        public static let stock = FastOptions(pipeline: false, fusedRope: false, predictorTables: false, fusedSampler: false)
+        public static let stock = FastOptions(fusedRope: false, predictorTables: false, fusedSampler: false)
         public var isStock: Bool { self == .stock }
         public var label: String {
             [fusedRope ? "fused RoPE" : nil, predictorTables ? "predictor tables" : nil,
-             fusedSampler ? "fused predictor sampler" : nil, pipeline ? "pipelined decode" : nil]
+             fusedSampler ? "fused predictor sampler" : nil]
                 .compactMap { $0 }.joined(separator: " + ")
         }
     }
     public private(set) var fastOptions = FastOptions.stock
-    var fastPipeline: Bool { fastOptions.pipeline }
 
     public func setFastOptions(_ options: FastOptions) {
         fastOptions = options
@@ -455,59 +453,6 @@ public final class Qwen3TTSModel: Module, SpeechGenerationModel, @unchecked Send
             }
         }
 
-        if fastPipeline {
-            // Vireo fast path: step N+1 is built from step N's still-lazy tokens and queued before step N is read,
-            // so graph building overlaps the GPU. Same ops and sampler key order as the loop below; the repetition
-            // penalty reads the first-codebook history as a lazy array (duplicates scatter identical values).
-            struct Pending { let token: MLXArray; let isEOS: MLXArray; let codes: MLXArray; let next: MLXArray; let check: MLXArray }
-            func build(_ input: MLXArray, step: Int, history: MLXArray?) -> Pending {
-                let (logits, hidden) = talker(input, cache: cache)
-                let nextToken = sampleToken(logits, temperature: temperature, topP: topP, topK: topK,
-                                            repetitionPenalty: repetitionPenalty, generatedTokenArray: history,
-                                            suppressTokens: suppressTokens, eosTokenId: eosTokenId, minP: minP)
-                let isEOS = nextToken .== eosTokenArray
-                var codeTokens = [nextToken]
-                let codeHidden = hidden[0..., (-1)..., 0...]
-                for layerCache in codeCache { _ = layerCache.trim(layerCache.offset) }
-                let draws = fusedSampler ? VireoFusedSampler.draw(steps: cpSteps) : nil
-                for codeIdx in 0 ..< talkerConfig.numCodeGroups - 1 {
-                    let codeInput = codeIdx == 0
-                        ? concatenated([codeHidden, talker.getInputEmbeddings()(nextToken)], axis: 1)
-                        : talker.codePredictor.codecEmbedding[codeIdx - 1](codeTokens.last!)
-                    let (codeLogits, _, _) = talker.codePredictor(codeInput, cache: codeCache, generationStep: codeIdx)
-                    codeTokens.append(sampleCode(codeLogits, draws: draws, step: codeIdx))
-                }
-                let textEmbed = step < trailingTextHidden.dim(1)
-                    ? trailingTextHidden[0..., step ..< (step + 1), 0...] : ttsPadEmbed
-                var codecEmbed = talker.getInputEmbeddings()(nextToken)
-                for (i, code) in codeTokens.dropFirst().enumerated() {
-                    codecEmbed = codecEmbed + talker.codePredictor.codecEmbedding[i](code)
-                }
-                let pending = Pending(token: nextToken, isEOS: isEOS, codes: concatenated(codeTokens, axis: 1),
-                                      next: textEmbed + codecEmbed, check: logits.sum())
-                asyncEval(pending.next, pending.isEOS, pending.codes, pending.check)
-                return pending
-            }
-            var history: MLXArray? = nil
-            var pending = build(inputEmbeds, step: 0, history: nil)
-            for step in 0 ..< effectiveMaxTokens {
-                try Task.checkCancellation(); if cancellationRequested?() == true { throw CancellationError() }
-                let extended = history.map { concatenated([$0, pending.token], axis: 1) } ?? pending.token
-                let following = step + 1 < effectiveMaxTokens ? build(pending.next, step: step + 1, history: extended) : nil
-                let tokenId = Int(pending.token[0, 0].item(Int32.self))
-                guard pending.check.item(Float.self).isFinite else { throw FastPathFailure("Qwen3-TTS: non-finite logits at step \(step)") }
-                if step == 0 { firstStepMS = Date().timeIntervalSince(startTime) * 1000 }
-                onToken?(tokenId)
-                if pending.isEOS.item(Bool.self) { break }
-                history = extended
-                generatedCodebookTokens.append(tokenId)
-                generatedCodes.append(pending.codes)
-                streamIfDue()
-                if step > 0, step % 50 == 0 { Memory.clearCache() }
-                guard let following else { break }
-                pending = following
-            }
-        } else {
         for step in 0 ..< effectiveMaxTokens {
             try Task.checkCancellation(); if cancellationRequested?() == true { throw CancellationError() }
             // Forward pass through talker
@@ -592,7 +537,6 @@ public final class Qwen3TTSModel: Module, SpeechGenerationModel, @unchecked Send
             if step > 0, step % 50 == 0 {
                 Memory.clearCache()
             }
-        }
         }
 
         try Task.checkCancellation(); if cancellationRequested?() == true { throw CancellationError() }
@@ -949,8 +893,8 @@ public final class Qwen3TTSModel: Module, SpeechGenerationModel, @unchecked Send
             // The speaker encoder runs on a Float32 mel, so its embedding is Float32. Concatenated as is, it
             // promoted the whole prompt, the KV cache and every later step to Float32 (BF16 weights cast per
             // matmul): 64 vs 21 ms per step on M5 Max (Vireo perf, 2026-09-26). Upstream mlx-audio (Python)
-            // casts it to the embedding dtype for the same reason. VIREO_QWEN_F32_SPEAKER=1 keeps the old path.
-            let speakerEmbed = (VireoModelSwitches.qwenF32Speaker ? speakerEmbedding : speakerEmbedding.asType(codecPrefixEmbed.dtype)).reshaped(1, 1, -1)
+            // casts it to the embedding dtype for the same reason.
+            let speakerEmbed = speakerEmbedding.asType(codecPrefixEmbed.dtype).reshaped(1, 1, -1)
             codecPrefixEmbed = concatenated([codecPrefixEmbed, speakerEmbed, codecPrefixSuffix], axis: 1)
         } else {
             codecPrefixEmbed = concatenated([codecPrefixEmbed, codecPrefixSuffix], axis: 1)
@@ -1139,7 +1083,6 @@ public final class Qwen3TTSModel: Module, SpeechGenerationModel, @unchecked Send
         topK: Int = 50,
         repetitionPenalty: Float = 1.0,
         generatedTokens: [Int]? = nil,
-        generatedTokenArray: MLXArray? = nil,
         suppressTokens: [Int]? = nil,
         eosTokenId: Int? = nil,
         minP: Float = 0.0
@@ -1166,14 +1109,6 @@ public final class Qwen3TTSModel: Module, SpeechGenerationModel, @unchecked Send
                 )
                 logitsSlice = putAlong(logitsSlice, tokenIds, values: penalized, axis: -1)
             }
-        }
-
-        // Vireo: the same penalty from a lazy token history [1, n] (pipelined loop). Repeated ids gather and
-        // scatter identical values, so the result equals the unique-set version above.
-        if let tokenIds = generatedTokenArray, tokenIds.size > 0, repetitionPenalty != 1.0 {
-            let selected = takeAlong(logitsSlice, tokenIds, axis: -1)
-            let penalized = which(selected .< 0, selected * repetitionPenalty, selected / repetitionPenalty)
-            logitsSlice = putAlong(logitsSlice, tokenIds, values: penalized, axis: -1)
         }
 
         // Greedy if temperature 0

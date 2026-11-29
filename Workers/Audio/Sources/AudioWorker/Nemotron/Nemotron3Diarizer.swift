@@ -439,14 +439,6 @@ public final class Nemotron3StreamingSession {
         processedProbabilityFrames = frames
     }
 
-    public static func firstConfirmationSampleCount(
-        coreEncoderFrames: Int = 6,
-        rightContextEncoderFrames: Int = 7
-    ) -> Int {
-        (coreEncoderFrames + rightContextEncoderFrames) * 8 * 160
-            + marginMelFrames * 160
-    }
-
     private func drain(flushing: Bool) throws {
         let hop = config.hopLength
         let stride = config.subsamplingFactor

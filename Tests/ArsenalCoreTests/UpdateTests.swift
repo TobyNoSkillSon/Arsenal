@@ -152,4 +152,47 @@ struct UpdateTests {
         #expect(!FileManager.default.fileExists(atPath: root.path))
         defaults.removePersistentDomain(forName: root.lastPathComponent)
     }
+    /// An update published since the last check went unseen for days, because the check ran only every
+    /// three days. Every launch now checks once shortly after opening, even when the last check was recent.
+    @MainActor @Test func launchChecksOnceEvenWhenTheLastCheckIsRecent() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("arsenal-update-launch-\(UUID().uuidString)")
+        let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent))
+        defer { defaults.removePersistentDomain(forName: root.lastPathComponent) }
+        let recent = Date().addingTimeInterval(-3600)
+        defaults.set(recent, forKey: "update.lastCheck.v3")
+        let hooks = UpdateServiceHooks(acquireIdle: { throw UpdateFailure("Must not acquire") }, releaseIdle: {}, restore: { _ in })
+        // Nothing listens on the discard port, so the check fails at once; what matters is that it was made.
+        let source = try UpdateSource(testServer: URL(string: "http://127.0.0.1:9/releases/latest")!)
+        let controller = UpdateController(
+            support: root, hooks: hooks, currentVersion: "1.0.5", defaults: defaults, testSource: source, launchCheckDelay: .milliseconds(10), quit: {})
+        controller.start()
+        await controller.waitForLaunchCheck()
+        #expect(controller.launchChecks == 1)
+        let checked = try #require(defaults.object(forKey: "update.lastCheck.v3") as? Date)
+        #expect(checked > recent)
+        #expect(controller.lastCheckFailure != nil)
+        #expect(controller.state == .none) // A failed background check stays quiet.
+
+        // A second start in the same launch and the periodic run both leave it at one.
+        controller.start()
+        await controller.waitForLaunchCheck()
+        await controller.checkForUpdates(background: true)
+        #expect(controller.launchChecks == 1)
+        #expect(defaults.object(forKey: "update.lastCheck.v3") as? Date == checked)
+        controller.stop()
+        #expect(UpdateController.launchCheckDelay == .seconds(15))
+    }
+    @MainActor @Test func stoppingBeforeTheLaunchCheckSkipsIt() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("arsenal-update-launch-\(UUID().uuidString)")
+        let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent))
+        defer { defaults.removePersistentDomain(forName: root.lastPathComponent) }
+        let hooks = UpdateServiceHooks(acquireIdle: { throw UpdateFailure("Must not acquire") }, releaseIdle: {}, restore: { _ in })
+        let source = try UpdateSource(testServer: URL(string: "http://127.0.0.1:9/releases/latest")!)
+        let controller = UpdateController(
+            support: root, hooks: hooks, currentVersion: "1.0.5", defaults: defaults, testSource: source, launchCheckDelay: .seconds(30), quit: {})
+        controller.start(); controller.stop()
+        await controller.waitForLaunchCheck()
+        #expect(controller.launchChecks == 0)
+        #expect(defaults.object(forKey: "update.lastCheck.v3") == nil)
+    }
 }

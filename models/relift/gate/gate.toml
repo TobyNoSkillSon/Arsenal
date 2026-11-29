@@ -1,0 +1,6 @@
+schema = 1
+id = "relift-native-v1"
+reference_runner = "pinned-vendor-gpu-half"
+precision = "fp16"
+independent_vendor_qualified = false
+passing_requires = ["Exact tensor inventories and layouts (ReLiftTests)", "Lift and corrector inputs against the makers' CPU code (ReLiftTests)", "Half learned parameters", "Random-weight operation through the worker", "Per-component parity with aharley/alltracker and ReLift3D/ReLift on captured FP16 MPS tensors (log/001-port.md)"]

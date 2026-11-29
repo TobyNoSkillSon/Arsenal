@@ -21,7 +21,6 @@ struct MCPCopy: Sendable, Equatable {
 /// actor, against a deadline, so a privacy prompt or a slow disk never stalls other requests.
 extension APIRouter {
     nonisolated var inboxRoot: URL { support.appendingPathComponent("inbox") }
-    nonisolated var mcpJobsRoot: URL { support.appendingPathComponent("jobs", isDirectory: true) }
 
     /// Checks every path in `value` and, when `importing`, clones external files into the inbox and rewrites the paths.
     /// Returns the rewritten value and the copies a job must still make.

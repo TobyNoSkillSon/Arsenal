@@ -416,7 +416,7 @@ public actor BlobStore {
     /// A released blob that could not be unlinked now (a snapshot was unreadable, or a Get reserved it) stays for the
     /// orphan sweep, but loses its verification record unless a readable snapshot still uses it: a later Get or run then
     /// treats it as missing and asks for the download again, instead of restoring the deleted weights without the user's
-    /// yes and calling it a download (core review, 2 Nov: DDColor came back after an HTTP delete).
+    /// yes and calling it a download.
     private func forgetWithheld(_ released: Set<String>) {
         let counts = referenceScan().counts
         for hash in released.map({ $0.lowercased() }) where ModelManifest.isHex(hash, count: 64) && counts[hash] == nil {

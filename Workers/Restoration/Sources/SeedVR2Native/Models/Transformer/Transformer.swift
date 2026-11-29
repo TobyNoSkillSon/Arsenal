@@ -44,7 +44,8 @@ public final class SeedVR2Transformer: Module {
     }
 
     /// vid [B,Cin,T,H,W], txt [B,Lt,txtInDim], timestep scalar. Returns [B,Cout,T,H,W].
-    public func callAsFunction(_ vidIn0: MLXArray, _ txt0: MLXArray, timestep: MLXArray) -> MLXArray {
+    public func callAsFunction(_ vidIn0: MLXArray, _ txt0: MLXArray, timestep: MLXArray, fast: SeedVR2FastPath? = nil) -> MLXArray {
+        fast?.reset(); defer { fast?.reset() }
         var txt = txtIn(txt0)
         let txtLen = txt.shape[1]
         var (vid, vidShape) = vidIn(vidIn0) // [B,L,dim], [[t,h,w]]
@@ -52,7 +53,7 @@ public final class SeedVR2Transformer: Module {
         emb = emb.reshaped([-1, vidDim, 2, 3])
 
         for block in blocks {
-            (vid, txt) = block(vid, txt, emb: emb, vidShape: [vidShape], txtLen: txtLen)
+            (vid, txt) = block(vid, txt, emb: emb, vidShape: [vidShape], txtLen: txtLen, fast: fast)
         }
 
         vid = vidOutNorm(vid)

@@ -44,25 +44,16 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
     private struct QuestionInfo { let keys: [String]; let texts: [String]; let nullRow: VonPreparedRow?; var null: Float? }
     private var questionCache: [Data: QuestionInfo] = [:]
 
-    // A/B switches for performance experiments; defaults are the measured best.
-    static let env = ProcessInfo.processInfo.environment
+    // Defaults are the measured best.
     /// Zero selects the stored half tier; FP32 is never executable.
     public static let precisions: Set<Int> = [0, 16, 8, 4]
     public static let precisionMessage = "Von precision must be 16, 8 or 4 bits (0 selects half)"
-    static let sortByLength = env["VERDICT_VON_ARRIVAL_ORDER"] != "1"
-    static let tokenBudget = Int(env["VERDICT_VON_TOKEN_BUDGET"] ?? "") ?? 8192
-    static let rowCap = max(1, Int(env["VERDICT_VON_ROWS"] ?? "") ?? 64)
-    /// Length bucket for chunks of > 8 rows. f32 is compute-bound (non-NAX GEMMs): exact lengths, jobs +7.6% vs
-    /// 8-token buckets (2 A/B repeats); half precision keeps Laya's 8 (shape reuse).
-    static let bucketOverride = Int(env["VERDICT_VON_BUCKET"] ?? "")
-    private var bucketAll: Int { Self.bucketOverride ?? (network.dtype == .float32 ? 1 : 8) }
-    static let padMultiple = Int(env["VERDICT_VON_PAD_MULTIPLE"] ?? "") ?? 16
-    static let exactSingle = Int(env["VERDICT_VON_EXACT_SINGLE"] ?? "") ?? 512
-    static let cacheNull = env["VERDICT_VON_NULL_CACHE"] != "0"
-    static let doubleBuffer = env["VERDICT_VON_DOUBLE_BUFFER"] != "0"
-    static let libraryTokenizer = env["VERDICT_VON_TOKENIZER"] == "library"
-    static let profile = env["VERDICT_PROFILE"] == "1"
-    static let trace = env["VERDICT_VON_PARITY_TRACE"] == "1"
+    static let tokenBudget = 8192
+    static let rowCap = 64
+    /// Length bucket for chunks of > 8 rows: Laya's 8 (shape reuse).
+    private let bucketAll = 8
+    static let padMultiple = 16
+    static let exactSingle = 512
 
     public init(id: String, snapshot: URL, bits: Int = 0, recipe: KernelRecipe = .fast) throws {
         guard ["von-1.1","von-1.2"].contains(id) else { throw VonError.invalid("Unknown Von model '\(id)'") }
@@ -74,7 +65,7 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
         self.configData = configData; self.tokenData = tokenData
         let config = try JSONSerialization.jsonObject(with: configData) as? [String: Any] ?? [:]
         guard let mask = config["mask_token"] as? String, let sep = config["sep_token"] as? String else { throw VonError.invalid("Von tokenizer is missing MASK/SEP") }
-        if !Self.libraryTokenizer, mask.utf8.elementsEqual("[MASK]".utf8), sep.utf8.elementsEqual("[SEP]".utf8),
+        if mask.utf8.elementsEqual("[MASK]".utf8), sep.utf8.elementsEqual("[SEP]".utf8),
            let fast = FastByteBPE(data: tokenData, ignoringTruncationAndPadding: true), let id = fast.tokenID(mask) {
             tokenizer = nil
             fastEncode = { fast.encode($0, addSpecialTokens: $1) }
@@ -208,7 +199,6 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
         guard rows.allSatisfy({ !$0.markers.isEmpty }) else { throw VonError.invalid("Von rows need option markers") }
         let values = network.collect(network.launch(rows.map(\.ids), rows.map(\.markers), length: paddedLength(rows)), markers: rows.map(\.markers))
         guard values.allSatisfy({ $0.allSatisfy(\.isFinite) }) else { throw VonError.invalid("Non-finite model outputs") }
-        if Self.trace { log(rows, values) }
         return values
     }
     public func intakeComponents(fixture: URL, output: URL, capture: Bool, states: [String]? = nil) throws {
@@ -246,23 +236,11 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
         try save(arrays: probabilities, url: output.appendingPathComponent("probabilities.safetensors"))
     }
 
-    private func log(_ rows: [VonPreparedRow], _ values: [[Float]]) {
-        // Explicit local test hook only: never log private inputs in normal use.
-        for (row,logits) in zip(rows,values) {
-            let record: [String: Any] = ["ids":row.ids,"markers":row.markers,"logits":logits,
-                                         "batch_size":rows.count,"sequence_length":rows.map { $0.ids.count }.max()!]
-            if let data = try? JSONSerialization.data(withJSONObject: record,options:[.fragmentsAllowed]),
-               let text = String(data:data,encoding:.utf8) {
-                fputs("VON_PARITY_TRACE \(text)\n",stderr)
-            }
-        }
-    }
     /// Sequence length a chunk is padded to: 16-token buckets for chunks of <= 8 rows, 8 above (fewer distinct
     /// shapes for MLX's kernel/buffer reuse); a long row alone keeps its exact length (no padding, no key mask).
-    /// Arrival order (VERDICT_VON_ARRIVAL_ORDER=1) keeps the previous exact lengths.
     private func paddedLength(_ rows: [VonPreparedRow]) -> Int {
         let length = rows.map { $0.ids.count }.max() ?? 0
-        guard Self.sortByLength, !(rows.count == 1 && length >= Self.exactSingle) else { return length }
+        guard !(rows.count == 1 && length >= Self.exactSingle) else { return length }
         let step = rows.count <= 8 ? Self.padMultiple : bucketAll
         return step > 1 ? (length + step - 1) / step * step : length
     }
@@ -323,7 +301,7 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
             throw VonError.invalid("Question '\(question.id)' contains the literal mask token '\(maskToken)', which Von reserves for option markers; remove or replace it.")
         }
         let info = QuestionInfo(keys: keys, texts: texts, nullRow: needsNull(question) ? bare : nil, null: nil)
-        if Self.cacheNull { remember(key, info) }
+        remember(key, info)
         return info
     }
     private func remember(_ key: Data, _ info: QuestionInfo) {
@@ -341,7 +319,7 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
         let lg = try logits([nullRow])[0]
         let bias = lg[0] - lg[1]
         let null = prior.map { Float($0["a"] ?? 0)*bias + Float($0["b"] ?? 0) } ?? 0.7*bias
-        if Self.cacheNull { var cached = info; cached.null = null; remember(questionKey(question), cached) }
+        var cached = info; cached.null = null; remember(questionKey(question), cached)
         return null
     }
     private func needsNull(_ q: Question) -> Bool { q.kind == .noul && q.criteria.allSatisfy { $0.1.isEmpty } }
@@ -363,8 +341,6 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
 
     private func predictPass(_ groups: [RequestGroup]) throws -> [GroupResult] {
         guard groups.allSatisfy({ !$0.questions.isEmpty }) else { throw VonError.invalid("Questions must be nonempty") }
-        try OptimizedPathFault.check(optimized: optimizedPathActive)
-        let clock = ContinuousClock(), t0 = clock.now
         var results = groups.map { [Answers](repeating: Answers(), count: $0.items.count) }
         var errors = groups.map { _ in [Int: String]() }
         var tokens = groups.map { [Int](repeating: 0, count: $0.items.count) }
@@ -387,32 +363,26 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
                 groupHasRows[g] = true
             }
         }
-        let tn = clock.now
         for g in groups.indices where groupHasRows[g] {
             for q in infos[g].indices { infos[g][q].null = try nullBias(groups[g].questions[q], infos[g][q]) }
         }
-        let t1 = clock.now
         // Rows in length order, chunks of <= 64 rows under the token budget (as Laya fp16): less padding and bounded
         // activation memory; results are scattered back by `meta`, so answers stay in input order.
-        let order = Self.sortByLength ? rows.indices.sorted { (rows[$0].ids.count, $0) < (rows[$1].ids.count, $1) } : Array(rows.indices)
+        let order = rows.indices.sorted { (rows[$0].ids.count, $0) < (rows[$1].ids.count, $1) }
         var chunks: [[Int]] = [], current: [Int] = []
         for slot in order {
             let length = rows[slot].ids.count
-            let over = Self.sortByLength && (current.count + 1) * max(length, current.map { rows[$0].ids.count }.max() ?? 0) > Self.tokenBudget
+            let over = (current.count + 1) * max(length, current.map { rows[$0].ids.count }.max() ?? 0) > Self.tokenBudget
             if !current.isEmpty && (current.count == Self.rowCap || over) { chunks.append(current); current = [] }
             current.append(slot)
         }
         if !current.isEmpty { chunks.append(current) }
-        var padded = 0
         var nonFinite = false
-        let poison = OptimizedPathFault.poisons(optimized: optimizedPathActive) || (SmallMRoute.injectNaN && network.smallMActive)
         func finish(_ slots: [Int], _ output: MLXArray) {
             let chunk = slots.map { rows[$0] }
             var values = network.collect(output, markers: chunk.map(\.markers))
-            if poison, !values.isEmpty, !values[0].isEmpty { values[0][0] = .nan }
             // Non-finite logits fail the request (as Laya), never become NaN probabilities.
             if !values.allSatisfy({ $0.allSatisfy(\.isFinite) }) { nonFinite = true; return }
-            if Self.trace { log(chunk, values) }
             for (r,lg) in values.enumerated() {
                 let (g,i,q) = meta[slots[r]]
                 let info = infos[g][q], question = groups[g].questions[q]
@@ -426,20 +396,12 @@ public final class VonModel: DecisionModel, KernelPathReporting, InferencePathSw
         for slots in chunks {
             let chunk = slots.map { rows[$0] }
             let length = paddedLength(chunk)
-            padded += chunk.count * length
             let output = network.launch(chunk.map(\.ids), chunk.map(\.markers), length: length)
             if let (previous, previousOutput) = inflight { finish(previous, previousOutput) }
-            inflight = Self.doubleBuffer ? (slots, output) : nil
-            if !Self.doubleBuffer { finish(slots, output) }
+            inflight = (slots, output)
         }
         if let (previous, previousOutput) = inflight { finish(previous, previousOutput) }
         if nonFinite { throw VonError.invalid("Non-finite model outputs") }
-        if Self.profile {
-            let t2 = clock.now, real = rows.reduce(0) { $0 + $1.ids.count }
-            func ms(_ d: Duration) -> String { String(format: "%.1f", Double(d.components.attoseconds) / 1e15 + Double(d.components.seconds) * 1000) }
-            let itemCount = groups.reduce(0) { $0 + $1.items.count }
-            FileHandle.standardError.write(Data("profile \(id) items=\(itemCount) rows=\(rows.count) chunks=\(chunks.count) tokens=\(real) padded=\(padded) prepare=\(ms(tn - t0))ms null=\(ms(t1 - tn))ms forward+post=\(ms(t2 - t1))ms groups=\(groups.count)\n".utf8))
-        }
         return groups.indices.map { g in
             GroupResult(results: groups[g].items.indices.map { i in errors[g][i].map(ItemResult.error) ?? .answers(results[g][i]) },
                         inputTokens: groups[g].items.indices.map { errors[g][$0] == nil ? tokens[g][$0] : 0 })

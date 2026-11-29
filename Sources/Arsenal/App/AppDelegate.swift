@@ -121,24 +121,11 @@ import SwiftUI
             }
         }
         activityMenu.activity.source = ServiceActivitySource(service: service)
-        runner.onChange = { [weak self] in
-            if self?.runner.running == nil { self?.table.previewEnded() }
-            self?.updateMenu()
-        }
+        runner.onChange = { [weak self] in self?.updateMenu() }
         modelsMenu.showBrowser = { [weak self] in self?.showBrowser() }
         modelsMenu.refreshModels = { [weak self] in self?.refreshFiles() }
-        table.previewVoice = { [weak self] row, voice in
-            guard let self else { return false }
-            guard let voice else { return self.runner.cancel(actionID: "\(row.id)-preview") }
-            return self.runner.run(
-                LoadedAction(
-                    id: "\(row.id)-preview", modelID: row.id, title: "Preview", op: "speak", input: "none",
-                    params: ["text": .string(Self.previewSentence), "voice": .string(voice)]))
-        }
     }
 
-    /// The voice preview's fixed sample (four words).
-    static let previewSentence = "This is my voice."
     /// The model browser: made on first open, kept for the session (its filters survive closing it). Releasing it on
     /// close was measured: no footprint returned, and each rebuild grew it.
     private(set) var browser: BrowserWindowController?
@@ -351,8 +338,8 @@ import SwiftUI
         modelsMenu.updateRefresh(enabled: !quitting && !refreshing, notice: refreshNotice)
         menu.addItem(.separator())
         item("About Arsenal", "info.circle", #selector(about), in: menu)
-        // Directly above Quit, to the author's support page: the V-family Support item (outline heart, the lighter row
-        // at rest, the system selection under the pointer, no hint), the same as Heimdall's and Vella's.
+        // Directly above Quit, to the author's support page: the Support item (outline heart, the lighter row at rest,
+        // the system selection under the pointer, no hint), the same as in the author's other apps.
         let support = item(Self.supportTitle, Self.supportSymbol, #selector(supportDeveloper), in: menu)
         ProminentMenuItemView(item: support).resting = true
         let quit = item("Quit Arsenal", "power", #selector(QuitTarget.quit(_:)), key: "q", in: menu)
@@ -596,8 +583,6 @@ import SwiftUI
         item.isEnabled = runner.running == nil && !quitting
         menu.addItem(item)
     }
-
-    static func unloadedToolHelp(_ row: ModelRow) -> String { "Load \(row.name) in Models to use this tool." }
 
     /// A tool's failure, in its place: a red line under its section until the next try.
     static func errorLine(_ text: String) -> NSMenuItem {

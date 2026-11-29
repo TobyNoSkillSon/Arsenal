@@ -18,6 +18,7 @@ import KitGlmOcr
 import KitGraniteEmbeddingSmallEnglishR2
 import KitGraniteTtmR3
 import KitGroundingDinoBase
+import KitInworldVoiceIsolator
 import KitMangaOcrBase
 import KitMitraClassifier2
 import KitMolformerXlBoth10pct
@@ -60,6 +61,7 @@ let kitWorkers: [String: @Sendable () -> Never] = [
     "arsenal-worker-kit-granite-embedding-small-english-r2": KitGraniteEmbeddingSmallEnglishR2.run,
     "arsenal-worker-kit-granite-ttm-r3": KitGraniteTtmR3.run,
     "arsenal-worker-kit-grounding-dino-base": KitGroundingDinoBase.run,
+    "arsenal-worker-kit-inworld-voice-isolator": KitInworldVoiceIsolator.run,
     "arsenal-worker-kit-manga-ocr-base": KitMangaOcrBase.run,
     "arsenal-worker-kit-mitra-classifier-2": KitMitraClassifier2.run,
     "arsenal-worker-kit-molformer-xl-both-10pct": KitMolformerXlBoth10pct.run,

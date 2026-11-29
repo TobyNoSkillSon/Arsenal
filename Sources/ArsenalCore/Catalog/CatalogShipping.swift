@@ -6,7 +6,7 @@ public enum CatalogShipping {
     public static func includes(_ model: ModelManifest) -> Bool {
         guard model.kind == "chat" else { return true }
         if model.facets?.modalitiesIn.contains(where: { ["image", "audio", "video"].contains($0) }) == true { return true }
-        return model.operations.contains { ["translate", "read_document", "extract", "ground_screen"].contains($0.name) }
+        return model.operations.contains { ["translate", "read_document", "extract", "ground_screen", "proofread"].contains($0.name) }
     }
 
     /// The signed Get inventory is also the bundle inventory. Repository qualification evidence is never

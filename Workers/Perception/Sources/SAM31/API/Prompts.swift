@@ -3,8 +3,6 @@ import CoreGraphics
 import MLX
 
 /// A click prompt in the 1008×1008 model-input space.
-///
-/// Use ``PointMapper`` to convert from source-image pixels.
 public struct PromptPoint: Sendable, Hashable {
     /// Whether the click marks the object (`positive`) or background (`negative`).
     public enum Label: Int32, Sendable {
@@ -39,45 +37,13 @@ public enum SegmentPrompt: Sendable {
     case boxAndPoints(CGRect, [PromptPoint])
 }
 
-/// How to add an object to a ``TrackingSession``.
+/// How to add an object to a tracking session.
 public enum TrackPrompt: Sendable {
     /// Clicks and/or a box, segmented on the prompt frame.
     case segment(SegmentPrompt)
     /// A mask, for example from ``SAM31Model/detect(_:text:scoreThreshold:)``. Pixels with a logit
     /// above 0 belong to the object.
     case mask(Mask)
-}
-
-/// Converts between source-image pixels and the 1008×1008 model-input space.
-///
-/// The model sees every image stretched to a square, so x and y scale independently.
-public struct PointMapper: Sendable {
-    let sourceSize: CGSize
-    private static let modelSide: CGFloat = 1008
-
-    /// Creates a mapper for images of `sourceSize` pixels. Both sides must be positive.
-    public init(sourceSize: CGSize) {
-        self.sourceSize = sourceSize
-    }
-
-    /// A source-pixel point in model-input space.
-    public func toModel(_ p: CGPoint) -> CGPoint {
-        CGPoint(x: p.x * Self.modelSide / sourceSize.width, y: p.y * Self.modelSide / sourceSize.height)
-    }
-
-    /// A source-pixel rectangle in model-input space.
-    public func toModel(_ r: CGRect) -> CGRect {
-        let sx = Self.modelSide / sourceSize.width
-        let sy = Self.modelSide / sourceSize.height
-        return CGRect(x: r.minX * sx, y: r.minY * sy, width: r.width * sx, height: r.height * sy)
-    }
-
-    /// A model-input rectangle in source pixels.
-    public func toSource(_ r: CGRect) -> CGRect {
-        let sx = sourceSize.width / Self.modelSide
-        let sy = sourceSize.height / Self.modelSide
-        return CGRect(x: r.minX * sx, y: r.minY * sy, width: r.width * sx, height: r.height * sy)
-    }
 }
 
 extension SegmentPrompt {

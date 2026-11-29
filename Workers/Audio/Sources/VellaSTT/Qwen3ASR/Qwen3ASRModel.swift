@@ -829,9 +829,7 @@ public class Qwen3ASRModel: Module {
 
     // MARK: - Model Loading
 
-
-
-    /// The tokenizer exactly as `fromModelDirectory` builds it (Arsenal loads weights through its own precision tier).
+    /// The tokenizer exactly as Vella's `fromModelDirectory` builds it (Arsenal loads weights through its own precision tier).
     public static func loadTokenizer(_ modelDir: URL) async throws -> Tokenizers.Tokenizer {
         // Generate tokenizer.json if missing (Qwen3 ASR models don't ship it)
         var temporaryTokenizer: URL?
@@ -859,66 +857,6 @@ public class Qwen3ASRModel: Module {
         }
         defer { if let temporaryTokenizer { try? FileManager.default.removeItem(at: temporaryTokenizer) } }
         return try await AutoTokenizer.from(modelFolder: tokenizerDirectory)
-    }
-
-    /// `derived`: a precision made at load (Vella) from this float checkpoint; `modelDir` is its source.
-    public static func fromModelDirectory(_ modelDir: URL, derived: DerivedPrecision? = nil) async throws -> Qwen3ASRModel {
-        // Load config
-        let configPath = modelDir.appendingPathComponent("config.json")
-        let configData = try Data(contentsOf: configPath)
-        let config = try JSONDecoder().decode(Qwen3ASRConfig.self, from: configData)
-
-        // Get per-layer quantization
-        var perLayerQuantization = config.perLayerQuantization
-
-        // Create model
-        let model = Qwen3ASRModel(config)
-
-        // Load tokenizer
-        model.tokenizer = try await loadTokenizer(modelDir)
-        // Load weights
-        var weights: [String: MLXArray] = [:]
-        let fileManager = FileManager.default
-        let files = try fileManager.contentsOfDirectory(at: modelDir, includingPropertiesForKeys: nil)
-        let safetensorFiles = files.filter { $0.pathExtension == "safetensors" }
-
-        for file in safetensorFiles {
-            let fileWeights = try MLX.loadArrays(url: file)
-            weights.merge(fileWeights) { _, new in new }
-        }
-
-        // Sanitize weights
-        let skipLmHead = config.textConfig.tieWordEmbeddings
-        var sanitizedWeights = Qwen3ASRModel.sanitize(weights: weights, skipLmHead: skipLmHead)
-        weights.removeAll()
-        // A locally derived precision (Vella): quantize the float text model tensor by tensor like the published quants
-        // (the audio tower stays float), then load it the same way.
-        if let derived {
-            guard perLayerQuantization == nil else { throw DerivedPrecision.Invalid.manifest("the source is already quantized") }
-            derived.apply(to: &sanitizedWeights, targets: try derived.quantizationTargets(model, exclude: { $0.hasPrefix("audio_tower") }))
-            perLayerQuantization = derived.quantization
-        }
-
-        // Quantize if needed
-        if perLayerQuantization != nil {
-            try installCheckpointQuantization(model: model, weights: sanitizedWeights) { path, module in
-                // Don't quantize audio tower
-                if path.hasPrefix("audio_tower") {
-                    return nil
-                }
-                // Check if scales exist for this layer in sanitized weights
-                if sanitizedWeights["\(path).scales"] != nil {
-                    return perLayerQuantization?.quantization(layer: path)?.asTuple
-                }
-                return nil
-            }
-        }
-
-        // Load weights into model
-        try model.update(parameters: ModuleParameters.unflattened(sanitizedWeights), verify: .all)
-        eval(model)
-
-        return model
     }
 
 }

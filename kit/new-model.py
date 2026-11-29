@@ -8,9 +8,11 @@
     kit/new-model.py build ID                              compile only (try does it for you)
     kit/new-model.py check ID|FOLDER [--load] [--json]     every static check, no model run (install does it for you)
     kit/new-model.py install ID                            check, drop the folder into Arsenal, refresh, add to the table
-    kit/new-model.py clean ID                              delete this tool's working folder (after install)
+    kit/new-model.py clean ID [--originals]                delete this tool's working folders, and its download once Arsenal has the model
 
-Weights are downloaded once, into the Hugging Face cache (~/.cache/huggingface/hub); Arsenal's Get reuses that copy.
+Weights are downloaded once, into Arsenal's own support folder (kit-downloads/, laid out like a Hugging Face cache),
+never into the Hugging Face cache. A file already in ~/.cache/huggingface/hub is cloned from there, read-only.
+Arsenal's Get clones the download into its weights store; clean deletes it after that.
 
 The procedure is docs/ADD-A-MODEL.md. Standard library only; no network except Hugging Face and the local Arsenal.
 """
@@ -25,8 +27,12 @@ import folder_check  # noqa: E402  (static checks of a model folder)
 WORK = os.environ.get("ARSENAL_KIT_WORK") or os.path.expanduser("~/Library/Caches/Arsenal-new-models")
 BUILD = os.environ.get("ARSENAL_KIT_BUILD") or os.path.join(WORK, "build")
 SUPPORT = os.environ.get("ARSENAL_SUPPORT_DIR") or os.path.expanduser("~/Library/Application Support/Arsenal")
-# The one place Arsenal's Get looks for local copies (ArsenalCore LocalModelSources): a file here is cloned, not downloaded.
-HF_HUB = os.path.expanduser("~/.cache/huggingface/hub")
+# Where the kit downloads weights: inside Arsenal's support folder, as models--owner--repo/snapshots/<revision>/<file>.
+# Arsenal's Get always clones from here (ArsenalCore LocalModelSources.kitDownloads), so nothing is downloaded twice,
+# and nothing is ever written into the Hugging Face cache (that cache stays clear).
+DOWNLOADS = os.path.join(SUPPORT, "kit-downloads")
+# Read only: a pinned file already in the Hugging Face cache is cloned from there instead of downloaded again.
+HF_HUB = os.environ.get("HF_HUB_CACHE") or os.path.join(os.environ.get("HF_HOME") or os.path.expanduser("~/.cache/huggingface"), "hub")
 MLX_PIN = "901941965d82e4a216d4d117231d847d194c563d"
 # ARSENAL_APP points the kit at another copy of the app, e.g. one running a lab profile.
 APPS = [os.environ["ARSENAL_APP"]] if os.environ.get("ARSENAL_APP") else [os.path.expanduser("~/Applications/Arsenal.app"), "/Applications/Arsenal.app"]
@@ -76,35 +82,126 @@ def folder(model_id):
     return os.path.join(WORK, "models", model_id)
 
 
-def snapshot_dir(repo, revision):
-    return os.path.join(HF_HUB, "models--" + repo.replace("/", "--"), "snapshots", revision)
+def repo_folder(root, repo):
+    return os.path.join(root, "models--" + repo.replace("/", "--"))
 
 
-def inside_hub(path):
-    """True when path, symlinks resolved, stays inside the Hugging Face cache. A snapshot linked into another app's folder
+def snapshot_dir(repo, revision, root=None):
+    """The model's download folder in kit-downloads (or the same layout under root, e.g. the Hugging Face cache)."""
+    return os.path.join(repo_folder(root or DOWNLOADS, repo), "snapshots", revision)
+
+
+def inside(path, root):
+    """True when path, symlinks resolved, stays inside root. A snapshot linked into another app's folder
     (another app once linked its own Drama 3 conversion into the Fish Audio snapshot) is not Arsenal's to write."""
-    hub = os.path.realpath(HF_HUB)
-    return os.path.realpath(path).startswith(hub + os.sep)
+    return os.path.realpath(path).startswith(os.path.realpath(root) + os.sep)
+
+
+def inside_downloads(path):
+    return inside(path, DOWNLOADS)
 
 
 def writable_snapshot_dir(repo, revision):
+    if os.path.islink(DOWNLOADS) or inside(DOWNLOADS, os.path.dirname(HF_HUB)) or os.path.realpath(DOWNLOADS) == os.path.realpath(HF_HUB):
+        die(f"{DOWNLOADS} is a link or lies inside the Hugging Face cache; the kit never writes there. Remove the link and scaffold again.")
     wdir = snapshot_dir(repo, revision)
     # Checked before makedirs: realpath also resolves the missing tail, so a linked repo folder or a dangling link stops here.
-    if not inside_hub(wdir):
-        die(f"{wdir} resolves to {os.path.realpath(wdir)}, outside the Hugging Face cache: another app owns that folder. "
+    if not inside_downloads(wdir):
+        die(f"{wdir} resolves to {os.path.realpath(wdir)}, outside {DOWNLOADS}: another app owns that folder. "
             "Remove the link (never the files it points to) and scaffold again.")
     os.makedirs(wdir, exist_ok=True)
     return wdir
 
 
+def pinned_source(model_id):
+    """(repo, revision, dtype) from the kit's folder, or from the installed copy once clean has deleted the kit's folder."""
+    for base in (folder(model_id), os.path.join(SUPPORT, "local-models", model_id)):
+        path = os.path.join(base, "model.toml")
+        if os.path.exists(path):
+            # Read [weights] itself: a dtype line in another table must not decide which originals clean may delete.
+            weights = folder_check.read_toml(path).get("weights", {})
+            repo, revision = weights.get("repo"), weights.get("revision")
+            if not isinstance(repo, str) or not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+                die(f"{path} has no [weights] repo and 40-character revision.")
+            dtype = weights.get("dtype")
+            return repo, revision, dtype if isinstance(dtype, str) and re.fullmatch(r"[a-z0-9]+", dtype) else "fp16"
+    die(f"no model.toml for {model_id} in {folder(model_id)} or {os.path.join(SUPPORT, 'local-models', model_id)}.")
+
+
 def weights_dir(model_id):
-    toml = open(os.path.join(folder(model_id), "model.toml")).read()
-    repo = re.search(r'^repo = "([^"]+)"', toml, re.M).group(1)
-    revision = re.search(r'^revision = "([0-9a-f]{40})"', toml, re.M).group(1)
+    repo, revision, _ = pinned_source(model_id)
     wdir = snapshot_dir(repo, revision)
-    if not inside_hub(wdir):
-        die(f"{wdir} resolves to {os.path.realpath(wdir)}, outside the Hugging Face cache: those are another app's files, not this model's pins.")
+    if not inside_downloads(wdir):
+        die(f"{wdir} resolves to {os.path.realpath(wdir)}, outside {DOWNLOADS}: those are another app's files, not this model's pins.")
+    if not os.path.isdir(wdir):
+        adopt_cached(model_id, repo, revision)
     return wdir
+
+
+def adopt_cached(model_id, repo, revision):
+    """A folder scaffolded by an older kit has its weights only in the Hugging Face cache: clone its pins from there
+    (read only, hash checked) into kit-downloads. Pins not found there are left for check to report."""
+    toml = folder_check.read_toml(os.path.join(folder(model_id), "model.toml")).get("weights", {})
+    wdir = None
+    for name in toml.get("files", []):
+        cached = hf_cache_copy(repo, revision, name, (toml.get("bytes") or {}).get(name), (toml.get("sha256") or {}).get(name))
+        if not cached:
+            continue
+        wdir = wdir or writable_snapshot_dir(repo, revision)
+        path, part = os.path.join(wdir, name), os.path.join(repo_folder(DOWNLOADS, repo), ".kit-" + sha256_text(name) + ".part")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        print(f"cloning {name} from the Hugging Face cache into {wdir} (read only)")
+        clone_file(cached, part)
+        os.rename(part, path)
+
+
+def hf_cache_copy(repo, revision, name, size, lfs):
+    """The pinned file in the user's Hugging Face cache, when it is there with the pinned size and hash. Only read, never written."""
+    path = os.path.join(snapshot_dir(repo, revision, HF_HUB), name)
+    if not os.path.isfile(path) or not inside(path, HF_HUB) or (size and os.path.getsize(path) != size):
+        return None
+    return path if not lfs or sha256(path) == lfs else None
+
+
+def clone_file(source, destination):
+    """An APFS clone (no extra disk) where the volume allows it, else a copy. The source is only read."""
+    if subprocess.run(["cp", "-c", source, destination], capture_output=True).returncode != 0:
+        shutil.copyfile(source, destination)
+
+
+def fetch_pinned(repo, revision, sibling, wdir):
+    """One pinned file into the model's download folder: reused when already there, cloned from the Hugging Face cache
+    when the user has it there, else downloaded. Every write stays inside kit-downloads; returns the file's path."""
+    name = sibling["rfilename"]
+    path = os.path.join(wdir, name)
+    if not inside_downloads(os.path.dirname(path)):
+        die(f"{name} would land outside {DOWNLOADS} ({os.path.realpath(os.path.dirname(path))}).")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    lfs, size = (sibling.get("lfs") or {}).get("sha256"), sibling.get("size")
+    if os.path.isfile(path) and not os.path.islink(path) and (not lfs or sha256(path) == lfs):
+        print(f"reusing {name} from {wdir}")
+        return path
+    part = os.path.join(repo_folder(DOWNLOADS, repo), ".kit-" + sha256_text(name) + ".part")
+    if os.path.lexists(path):
+        os.remove(path)
+    try:
+        cached = hf_cache_copy(repo, revision, name, size, lfs)
+        if cached:
+            print(f"cloning {name} from the Hugging Face cache (read only)")
+            clone_file(cached, part)
+        else:
+            print(f"downloading {name} ({(size or 0) / 1e6:.1f} MB)", flush=True)
+            with hf_open(f"https://huggingface.co/{repo}/resolve/{revision}/{name}") as response, open(part, "wb") as out:
+                shutil.copyfileobj(response, out, 8 << 20)
+    except BaseException:
+        if os.path.exists(part):
+            os.remove(part)
+        raise
+    if lfs and sha256(part) != lfs:
+        os.remove(part)
+        die(f"{name} does not match its Hugging Face hash; scaffold again.")
+    os.rename(part, path)
+    return path
 
 
 CONVERTED_SUFFIXES = (".pth", ".pt", ".npy", ".npz")
@@ -314,7 +411,7 @@ def plan(args):
     print(f"weights    {', '.join(s['rfilename'] for s in weights)}: {source.upper()} on disk; Arsenal serves FP16" +
           (" (cast once at Get)" if source != "fp16" else ""))
     print(f"also pins  {', '.join(s['rfilename'] for s in small) or 'nothing'}{'' if config else '  (no config.json: read sizes from the maker code)'}")
-    print(f"download   {download / 1e6:.0f} MB, once, into the Hugging Face cache; Arsenal's Get reuses it")
+    print(f"download   {download / 1e6:.0f} MB, once, into Arsenal's support folder (not the Hugging Face cache); Arsenal's Get clones it")
     reason = (bundled.stdout + bundled.stderr).strip().split(" Nothing was written.")[0]
     print(f"runner     none bundled ({reason}); you write one with the kit (Path B in docs/ADD-A-MODEL.md)")
     print("\nTell the user in one message: the repo, licence, size, that you will write a small MLX runner for it, and that Arsenal "
@@ -389,36 +486,13 @@ def scaffold(args):
         die("no .safetensors weights; run plan for the reason.")
     params, source = inspect_weights(args.repo, revision, weights)
 
-    # One download, into the Hugging Face cache, where Arsenal's Get finds and clones it (the user said yes at plan).
-    # A file already there with the right hash is reused, so nothing is downloaded twice.
+    # One download, into kit-downloads inside Arsenal's support folder, where Arsenal's Get finds and clones it (the user
+    # said yes at plan). Nothing is written into the Hugging Face cache; a file already there is cloned from it instead.
     wdir = writable_snapshot_dir(args.repo, revision)
     pins = {}
     for sibling in weights + small:
-        name = sibling["rfilename"]
-        path = os.path.join(wdir, name)
-        if not inside_hub(os.path.dirname(path)):
-            die(f"{name} would land outside the Hugging Face cache ({os.path.realpath(os.path.dirname(path))}).")
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        lfs = (sibling.get("lfs") or {}).get("sha256")
-        if os.path.exists(path) and (not lfs or sha256(path) == lfs):
-            print(f"reusing {name} from the Hugging Face cache")
-        else:
-            print(f"downloading {name} ({(sibling.get('size') or 0) / 1e6:.1f} MB)", flush=True)
-            part = os.path.join(HF_HUB, "models--" + args.repo.replace("/", "--"), ".kit-" + sha256_text(name) + ".part")
-            if os.path.lexists(path):
-                os.remove(path)
-            try:
-                with hf_open(f"https://huggingface.co/{args.repo}/resolve/{revision}/{name}") as response, open(part, "wb") as out:
-                    shutil.copyfileobj(response, out, 8 << 20)
-            except BaseException:
-                if os.path.exists(part):
-                    os.remove(part)
-                raise
-            if lfs and sha256(part) != lfs:
-                os.remove(part)
-                die(f"{name} does not match its Hugging Face hash; scaffold again.")
-            os.rename(part, path)
-        pins[name] = (sha256(path), os.path.getsize(path))
+        path = fetch_pinned(args.repo, revision, sibling, wdir)
+        pins[sibling["rfilename"]] = (sha256(path), os.path.getsize(path))
 
     os.makedirs(target)
     for sub in ("ops", "log", "gate", "bench", "runners/swift"):
@@ -475,7 +549,7 @@ def scaffold(args):
         f"publisher = {toml_string(owner)}", f"released = {created}", f"params = {toml_string(label(params))}",
         f"tasks = {toml_list([info.get('pipeline_tag') or TODO])}", f"languages = {toml_list([TODO + ': ISO codes the model really reads or writes, e.g. en; mul if it has no language'])}",
         f"good_for = {toml_list([TODO + ': what it is best at'])}",
-        f"limits = {toml_list([TODO + ': where it fails; say whether it handles Polish when it reads or writes language', 'Parity with the maker code not run'])}",
+        f"limits = {toml_list([TODO + ': where it fails, including the languages it does not handle', 'Parity with the maker code not run'])}",
         "suggested = false", "",
         "[links]", f"homepage = {toml_string('https://huggingface.co/' + args.repo)}", "",
         "[licence]", f"spdx = {toml_string(SPDX.get(licence, 'LicenseRef-' + (licence or 'none')))}",
@@ -510,7 +584,7 @@ def scaffold(args):
         f"Source: [{args.repo}](https://huggingface.co/{args.repo}/tree/{revision}), {SPDX.get(licence, licence + ' (not open; added by this Mac' + chr(39) + 's owner on its terms)')}. Runs as FP16 through the Arsenal kit runner (MLX).\n")
     reference = gather_reference(args.repo, revision, info, wdir, weights, model_id)
     print(f"Folder:    {target}")
-    print(f"Weights:   {wdir} (Hugging Face cache; Arsenal's Get clones these, no second download)")
+    print(f"Weights:   {wdir} (inside Arsenal's support folder; Get clones these, no second download, and clean deletes them)")
     print(f"Reference: {reference} (model card, the maker's Python source as text, tensors.txt; read them, never run them)")
     print("\nNext:")
     print(f"  1. Write {model_swift}: port the maker's code in {reference}; module key names must match tensors.txt.")
@@ -970,7 +1044,7 @@ def check(args, quiet=False):
     target = os.path.abspath(args.id) if os.sep in args.id else folder(args.id)
     if not os.path.isdir(target):
         die(f"no folder {target}: give a model id from scaffold, or a folder path.")
-    report, facts = folder_check.run(target, kinds_dir=app() + "/Contents/Resources/kinds", hub=HF_HUB)
+    report, facts = folder_check.run(target, kinds_dir=app() + "/Contents/Resources/kinds", hub=[DOWNLOADS, HF_HUB])
     notes = [p for p in report.problems if p["code"] == "S6-local-only"]
     report.problems = [p for p in report.problems if p["code"] != "S6-local-only"]
     if getattr(args, "json", False):
@@ -1004,7 +1078,7 @@ def load_check(target, facts):
     """Start the runner and load the pinned weights into its modules: every key and shape must match. No forward pass runs."""
     runner = os.path.join(target, "runners/swift/bin/runner")
     if not facts.get("cached") or not os.path.exists(runner):
-        return ["S5-load: the weights are not all in the Hugging Face cache or the runner is not built, so the load check could not run. "
+        return ["S5-load: the weights are not all downloaded or the runner is not built, so the load check could not run. "
                 "Fix: scaffold downloads them; try builds the runner."]
     scratch = os.path.join(WORK, "check-support")
     os.makedirs(os.path.join(scratch, "jobs"), exist_ok=True)
@@ -1056,19 +1130,66 @@ def install(args):
     print(f'  arsenal_download(model:"{args.id}", allow_download:true)     (the user agreed to the download at plan; arsenal_wait if it returns a job)')
     print(f'  arsenal_run(model:"{args.id}", ...)                           (one real request; it loads the model; check the answer against the model card)')
     print(f"Then: kit/new-model.py clean {args.id}")
-    toml = open(os.path.join(target, "model.toml")).read()
-    source = re.search(r'^dtype = "(fp32|bf16)"', toml, re.M)
-    if source:
-        print(f"Tell the user: the original {source.group(1).upper()} files stay in the Hugging Face cache "
-              f"({weights_dir(args.id)}) after Arsenal casts its FP16 copy; offer to delete them, only with their yes.")
+    _, _, source = pinned_source(args.id)
+    if source in ("fp32", "bf16"):
+        print(f"Tell the user: the original {source.upper()} files stay in {weights_dir(args.id)} after Arsenal casts its FP16 copy; "
+              f"`clean {args.id} --originals` deletes them, only with their yes.")
+
+
+def arsenal_has(model_id):
+    """True when the running Arsenal reports the model's weights in its own store (Get finished); False when it does not
+    or cannot be asked."""
+    try:
+        status = json.load(open(os.path.join(SUPPORT, "status.json")))
+        token = open(os.path.join(SUPPORT, "mcp-token")).read().strip()
+        rows = http_json(f"http://127.0.0.1:{status['port']}/arsenal/v1/catalog?installed=true", token=token)
+    except Exception:
+        return False
+    return any(row.get("id") == model_id and row.get("installed") for row in rows or [])
+
+
+def remove_download(repo, revision):
+    """Delete the model's snapshot in kit-downloads, and the repo folder once no other revision is left in it."""
+    wdir = snapshot_dir(repo, revision)
+    if not inside_downloads(wdir):
+        die(f"{wdir} resolves outside {DOWNLOADS}; not deleting another app's files.")
+    if os.path.isdir(wdir):
+        shutil.rmtree(wdir)
+        print("deleted " + wdir)
+    repo_dir = repo_folder(DOWNLOADS, repo)
+    snapshots = os.path.join(repo_dir, "snapshots")
+    if os.path.isdir(repo_dir) and not (os.path.isdir(snapshots) and os.listdir(snapshots)):
+        shutil.rmtree(repo_dir)
+    if os.path.isdir(DOWNLOADS) and not os.listdir(DOWNLOADS):
+        os.rmdir(DOWNLOADS)
 
 
 def clean(args):
-    """The kit's own working folders. The weights stay in the Hugging Face cache: a shared store Arsenal cloned from."""
-    for path in (folder(args.id), os.path.join(WORK, "reference", args.id)):
+    """The kit's working folders, and its download once Arsenal holds its own copy (Get clones it, so nothing is lost).
+    Original FP32/BF16 files are a second copy beside Arsenal's FP16 one: deleted only with --originals."""
+    repo, revision, source = pinned_source(args.id)
+    if not os.path.exists(os.path.join(SUPPORT, "local-models", args.id, "model.toml")):
+        die(f"{args.id} is not installed in {os.path.join(SUPPORT, 'local-models')}; the kit's folder is the only copy of its code. "
+            f"Run install first. To abandon it, delete {folder(args.id)} and {snapshot_dir(repo, revision)} by hand, with the user's yes.")
+    for path in (folder(args.id), os.path.join(WORK, "reference", args.id), os.path.join(WORK, "converted", args.id)):
         if os.path.exists(path):
             shutil.rmtree(path)
             print("deleted " + path)
+    wdir = snapshot_dir(repo, revision)
+    if not os.path.isdir(wdir):
+        return
+    others = [other for other in (os.listdir(os.path.join(WORK, "models")) if os.path.isdir(os.path.join(WORK, "models")) else [])
+              if other != args.id and os.path.exists(os.path.join(folder(other), "model.toml")) and pinned_source(other)[:2] == (repo, revision)]
+    if others:
+        print(f"kept {wdir}: {', '.join(sorted(others))} uses the same files. Clean that model too, once Arsenal has it.")
+    elif not arsenal_has(args.id):
+        print(f"kept {wdir}: Arsenal does not report {args.id} as downloaded yet (or is not running). "
+              f"Run arsenal_download, then clean {args.id} again; Get clones these files.")
+    elif source in ("fp32", "bf16") and not getattr(args, "originals", False):
+        print(f"kept {wdir}: the original {source.upper()} files, beside Arsenal's FP16 copy. "
+              f"Delete them with clean {args.id} --originals, only with the user's yes.")
+    else:
+        remove_download(repo, revision)
 
 
 def main():
@@ -1084,8 +1205,11 @@ def main():
     scaffold_parser.add_argument("--kind", required=True, help="an Arsenal kind (embeddings, perception, audio, ...) or local.<name>")
     scaffold_parser.add_argument("--op", required=True, help="the operation name, e.g. embed, detect, classify_voice")
     scaffold_parser.add_argument("--input", choices=sorted(INPUTS), help="for a local kind: what the op takes")
-    for name in ("build", "install", "clean"):
+    for name in ("build", "install"):
         commands.add_parser(name).add_argument("id")
+    clean_parser = commands.add_parser("clean", help="delete the kit's working folders, and its download once Arsenal has the model")
+    clean_parser.add_argument("id")
+    clean_parser.add_argument("--originals", action="store_true", help="also delete original FP32/BF16 files (only with the user's yes)")
     check_parser = commands.add_parser("check", help="every static check of a folder (no model run); --load also loads its weights")
     check_parser.add_argument("id", help="a model id from scaffold, or the path of any model folder")
     check_parser.add_argument("--load", action="store_true", help="also load the pinned weights into the runner (no forward pass)")

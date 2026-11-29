@@ -106,6 +106,15 @@ while let frame = try FrameIO.read(from: .standardInput) {
             "event": "status", "live": true,
             "memory": ["footprint_mb": 900, "mlx_active_mb": 700, "mlx_cache_mb": 50, "mlx_weights_mb": 400, "mlx_peak_mb": 820]
         ])
+    case "test_steps":
+        // A generation in steps (Heimdall's compute flag tests): `steps` progress events, one every `step_ms`, each with
+        // the wall time it was sent.
+        let steps = Int(req["steps"]?.number ?? 20), interval = UInt32((req["step_ms"]?.number ?? 20) * 1000)
+        for step in 1...max(1, steps) {
+            usleep(interval)
+            try send(["id": id, "event": "progress", "step": .number(Double(step)), "total": .number(Double(steps)), "t": .number(Date().timeIntervalSince1970)])
+        }
+        reply["steps"] = .number(Double(steps))
     case "test_crash": exit(23)
     case "test_hang": sleep(60)
     case "test_ignore_term": signal(SIGTERM, SIG_IGN); sleep(60)

@@ -73,7 +73,9 @@ if $root_package; then
   export ARSENAL_TEST_STUB_WORKER="${ARSENAL_TEST_STUB_WORKER:-$scratch/$configuration/arsenal-stub-worker}"
   export ARSENAL_TEST_SERVER="${ARSENAL_TEST_SERVER:-$scratch/$configuration/arsenal-testserver}"
   # Explicit skip-build consumes existing output unchanged; other commands validate local ABI consumers.
-  if ! $skip_build && ! $inspect; then /usr/bin/python3 scripts/incremental.py prepare "$scratch" "$configuration"; fi
+  # The `swift test` passthrough builds and runs in one step, so it cannot build twice: it invalidates by edited sources.
+  by_sources=(); if $custom; then by_sources=(--sources); fi
+  if ! $skip_build && ! $inspect; then /usr/bin/python3 scripts/incremental.py prepare "$scratch" "$configuration" ${by_sources[@]+"${by_sources[@]}"}; fi
 fi
 build_args=(); test_args=(); filter_value=false; has_filter=false
 for arg in ${args[@]+"${args[@]}"}; do
@@ -111,8 +113,7 @@ if $native; then
     echo 'test: --native accepts only --changed, --filter and --skip' >&2; exit 1
   fi
   # Native suites run the app's headless validator (.build/debug/Arsenal) on their fixtures.
-  timed app-build swift_debug build --product Arsenal --jobs "${ARSENAL_BUILD_JOBS:-2}"
-  /usr/bin/python3 scripts/incremental.py record "$scratch" "$configuration"
+  timed app-build recorded_build "$scratch" "$configuration" swift_debug build --product Arsenal --jobs "${ARSENAL_BUILD_JOBS:-2}"
   lint_wait
   native_suites ${changed[@]+"${changed[@]}"} ${test_args[@]+"${test_args[@]}"}
   exit 0
@@ -124,10 +125,14 @@ if ! $root_package || $custom; then
     --build-system native -Xswiftc -F -Xswiftc "$FRAMEWORKS" -Xlinker -F -Xlinker "$FRAMEWORKS" \
     -Xlinker -rpath -Xlinker "$FRAMEWORKS" -Xlinker -rpath -Xlinker "$CLT/Library/Developer/usr/lib" \
     --jobs "${ARSENAL_BUILD_JOBS:-2}" ${args[@]+"${args[@]}"}
-  if $root_package && ! $skip_build && ! $inspect; then /usr/bin/python3 scripts/incremental.py record "$scratch" "$configuration"; fi
+  if $root_package && ! $skip_build && ! $inspect; then
+    # Exit 3: an interface changed that --sources did not predict. The tests above already passed; record invalidated
+    # that module's consumers, so the next run rebuilds them. Not a failure of this run.
+    record_status=0; /usr/bin/python3 scripts/incremental.py record "$scratch" "$configuration" || record_status=$?
+    (( record_status == 0 || record_status == 3 )) || exit "$record_status"
+  fi
 else
-  timed app-build swift_debug test list --jobs "${ARSENAL_BUILD_JOBS:-2}" ${build_args[@]+"${build_args[@]}"} > "$PWD/.build/test-list.txt"
-  /usr/bin/python3 scripts/incremental.py record "$scratch" "$configuration"
+  timed app-build recorded_build "$scratch" "$configuration" app_test_list ${build_args[@]+"${build_args[@]}"}
   lint_wait
   test_binary=$(/usr/bin/python3 - "$scratch" "$configuration" <<'PYBINARY'
 import pathlib, sys

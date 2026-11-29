@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""APFS clone-copy prepared local weights into isolated snapshots. CPU only, run through mlock work.
-The real host disables network fetching; this is an API integration proof, not a fresh HF download.
+"""APFS clone-copy prepared local weights into isolated snapshots for real-conformance.py. CPU only, run through
+mlock work. The real host disables network fetching; this is an API integration proof, not a fresh HF download.
+  ARSENAL_SUPPORT_DIR=<isolated dir> python3 Tests/conformance/seed-real.py <model> --source <weights>/<model>/<dtype>
+Assets come from --assets (default <weights>/assets/<asset id>, two levels above --source).
 """
 import argparse,hashlib,json,os,pathlib,subprocess,tomllib,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 SUPPORT=pathlib.Path(os.environ['ARSENAL_SUPPORT_DIR'])
-DEV=pathlib.Path.home()/'Library/Application Support/Arsenal-dev/weights'
 
 def digest(path):
     h=hashlib.sha256()
@@ -51,11 +52,10 @@ def seed(identifier,revision,dtype,source,pins=None,model=None):
     return sum(f['bytes'] for f in files)
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('model',nargs='?',default='kokoro-82m');parser.add_argument('--dtype');parser.add_argument('--source',type=pathlib.Path);parser.add_argument('--pinned-only',action='store_true');parser.add_argument('--fresh',action='store_true')
+    parser=argparse.ArgumentParser();parser.add_argument('model',nargs='?',default='kokoro-82m');parser.add_argument('--dtype');parser.add_argument('--source',type=pathlib.Path,required=True);parser.add_argument('--assets',type=pathlib.Path);parser.add_argument('--pinned-only',action='store_true');parser.add_argument('--fresh',action='store_true')
     args=parser.parse_args();manifest=tomllib.loads((ROOT/f'models/{args.model}/model.toml').read_text())
     dtype=args.dtype or ('fp16' if manifest['weights']['dtype']=='fp32' else manifest['weights']['dtype'])
-    family='voices' if manifest['kind']=='voices' else 'decisions' if manifest['kind']=='decisions' else 'mb-v2-sound'
-    source=args.source or DEV/family/args.model/dtype
+    source=args.source;assets=args.assets or source.parent.parent/'assets'
     spec=manifest.get('vendor',{}).get(dtype,manifest['weights'])
     if args.pinned_only:assert dtype==spec['dtype'],'Pinned-only seeding cannot pretend a cast is already derived'
     if args.fresh:
@@ -68,7 +68,7 @@ def main():
     config.setdefault('selections',{})[args.model]={'precision':dtype,'fast':True,'keepHot':False}
     for asset in manifest.get('asset',[]):
         if manifest.get('assets') is not None and asset['id'] not in manifest['assets']:continue
-        total+=seed('asset-'+asset['id'],asset['revision'],'fp16',DEV/family/'assets'/asset['id'])
+        total+=seed('asset-'+asset['id'],asset['revision'],'fp16',assets/asset['id'])
     configfile.write_text(json.dumps(config))
     print(f'Cloned and hashed {args.model} {dtype}: {total} bytes, 0 network bytes',flush=True)
 if __name__=='__main__':main()

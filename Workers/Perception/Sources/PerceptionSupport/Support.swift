@@ -19,7 +19,7 @@ public enum PerceptionIO {
         guard let directory = context.assets[id] else { throw error("Missing asset \(id).") }
         return directory
     }
-    public static func archives(_ folder: URL) throws -> [URL] {
+    private static func archives(_ folder: URL) throws -> [URL] {
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "safetensors" }.sorted {
             $0.lastPathComponent < $1.lastPathComponent
         }
@@ -46,31 +46,6 @@ public enum PerceptionIO {
                 }, eligible: eligible)
         }
         module.train(false); try NativeParameters.requireHalf(Dictionary(uniqueKeysWithValues: module.parameters().flattened()))
-    }
-    /// The ordinary file-by-file half conversion, except that `dropping` names checkpoint tensors the model never reads.
-    /// They are left out of the snapshot, so their values can neither fail the FP16 range check nor occupy memory.
-    public static func convert(
-        _ context: NativeConversionContext, cancellation: NativeCancellation, dropping: Set<String>, eligible: @escaping (String, [Int]) -> Bool
-    ) throws -> JSONObject {
-        for path in try NativeConversionContext.files(in: context.source) {
-            try cancellation.check()
-            if StoredNames.reserved.contains(URL(fileURLWithPath: path).lastPathComponent) { continue }
-            let source = context.source.appendingPathComponent(path), target = context.destination.appendingPathComponent(path)
-            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            guard !FileManager.default.fileExists(atPath: target.path) else { throw PrecisionError("Duplicate conversion output: " + path) }
-            guard source.pathExtension == "safetensors" else {
-                try FileManager.default.copyItem(at: source, to: target)
-                continue
-            }
-            let archive = try TensorArchive(source)
-            let keys = archive.entries.keys.filter { !dropping.contains($0) }.sorted()
-            _ = try StreamedPrecision.convert(
-                keys: keys,
-                read: { key in
-                    try cancellation.check(); return try archive.array(key)
-                }, to: target, half: context.half, bits: context.bits, eligible: eligible)
-        }
-        return try context.receipt(cancellation: cancellation)
     }
     public static func bytes(_ module: Module?) -> Int { module?.parameters().flattened().reduce(0) { $0 + $1.1.nbytes } ?? 0 }
     public static func pixels(_ image: CGImage, size: Int) throws -> MLXArray {

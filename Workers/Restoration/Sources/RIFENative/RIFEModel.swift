@@ -11,18 +11,6 @@ import Foundation
 import MLX
 import MLXNN
 
-public enum RIFEError: Error, CustomStringConvertible {
-    case weightsFileNotFound(String)
-    case loadFailed(String)
-
-    public var description: String {
-        switch self {
-        case .weightsFileNotFound(let p): return "RIFE weights not found: \(p)"
-        case .loadFailed(let d): return "RIFE weight load failed: \(d)"
-        }
-    }
-}
-
 public final class RIFEModel: @unchecked Sendable {
     public let flownet: IFNet
     public let scaleList: [Float]
@@ -32,23 +20,6 @@ public final class RIFEModel: @unchecked Sendable {
         self.flownet = IFNet()
         self.scaleList = scaleList
         self.padTo = padTo
-    }
-
-    /// Load the mlx-community/RIFE-4.25 checkpoint (`model.safetensors`).
-    public func loadWeights(from url: URL) throws {
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            throw RIFEError.weightsFileNotFound(url.path)
-        }
-        do {
-            let arrays = try MLX.loadArrays(url: url)
-            let parameters = ModuleParameters.unflattened(arrays)
-            try flownet.update(parameters: parameters, verify: .noUnusedKeys)
-            MLX.eval(flownet.parameters())
-        } catch let e as RIFEError {
-            throw e
-        } catch {
-            throw RIFEError.loadFailed(error.localizedDescription)
-        }
     }
 
     /// Interpolate the frame at `timestep` between two frames.

@@ -429,27 +429,33 @@ class PinTests(unittest.TestCase):
         self.assertEqual(kit.app_mlx_pin(), kit.MLX_PIN)
 
     def test_weights_live_where_arsenal_get_looks(self):
-        # ArsenalCore LocalModelSources: ~/.cache/huggingface/hub/models--owner--repo/snapshots/<revision>/<file>
-        self.assertEqual(kit.snapshot_dir("o/r", "a" * 40),
-                         os.path.expanduser("~/.cache/huggingface/hub/models--o--r/snapshots/" + "a" * 40))
+        # ArsenalCore LocalModelSources.kitDownloads: <support>/kit-downloads/models--owner--repo/snapshots/<revision>/<file>,
+        # inside Arsenal's support folder and never in the Hugging Face cache.
+        self.assertEqual(kit.DOWNLOADS, os.path.join(kit.SUPPORT, "kit-downloads"))
+        self.assertEqual(kit.snapshot_dir("o/r", "a" * 40), os.path.join(kit.SUPPORT, "kit-downloads/models--o--r/snapshots/" + "a" * 40))
+        self.assertFalse(kit.inside(kit.snapshot_dir("o/r", "a" * 40), os.path.expanduser("~/.cache/huggingface")))
+        source = os.path.join(KIT, "..", "Sources/ArsenalCore/Fetch/LocalModelSources.swift")
+        if os.path.exists(source):  # a checkout; the kit inside the app has no Sources
+            with open(source) as handle:
+                self.assertIn('appendingPathComponent("kit-downloads")', handle.read())
 
 
     def test_a_snapshot_linked_into_another_apps_folder_is_never_written(self):
         # A download of the Fish Audio pins once wrote through such a link over another app's Drama 3 weights.
         root = tempfile.mkdtemp(dir="/tmp")
-        saved = kit.HF_HUB
+        saved = kit.DOWNLOADS
         try:
-            kit.HF_HUB = os.path.join(root, "hub")
+            kit.DOWNLOADS = os.path.join(root, "hub")
             foreign = os.path.join(root, "other-app", "voice-model")
             os.makedirs(foreign)
             open(os.path.join(foreign, "model-00001.safetensors"), "w").write("theirs")
-            snapshots = os.path.join(kit.HF_HUB, "models--o--r", "snapshots")
+            snapshots = os.path.join(kit.DOWNLOADS, "models--o--r", "snapshots")
             os.makedirs(snapshots)
             os.symlink(foreign, os.path.join(snapshots, "a" * 40))
             with self.assertRaises(SystemExit):
                 kit.writable_snapshot_dir("o/r", "a" * 40)
             # A linked repo folder: nothing, not even an empty snapshots folder, is created behind the link.
-            os.symlink(foreign, os.path.join(kit.HF_HUB, "models--o--linked"))
+            os.symlink(foreign, os.path.join(kit.DOWNLOADS, "models--o--linked"))
             with self.assertRaises(SystemExit):
                 kit.writable_snapshot_dir("o/linked", "a" * 40)
             # A dangling snapshot link stops cleanly too.
@@ -460,10 +466,10 @@ class PinTests(unittest.TestCase):
             self.assertEqual(os.listdir(foreign), ["model-00001.safetensors"])
             self.assertEqual(open(os.path.join(foreign, "model-00001.safetensors")).read(), "theirs")
             own = kit.writable_snapshot_dir("o/s", "b" * 40)
-            self.assertTrue(kit.inside_hub(own))
-            self.assertFalse(kit.inside_hub(foreign))
+            self.assertTrue(kit.inside_downloads(own))
+            self.assertFalse(kit.inside_downloads(foreign))
         finally:
-            kit.HF_HUB = saved
+            kit.DOWNLOADS = saved
             shutil.rmtree(root)
 
 
@@ -514,9 +520,9 @@ class OfflineTests(unittest.TestCase):
     def test_try_clears_a_half_converted_folder_before_converting(self):
         # Review item 11: leftovers of an interrupted conversion made the next convert refuse ("both convert to").
         root = tempfile.mkdtemp(dir="/tmp")
-        saved = (kit.WORK, kit.HF_HUB, kit.send, os.environ.pop("ARSENAL_KIT_CONVERTED", None))
+        saved = (kit.WORK, kit.DOWNLOADS, kit.send, os.environ.pop("ARSENAL_KIT_CONVERTED", None))
         try:
-            kit.WORK, kit.HF_HUB = os.path.join(root, "work"), os.path.join(root, "hub")
+            kit.WORK, kit.DOWNLOADS = os.path.join(root, "work"), os.path.join(root, "hub")
             folder = kit.folder("toy")
             os.makedirs(folder)
             open(os.path.join(folder, "model.toml"), "w").write(
@@ -543,7 +549,7 @@ class OfflineTests(unittest.TestCase):
                 kit.load_dir("toy", None, lambda request_id: {"ok": True, "files": []})
             self.assertTrue(os.path.exists(os.path.join(named, "keep.txt")))
         finally:
-            kit.WORK, kit.HF_HUB, kit.send = saved[:3]
+            kit.WORK, kit.DOWNLOADS, kit.send = saved[:3]
             os.environ.pop("ARSENAL_KIT_CONVERTED", None)
             if saved[3] is not None:
                 os.environ["ARSENAL_KIT_CONVERTED"] = saved[3]
@@ -551,6 +557,202 @@ class OfflineTests(unittest.TestCase):
 
     def test_licence_list_with_one_entry_is_read(self):
         self.assertEqual(kit.licence_of({"cardData": {"license": ["MIT"]}}), "mit")
+
+
+def isolated_kit(root):
+    """A fresh copy of the kit whose home, Arsenal support folder and work folder are all under root, so a test can see
+    every folder it writes: <root>/home/.cache/huggingface stands in for the user's Hugging Face cache."""
+    import importlib.util
+    names = ("HOME", "ARSENAL_SUPPORT_DIR", "ARSENAL_KIT_WORK", "ARSENAL_KIT_BUILD", "HF_HOME", "HF_HUB_CACHE")
+    saved = {name: os.environ.get(name) for name in names}
+    try:
+        for name in names[3:]:
+            os.environ.pop(name, None)
+        os.environ.update(HOME=os.path.join(root, "home"), ARSENAL_SUPPORT_DIR=os.path.join(root, "support"),
+                          ARSENAL_KIT_WORK=os.path.join(root, "work"))
+        spec = importlib.util.spec_from_file_location("new_model_isolated", os.path.join(KIT, "new-model.py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        for name, value in saved.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+    os.makedirs(os.path.join(root, "home"))
+    os.makedirs(os.path.join(root, "app/Contents/Resources/kinds"))
+    module.app = lambda: os.path.join(root, "app")
+    module.signed_ids = lambda: set()
+    module.inspect_weights = lambda repo, revision, weights: (4, "fp16")
+    return module
+
+
+def tree(root):
+    """Every path under root with its bytes and modification time, links not followed: proof a folder was not touched."""
+    seen = {}
+    for base, dirs, files in os.walk(root):
+        for name in dirs + files:
+            path = os.path.join(base, name)
+            info = os.lstat(path)
+            body = os.readlink(path) if os.path.islink(path) else (open(path, "rb").read() if os.path.isfile(path) else None)
+            seen[os.path.relpath(path, root)] = (info.st_mtime_ns, body)
+    return seen
+
+
+class NoHuggingFaceCacheTests(unittest.TestCase):
+    """The owner's rule: the Hugging Face cache stays clear. scaffold downloads into Arsenal's support folder only."""
+    REVISION = "b" * 40
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(dir="/tmp")
+        self.kit = isolated_kit(self.root)
+        weights = os.path.join(self.root, "model.safetensors")
+        write_safetensors(weights, {"layer.weight": ([2, 2], [1.0, 2.0, 3.0, 4.0])})
+        self.files = {"model.safetensors": open(weights, "rb").read(), "config.json": b'{"hidden_size": 2}'}
+        os.remove(weights)
+        import hashlib
+        self.info = {"id": "o/toy", "sha": self.REVISION, "cardData": {"license": "mit"}, "siblings": [
+            {"rfilename": "model.safetensors", "size": len(self.files["model.safetensors"]),
+             "lfs": {"sha256": hashlib.sha256(self.files["model.safetensors"]).hexdigest()}},
+            {"rfilename": "config.json", "size": len(self.files["config.json"])}]}
+        self.kit.hf_info = lambda repo: self.info
+        self.requests = []
+
+        def hf_open(url, headers=None):
+            import io
+            self.requests.append(url)
+            prefix = f"https://huggingface.co/o/toy/resolve/{self.REVISION}/"
+            if url.startswith(prefix) and url[len(prefix):] in self.files:
+                return io.BytesIO(self.files[url[len(prefix):]])
+            raise OSError("not served in this test: " + url)
+        self.kit.hf_open = hf_open
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def scaffold(self, model_id="toy"):
+        self.kit.scaffold(type("Args", (), {"repo": "o/toy", "id": model_id, "kind": "local.toy", "op": "predict", "input": "numbers",
+                                            "accept_licence": None})())
+
+    def snapshot(self):
+        return os.path.join(self.root, "support/kit-downloads/models--o--toy/snapshots", self.REVISION)
+
+    def test_scaffold_downloads_into_arsenal_and_never_the_hugging_face_cache(self):
+        self.scaffold()
+        for name, body in self.files.items():
+            path = os.path.join(self.snapshot(), name)
+            self.assertTrue(os.path.isfile(path) and not os.path.islink(path), name)
+            self.assertEqual(open(path, "rb").read(), body)
+        self.assertEqual(self.kit.weights_dir("toy"), self.snapshot())
+        self.assertFalse(os.path.exists(os.path.join(self.root, "home/.cache")), "nothing may be written into the Hugging Face cache")
+        self.assertEqual(os.listdir(os.path.join(self.root, "home")), [])
+        self.assertFalse([n for n in os.listdir(os.path.dirname(os.path.dirname(self.snapshot()))) if n.endswith(".part")])
+        toml = open(os.path.join(self.kit.folder("toy"), "model.toml")).read()
+        self.assertIn(self.info["siblings"][0]["lfs"]["sha256"], toml)
+        # The static check finds the pins in the download folder.
+        report, facts = self.kit.folder_check.run(self.kit.folder("toy"), hub=[self.kit.DOWNLOADS, self.kit.HF_HUB])
+        self.assertEqual(facts["snapshot"], self.snapshot())
+        self.assertTrue(facts["cached"])
+        self.assertFalse([p for p in report.problems if p["code"] in ("S3-pin", "S3-missing", "S3-size", "S3-hash", "S3-header")])
+        # A second scaffold of the same pins reuses the download: nothing is fetched again.
+        self.requests.clear()
+        self.scaffold("toy-again")
+        self.assertFalse([url for url in self.requests if "/resolve/" in url and not url.endswith("index.json")])
+
+    def test_a_copy_in_the_hugging_face_cache_is_cloned_and_left_untouched(self):
+        hub = os.path.join(self.root, "home/.cache/huggingface/hub/models--o--toy")
+        os.makedirs(os.path.join(hub, "blobs"))
+        os.makedirs(os.path.join(hub, "snapshots", self.REVISION))
+        for index, (name, body) in enumerate(self.files.items()):
+            open(os.path.join(hub, "blobs", str(index)), "wb").write(body)
+            os.symlink(os.path.join("..", "..", "blobs", str(index)), os.path.join(hub, "snapshots", self.REVISION, name))
+        before = tree(os.path.join(self.root, "home"))
+        self.scaffold()
+        self.assertEqual(tree(os.path.join(self.root, "home")), before, "the Hugging Face cache was changed")
+        self.assertFalse([url for url in self.requests if "/resolve/" in url], "a file in the cache was downloaded again")
+        for name, body in self.files.items():
+            path = os.path.join(self.snapshot(), name)
+            self.assertFalse(os.path.islink(path))
+            self.assertEqual(open(path, "rb").read(), body)
+
+    def test_a_cache_copy_with_the_wrong_hash_is_not_used(self):
+        hub = os.path.join(self.root, "home/.cache/huggingface/hub/models--o--toy/snapshots", self.REVISION)
+        os.makedirs(hub)
+        bad = bytearray(self.files["model.safetensors"])
+        bad[-1] ^= 0xFF
+        open(os.path.join(hub, "model.safetensors"), "wb").write(bytes(bad))
+        before = tree(os.path.join(self.root, "home"))
+        self.scaffold()
+        self.assertEqual(open(os.path.join(self.snapshot(), "model.safetensors"), "rb").read(), self.files["model.safetensors"])
+        self.assertEqual(tree(os.path.join(self.root, "home")), before)
+
+    def test_clean_keeps_the_download_until_arsenal_has_the_model(self):
+        self.scaffold()
+        self.kit.arsenal_has = lambda model_id: True
+        # Before install the kit's folder is the only copy of the code: clean refuses and deletes nothing.
+        with self.assertRaises(SystemExit):
+            self.kit.clean(type("Args", (), {"id": "toy", "originals": False})())
+        self.assertTrue(os.path.isdir(self.kit.folder("toy")) and os.path.isdir(self.snapshot()))
+        installed = os.path.join(self.root, "support/local-models/toy")
+        shutil.copytree(self.kit.folder("toy"), installed)
+        # Another kit folder pinning the same files keeps the download.
+        shutil.copytree(self.kit.folder("toy"), self.kit.folder("toy-twin"))
+        self.kit.clean(type("Args", (), {"id": "toy", "originals": False})())
+        self.assertTrue(os.path.isdir(self.snapshot()))
+        shutil.rmtree(self.kit.folder("toy-twin"))
+        self.kit.arsenal_has = lambda model_id: False
+        self.kit.clean(type("Args", (), {"id": "toy", "originals": False})())
+        self.assertFalse(os.path.exists(self.kit.folder("toy")))
+        self.assertTrue(os.path.isdir(self.snapshot()), "the only copy of the weights was deleted before Get cloned it")
+        # The kit's folder is gone; clean reads the pins from the installed copy.
+        self.kit.arsenal_has = lambda model_id: model_id == "toy"
+        self.kit.clean(type("Args", (), {"id": "toy", "originals": False})())
+        self.assertFalse(os.path.exists(os.path.join(self.root, "support/kit-downloads")))
+        self.assertTrue(os.path.isdir(installed))
+
+    def test_an_older_scaffold_in_the_cache_is_cloned_into_arsenal_for_try(self):
+        self.scaffold()
+        hub = os.path.join(self.root, "home/.cache/huggingface/hub/models--o--toy/snapshots")
+        os.makedirs(hub)
+        shutil.move(self.snapshot(), os.path.join(hub, self.REVISION))
+        before = tree(os.path.join(self.root, "home"))
+        self.assertEqual(self.kit.weights_dir("toy"), self.snapshot())
+        self.assertEqual(open(os.path.join(self.snapshot(), "model.safetensors"), "rb").read(), self.files["model.safetensors"])
+        self.assertEqual(tree(os.path.join(self.root, "home")), before)
+
+    def test_a_downloads_folder_linked_into_the_cache_is_refused(self):
+        cache = os.path.join(self.root, "home/.cache/huggingface/hub")
+        os.makedirs(cache)
+        os.makedirs(os.path.join(self.root, "support"))
+        os.symlink(cache, self.kit.DOWNLOADS)
+        with self.assertRaises(SystemExit):
+            self.scaffold()
+        self.assertEqual(os.listdir(cache), [])
+
+    def test_clean_keeps_original_bf16_files_without_the_users_yes(self):
+        self.kit.inspect_weights = lambda repo, revision, weights: (4, "bf16")
+        self.scaffold()
+        self.kit.arsenal_has = lambda model_id: True
+        installed = os.path.join(self.root, "support/local-models/toy")
+        shutil.copytree(self.kit.folder("toy"), installed)
+        self.kit.clean(type("Args", (), {"id": "toy", "originals": False})())
+        self.assertTrue(os.path.isdir(self.snapshot()))
+        self.kit.clean(type("Args", (), {"id": "toy", "originals": True})())
+        self.assertFalse(os.path.exists(self.snapshot()))
+
+    def test_a_dtype_line_outside_weights_does_not_unlock_the_originals(self):
+        # The first dtype line anywhere in model.toml decided; an fp16 line above [weights] let clean
+        # delete bf16 originals without --originals.
+        self.kit.inspect_weights = lambda repo, revision, weights: (4, "bf16")
+        self.scaffold()
+        toml = os.path.join(self.kit.folder("toy"), "model.toml")
+        text = open(toml).read()
+        open(toml, "w").write('[extra]\ndtype = "fp16"\n\n' + text)
+        self.assertEqual(self.kit.pinned_source("toy")[2], "bf16")
+        self.kit.arsenal_has = lambda model_id: True
+        shutil.copytree(self.kit.folder("toy"), os.path.join(self.root, "support/local-models/toy"))
+        self.kit.clean(type("Args", (), {"id": "toy", "originals": False})())
+        self.assertTrue(os.path.isdir(self.snapshot()))
 
 
 if __name__ == "__main__":

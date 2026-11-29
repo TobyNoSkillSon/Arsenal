@@ -23,8 +23,6 @@ public struct ModelTableFigure: Sendable, Equatable {
     public var stat: StatValue
     /// The Peak memory cell and memory warnings print the same number at the same precision, in Activity Monitor's units.
     public static func memoryText(_ gigabytes: Double) -> String { MemoryDisplay.text(decimalGB: gigabytes) }
-    public var isThisMac: Bool { stat.provenance?.isHost() == true }
-    public var referenceChip: String? { isThisMac ? nil : stat.provenance?.chipName }
     init(metric: StatMetric, stat: StatValue, unit: String? = nil, reciprocal: Bool = false) {
         self.metric = metric; self.stat = stat; self.unit = unit ?? metric.unit
         if [.measured, .quickCheck, .derived, .declared].contains(stat.state), let number = stat.value,

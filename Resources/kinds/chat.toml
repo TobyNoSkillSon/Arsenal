@@ -67,6 +67,14 @@ output = "json"
 stream = false
 
 [[op]]
+name = "proofread"
+title = "Proofread"
+input = "ops/proofread.input.json"
+output_schema = "ops/proofread.output.json"
+output = "json"
+stream = false
+
+[[op]]
 name = "extract"
 title = "Extract"
 input = "ops/extract.input.json"

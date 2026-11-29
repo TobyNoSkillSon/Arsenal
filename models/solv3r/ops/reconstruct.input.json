@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "x-arsenal-file": {
+          "accept": [
+            "image/png",
+            "image/jpeg"
+          ]
+        },
+        "x-arsenal-control": "image-picker"
+      },
+      "minItems": 2,
+      "maxItems": 64,
+      "description": "Photos or video frames of one scene, in capture order. The first one defines the world frame; all take its processed size."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "adaptive",
+        "fixed"
+      ],
+      "default": "adaptive",
+      "description": "adaptive: solve until one call changes the state by less than tolerance; fixed: exactly calls."
+    },
+    "tolerance": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 0.5,
+      "default": 0.02,
+      "description": "Adaptive stop: relative change of the state in one call."
+    },
+    "max_calls": {
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 256,
+      "default": 64,
+      "description": "Adaptive mode's most solver calls."
+    },
+    "calls": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256,
+      "default": 16,
+      "description": "Fixed mode's solver calls."
+    },
+    "keep": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 1,
+      "default": 0.5,
+      "description": "Fraction of each view's pixels, the most confident, that enter the point cloud."
+    },
+    "max_points": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 4000000,
+      "default": 2000000,
+      "description": "Most points in scene.ply, thinned evenly; with depth maps on, fewer only past half of the 60 MiB output budget (about 2.09 million)."
+    },
+    "depth_maps": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also write each view's depth and confidence (FP16 safetensors)."
+    }
+  },
+  "required": [
+    "images"
+  ],
+  "additionalProperties": false
+}

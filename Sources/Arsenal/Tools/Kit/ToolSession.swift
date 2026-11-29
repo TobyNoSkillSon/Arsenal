@@ -84,15 +84,12 @@ struct OperationProblem: Equatable {
     static func memoryLine(_ r: LoadMemoryRefusal) -> String {
         "Needs \(memoryFigures(r))."
     }
-    /// "6 GB of memory; 2.9 GB free": what the memory lines share.
+    /// "5.96 GB of memory; 2.89 GB free": what the memory lines share.
     static func memoryFigures(_ r: LoadMemoryRefusal) -> String {
         "\(gigabytes(r.neededGB)) of memory; \(gigabytes(r.freeGB)) free"
     }
-    /// One decimal, a whole number without it: 5.96 → "6 GB", 2.89 → "2.9 GB" (as Activity Monitor counts a GB).
-    static func gigabytes(_ decimalGB: Double) -> String {
-        let tenths = (MemoryDisplay.gib(decimalGB: decimalGB) * 10).rounded() / 10
-        return (tenths == tenths.rounded() ? String(format: "%.0f", tenths) : String(format: "%.1f", tenths)) + " GB"
-    }
+    /// The table's and the memory alert's form (`MemoryDisplay`, as Activity Monitor counts a GB).
+    static func gigabytes(_ decimalGB: Double) -> String { MemoryDisplay.text(decimalGB: decimalGB) }
     /// The service's codes for a model process that ended mid-run.
     static let crashCodes: Set<String> = ["worker_exit", "wire", "protocol"]
     /// Running past a memory refusal, named by the window's verb and what it costs: "Make Sound Anyway (slower)".
@@ -336,6 +333,8 @@ struct ToolRun: Equatable {
     func prepareInput(_ input: JSONObject, op: OperationDescriptor) -> JSONObject { input }
     /// Keeps what a run made (saves it, adds it to the window's history); throws when it made nothing usable.
     func deliver(_ result: OperationResult, op: OperationDescriptor, model: ModelChoice, input: JSONObject) throws {}
+    /// Slow reads `deliver` needs (an audio envelope), done before it off the main thread.
+    func prepareDelivery(_ result: OperationResult) async {}
     /// After a run ends, finished, stopped or failed.
     func didFinish() {}
     /// After the chosen model's operations were read (the image tool reads its reference figures).
@@ -587,6 +586,15 @@ struct ToolRun: Equatable {
             if let w = error as? WordedError { problem = .init(message: w.line, action: nil, detail: w.raw); return }
             if let file = FileProblem(error) { problem = .init(message: file.line, action: nil, detail: file.raw); return }
             let raw = TableController.message(error)
+            // A text over its limit: which field, by how much, said under that field (bug note 2026-11-16T19-50-03).
+            if let length = LengthProblem(raw) {
+                let shown = form.fields.first { $0.key == length.key && showsField($0) }
+                // A field the window does not show has no place for it: the problem line under the form says it.
+                problem = .init(
+                    message: length.line(title: shown?.title ?? OperationForm.title(length.key)), action: nil,
+                    field: shown.flatMap { fieldProblemKey($0.key) }, detail: raw)
+                return
+            }
             // The schema's alternatives (a saved voice or a clip): said as a person would, the validator's words in the hover.
             if raw.contains("no schema alternative matched") {
                 let speech = Self.speechOperations.contains(op.name) && !newVoiceChoices.isEmpty
@@ -654,8 +662,12 @@ struct ToolRun: Equatable {
                 op: op.name, data: data, mime: response.value(forHTTPHeaderField: "Content-Type") ?? response.mimeType, client: client,
                 into: scratch.appendingPathComponent("results", isDirectory: true))
             if Task.isCancelled { return }
-            run?.finished = Date()
-            result.seconds = run?.seconds(now: Date()) ?? 0
+            // Timed at the answer; the run reads as finished only once its result is delivered (prepareDelivery suspends).
+            let answered = Date()
+            result.seconds = run?.seconds(now: answered) ?? 0
+            await prepareDelivery(result)
+            if Task.isCancelled { return }
+            run?.finished = answered
             try deliver(result, op: op, model: model, input: input)
             lastMade = (model.id, op.name, runValues)
             recordLastOutput(model: model)

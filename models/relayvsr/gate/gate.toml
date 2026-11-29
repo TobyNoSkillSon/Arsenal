@@ -1,0 +1,7 @@
+schema = 1
+id = "relayvsr-native-v1"
+reference_runner = "pinned-vendor-relayvsr-mps-bf16"
+precision = "fp16"
+independent_vendor_qualified = true
+passing_requires = ["Every one of the 834 + 200 checkpoint tensors maps onto exactly one module parameter (condition_rgb_projection, a training-only head, is not loaded)", "Wan's one-step constants, LQ projector, blocks and prediction over six keyframes (the four-slot K/V ring wraps) against the makers' code on MPS at BF16 on its own inputs and noise", "the Flash decoder over two windows on the makers' Wan latents", "the whole relay stream on the makers' noise", "each within rel L2 0.05 and cosine 0.999, fixed before the run"]
+evidence = "gate/parity-fp16.json"

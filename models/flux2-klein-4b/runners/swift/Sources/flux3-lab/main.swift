@@ -4,12 +4,15 @@
 //   flux3-lab tokenize <text_encoder dir> <prompts.json> <out.json>
 //   flux3-lab components <snapshot> <inputs.safetensors> <out.safetensors>
 //   flux3-lab generate <snapshot> <out.png> --prompt P [--seed S] [--width W] [--height H] [--steps N] [--image ref]... [--latents out.safetensors]
+//   flux3-lab fastpath <snapshot> [--size 1024] [--steps 4] [--rounds 3] [--prompt P]   (optimized path: check, parity, A/B timing)
 import Darwin
 import Flux2Klein
 import Flux3Klein
 import Foundation
 import MLX
 import MLXNN
+import MLXRandom
+import ModelPrecision
 
 func fail(_ message: String) -> Never { FileHandle.standardError.write(Data((message + "\n").utf8)); exit(1) }
 var args = Array(CommandLine.arguments.dropFirst())
@@ -113,6 +116,68 @@ case "generate":
     try PNG.write(out.pixels, width: out.width, height: out.height, to: URL(fileURLWithPath: args[1]))
     if let latentsOut { try save(arrays: ["latents": out.latents], url: URL(fileURLWithPath: latentsOut)) }
     emit(["phase": "done", "seconds": Date().timeIntervalSince(start), "width": out.width, "height": out.height, "peak_gb": peakGB()])
+
+case "fastpath":
+    // The optimized path on real weights: the load-time check, full-size velocity parity, then stock and fast
+    // transformer steps interleaved (A B A B …) after one warm-up each. ARSENAL_FASTPATH_FAIL=flux3.transformer drills
+    // the fallback.
+    let size = Int(option("--size") ?? "1024") ?? 1024, steps = Int(option("--steps") ?? "4") ?? 4, rounds = Int(option("--rounds") ?? "3") ?? 3
+    let prompt = option("--prompt") ?? "A red fox standing in fresh snow at dawn, photographed with a telephoto lens, soft golden light."
+    guard args.count == 1 else { fail("flux3-lab fastpath <snapshot> [--size N] [--steps N] [--rounds N]") }
+    var start = Date()
+    let pipeline = try Flux3Pipeline.load(snapshot: URL(fileURLWithPath: args[0]))
+    emit(["phase": "load", "seconds": Date().timeIntervalSince(start), "peak_gb": peakGB()])
+    start = Date()
+    let verdict = pipeline.qualifyFastPath(model: "flux3-image-klein", weights: nil)
+    emit(["phase": "check", "seconds": Date().timeIntervalSince(start), "fast": verdict.isFast, "reason": verdict.reason])
+    let text = try pipeline.encode(prompt)
+    let g = size / 16
+    let rope = Flux3RopeTables(
+        image: Flux3Positions.imageIDs(gridH: g, gridW: g), cond: [], text: Flux3Prompt.textIDs(text.dim(1)), config: pipeline.transformer.config,
+        dtype: pipeline.dtype)
+    let x = Flux3Pipeline.noise(seed: 7, gridH: g, gridW: g)
+    let t = MLXArray([Float(0.9)]), next = MLXArray([Float(0.8)])
+    func velocity(_ fast: Bool) -> MLXArray {
+        let v = pipeline.transformer(x, text: text, cond: nil, t: t, next: next, rope: rope, fast: fast ? pipeline.fastOps : nil)
+        eval(v); return v
+    }
+    let stockV = velocity(false), fastV = velocity(true)
+    emit(["phase": "parity", "size": size, "tokens": g * g + text.dim(1), "difference": FastPathDifference.of(fast: fastV, stock: stockV).description])
+    var times: [String: [Double]] = ["stock": [], "fast": []]
+    for arm in ["stock", "fast"] { _ = velocity(arm == "fast") }
+    for _ in 0..<rounds {
+        for arm in ["stock", "fast"] {
+            let s = Date()
+            for _ in 0..<steps { _ = velocity(arm == "fast") }
+            times[arm]!.append(Date().timeIntervalSince(s) / Double(steps))
+        }
+    }
+    let median = times.mapValues { $0.sorted()[$0.count / 2] }
+    emit([
+        "phase": "timing", "size": size, "steps_per_round": steps, "rounds": rounds, "stock_s": times["stock"]!, "fast_s": times["fast"]!,
+        "median_stock_s": median["stock"]!, "median_fast_s": median["fast"]!, "speedup": median["stock"]! / median["fast"]!, "peak_gb": peakGB()
+    ])
+    // The serving path's fallback, end to end on one denoising step.
+    let served = try pipeline.denoise(noise: x, text: text, cond: nil, gridH: g, gridW: g, steps: 1)
+    emit(["phase": "served", "fast_after": pipeline.fastPath.enabled, "reason": pipeline.fastPath.reason, "finite": allFinite(served)])
+
+case "vaeprofile":
+    // VAE decode timing per stage on seeded latents (lab profiling only).
+    let size = Int(option("--size") ?? "1024") ?? 1024
+    guard args.count == 1 else { fail("flux3-lab vaeprofile <snapshot> [--size N]") }
+    let (_, decoder) = try Flux3Weights.vae(directory: URL(fileURLWithPath: args[0]).appendingPathComponent("vae"))
+    let g = size / 16
+    let state = MLXRandom.normal([1, g * g, 128], key: MLXRandom.key(5))
+    for round in 0..<3 {
+        var t = Date(), marks: [String: Double] = [:]
+        decoder.decoder.activationTrace = { name, _ in
+            marks[name] = Date().timeIntervalSince(t); t = Date()
+        }
+        let start = Date()
+        let image = decoder.decode(decoder.latents(state: state, gridH: g, gridW: g, dtype: .bfloat16), dtype: .bfloat16)
+        eval(image)
+        emit(["round": round, "total_s": Date().timeIntervalSince(start), "stages": marks])
+    }
 
 default:
     fail("unknown command \(command)")

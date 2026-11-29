@@ -23,8 +23,8 @@ public struct LocalModelFolder: Sendable, Equatable {
 }
 struct LocalFolderProblem: Sendable, Equatable { let id: String; let message: String }
 /// `superseded`: local folders whose id the signed catalog now lists (an add-on promoted to the catalog). They are ignored,
-/// never deleted, and make no error row: the signed model takes their place (2 Nov: 37 old add-on folders would otherwise
-/// each show "may not shadow signed model" after an upgrade).
+/// never deleted, and make no error row: the signed model takes their place (otherwise every
+/// old add-on folder would show "may not shadow signed model" after an upgrade).
 struct LocalFolderDiscovery: Sendable, Equatable { var folders: [LocalModelFolder] = []; var problems: [LocalFolderProblem] = []; var superseded: [String] = [] }
 
 /// Actor-isolated file reads. Only identities are read on an unchanged scan; digests/manifests are reused.

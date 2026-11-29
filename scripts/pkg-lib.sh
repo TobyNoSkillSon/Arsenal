@@ -1,6 +1,6 @@
 #!/bin/bash
 # Shared by the packaging scripts (sourced, never run). Why a lib: build, assemble, sign and smoke must agree on
-# the toolchain, the identity and the bundle layout, and none of them may drift from CONTRACTS.md §2.
+# the toolchain, the identity and the bundle layout, and none of them may drift from the layout in assemble.sh.
 
 PKG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # CLT Swift compiles Swift/C++; Swift >= 6.4 gets the weak borrow shim in build.sh.
@@ -28,7 +28,7 @@ clt_swift() { DEVELOPER_DIR="$CLT" "$CLT/usr/bin/swift" "$@"; }
 
 # Release signing, Vella's scheme: one self-signed certificate "Arsenal Release Signing", pinned by SHA-1 in every
 # designated requirement (scripts/sign.sh), in release.yml, release-identity.sh and install.sh. Its key lives only in
-# the private backup and the GitHub environment release-signing; builds reach it through with-release-keychain.sh
+# the private backup and the GitHub environment release-signing; builds reach it through the release keychain wrapper
 # (local) or ci-keychain.sh (CI). Changing the pin is a rotation: every install asks for its permissions again and the
 # updater refuses the new builds.
 SIGN_NAME='Arsenal Release Signing'
@@ -55,9 +55,28 @@ NATIVE_DIR="$PKG_ROOT/Workers"
 NATIVE_EXE=arsenal-worker-native
 # Kit models (Workers/Kit) are one family each, kit-<model id>, read from each module's Entry.swift.
 KIT_FAMILIES=($(sed -n 's/^    public static let modelID = "\(.*\)"$/kit-\1/p' "$PKG_ROOT"/Workers/Kit/Sources/*/Entry.swift | LC_ALL=C sort))
-NATIVE_FAMILIES=(voices chat sound decisions d1 elephant flux birefnet language embed audio music restoration perception geometry qwenimage "${KIT_FAMILIES[@]}")
+NATIVE_FAMILIES=(voices chat sound decisions d1 elephant flux birefnet language embed audio music restoration perception geometry qwenimage video "${KIT_FAMILIES[@]}")
 # Family packages linked into Native: their PORTED-FROM.md and licences ship with the app (Workers/Kit once for every kit model).
 family_dirs() { local f; (( ${#KIT_FAMILIES[@]} )) && echo "$PKG_ROOT/Workers/Kit"; for f in "${NATIVE_FAMILIES[@]}"; do [[ "$f" == kit-* ]] && continue; if [[ "$f" == birefnet ]]; then echo "$PKG_ROOT/Workers/BiRefNetEngine"; continue; fi; if [[ "$f" == qwenimage ]]; then echo "$PKG_ROOT/Workers/QwenImage"; continue; fi; echo "$PKG_ROOT/Workers/$(tr '[:lower:]' '[:upper:]' <<< "${f:0:1}")${f:1}"; done; }
+# family_licences <family dir> <destination>: copy the family's licence texts into one flat folder: its own LICENSE*,
+# everything under Licenses/ (or licenses/) and every LICENSE*/NOTICE* beside a vendored or ported module under Sources/.
+# Symlinks are followed: four families are symlinks into models/, and some texts are links to a shared copy. Each copy is
+# named <Family>-[<folder>-]<file>; two different texts under one name stop the build instead of one replacing the other.
+family_licences() {
+  local dir="$1" out="$2" family file folder target licenses
+  [[ -d "$dir" ]] || return 0
+  family="$(basename "$dir")"
+  # Git tracks the folder as Licenses/ in some families and licenses/ in others; match it on any disk.
+  licenses="$(find -L "$dir" -mindepth 1 -maxdepth 1 -type d -iname licenses | head -1)"
+  while IFS= read -r file; do
+    folder="$(dirname "$file")"
+    if [[ "$folder" == "$dir" || "$folder" == "$licenses" ]]; then target="$out/$family-$(basename "$file")"
+    else target="$out/$family-$(basename "$folder")-$(basename "$file")"; fi
+    [[ ! -e "$target" ]] || cmp -s "$file" "$target" || die "two licence texts would ship as $(basename "$target"): $file"
+    cp -L "$file" "$target"
+  done < <({ find -L "$dir" -mindepth 1 -maxdepth 1 -type f -name 'LICENSE*'; [[ -z "$licenses" ]] || find -L "$licenses" -type f
+             [[ ! -d "$dir/Sources" ]] || find -L "$dir/Sources" -type f \( -name 'LICENSE*' -o -name 'NOTICE*' \); } | LC_ALL=C sort)
+}
 # MLX's shaders, compiled once per mlx-swift source, Metal compiler/SDK identity, macOS and flags into a cache shared by
 # every worktree (Vella Worker/build-split.sh recipe: Xcode's Metal compiler, no fast math, one metallib for the one
 # worker binary). Prints the cached mlx-swift_Cmlx.bundle; callers clone it into their own layout and never edit it.

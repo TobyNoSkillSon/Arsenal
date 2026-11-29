@@ -79,7 +79,7 @@ extension APIRouter {
         }
         return mcpText(text)
     }
-    /// One precision's files (bug note 25 Oct 19:51: an agent could only delete every precision). When it was the precision the
+    /// One precision's files (otherwise an agent could only delete every precision). When it was the precision the
     /// model uses, the model switches to a copy still on disk and the answer says which.
     func mcpDeletePrecision(_ entry: CatalogEntry, dtype: String, installed: [String], confirm: Bool) async throws -> CallTool.Result {
         guard entry.dtypes.contains(dtype) else { throw MCPFailure(.invalidInput, "\(entry.name) offers \(entry.dtypes.joined(separator: ", ")), not \(dtype).") }

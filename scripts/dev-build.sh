@@ -9,6 +9,5 @@ fi
 source scripts/dev-lib.sh
 scripts/lint.sh
 prepare_debug
-swift_debug test list --jobs "${ARSENAL_BUILD_JOBS:-2}" "$@" > "$PWD/.build/test-list.txt"
-record_debug
+recorded_build "$PWD/.build" debug app_test_list "$@"
 native_debug_build

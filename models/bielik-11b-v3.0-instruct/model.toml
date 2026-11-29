@@ -1,0 +1,253 @@
+# SPDX-License-Identifier: MIT
+schema = 2
+id = "bielik-11b-v3.0-instruct"
+name = "Bielik 11B v3.0 Instruct"
+kind = "chat"
+params = "11.2B"
+publisher = "SpeakLeash"
+released = 2025
+suggested = false
+summary = "Polish-first text chat from SpeakLeash and ACK Cyfronet AGH; reads and writes natural Polish."
+description = "Bielik 11B v3.0 Instruct is SpeakLeash's Polish language model: Mistral 7B v0.2's design depth-upscaled to 50 layers and 11 billion parameters, trained with ACK Cyfronet AGH on text in 32 European languages with Polish emphasis, then instruction-tuned, DPO-aligned and RL-tuned. Arsenal runs SpeakLeash's own MLX 8-bit release."
+purpose = "Polish chat and proofreading"
+good_for = ["Writing and answering in natural Polish", "Judging whether Polish text sounds native: calques, collocations, word order", "Polish summaries and rewrites"]
+limits = ["Runs SpeakLeash's own MLX 8-bit and 4-bit releases; the 16-bit release is gated on Hugging Face and has no runner in Arsenal. The 4-bit tier's quality is unchecked.", "Text only: no images, tools or JSON mode; ask for JSON in the prompt.", "32,768-token context.", "Strongest in Polish; English and other European languages are weaker than in larger general models."]
+tasks = ["chat", "proofread"]
+tools = ["chat"]
+languages = ["pl", "en", "de", "cs", "sk", "uk", "ru", "fr", "es", "it", "nl", "pt", "sv", "da", "no", "fi", "et", "lt", "lv", "hu", "ro", "bg", "hr", "sr", "bs", "sl", "el", "tr", "sq", "is", "be"]
+context = 32768
+native_context = 32768
+
+[facets]
+modalities_in = ["text"]
+modalities_out = ["text"]
+
+[licence]
+commercial = true
+spdx = "Apache-2.0"
+name = "Apache License 2.0"
+url = "https://huggingface.co/speakleash/Bielik-11B-v3.0-Instruct-MLX-8bit/blob/d58d509797388a5e17b150b4ba5699c1f31882a0/README.md"
+
+# The 16-bit release is the source of record and is listed for provenance, but it is gated on Hugging Face (licence
+# acceptance per account) and no runner here serves it. Only files whose sha256 could be read without access are pinned.
+[weights]
+repo = "speakleash/Bielik-11B-v3.0-Instruct"
+revision = "735bfee1125fe8b497ac2769de94822a11f77167"
+dtype = "bf16"
+files = ["README.md", "model-00001-of-00005.safetensors", "model-00002-of-00005.safetensors", "model-00003-of-00005.safetensors", "model-00004-of-00005.safetensors", "model-00005-of-00005.safetensors", "tokenizer.model"]
+
+[weights.bytes]
+"README.md" = 11488
+"model-00001-of-00005.safetensors" = 4986129216
+"model-00002-of-00005.safetensors" = 4890723960
+"model-00003-of-00005.safetensors" = 4927466720
+"model-00004-of-00005.safetensors" = 4924339176
+"model-00005-of-00005.safetensors" = 2608986960
+"tokenizer.model" = 493443
+
+[weights.sha256]
+"README.md" = "1ca263268f2b70ce9c738c203f8d845db976303d7f7ff2d93be3f451da57e53f"
+"model-00001-of-00005.safetensors" = "49a05548e43d8850f4c3178a5e557000cebfbcdac94da66f734aaa0c35eca031"
+"model-00002-of-00005.safetensors" = "60b25efb361c16c2a6ee3d5c1de6e249256e70968b95db43c706aa52ef76eb5d"
+"model-00003-of-00005.safetensors" = "dce0c22cfe54e0d7fb1a6ff241fa2878c28c644f81d7c2ebc4e3581ee65bf361"
+"model-00004-of-00005.safetensors" = "9a122b2dd0a3da81ec26c968444e6d20a79d2e03a0e41b5ab693bf5f587daef8"
+"model-00005-of-00005.safetensors" = "e5b04e4be4099c3938677be46c32e7abf75006646422c4fed6869ad17ea1325e"
+"tokenizer.model" = "dadfd56d766715c61d2ef780a525ab43b8e6da4de6865bda3d95fdef5e134055"
+
+# SpeakLeash's own MLX conversion: every Linear and the embedding affine 8-bit, group 64; norms bf16.
+[vendor.int8]
+repo = "speakleash/Bielik-11B-v3.0-Instruct-MLX-8bit"
+revision = "d58d509797388a5e17b150b4ba5699c1f31882a0"
+dtype = "int8"
+format = "affine"
+group = 64
+files = ["README.md", "added_tokens.json", "chat_template.jinja", "config.json", "generation_config.json", "model-00001-of-00003.safetensors", "model-00002-of-00003.safetensors", "model-00003-of-00003.safetensors", "model.safetensors.index.json", "special_tokens_map.json", "tokenizer.json", "tokenizer.model", "tokenizer_config.json"]
+
+[vendor.int8.bytes]
+"README.md" = 1952
+"added_tokens.json" = 3475
+"chat_template.jinja" = 209
+"config.json" = 992
+"generation_config.json" = 143
+"model-00001-of-00003.safetensors" = 5345372751
+"model-00002-of-00003.safetensors" = 5330349447
+"model-00003-of-00003.safetensors" = 1191644672
+"model.safetensors.index.json" = 99118
+"special_tokens_map.json" = 3426
+"tokenizer.json" = 3529655
+"tokenizer.model" = 493443
+"tokenizer_config.json" = 26923
+
+[vendor.int8.sha256]
+"README.md" = "c26ef298dd8f36cbbdfd44a8d7f5cf67488d53e472e43dbb7d0a8473fc53ae24"
+"added_tokens.json" = "8f28140ec56f2e9cae233129b36c77e74f2e8b42ce130365c7eaad543efa7b52"
+"chat_template.jinja" = "a805e50fed68938a076b07e2e602639611b50b1ced0e50f11eb92f1ba25be4dc"
+"config.json" = "6ee4b88ab1fefd930ebc6f40e9c99ed1db232bb0add11dfbcf2e259838e83810"
+"generation_config.json" = "9ac4a2d6d657885d5776426beced9f50dbc6f997b0abf6463858dbeb1f58635c"
+"model-00001-of-00003.safetensors" = "4e9dcd43a8c04cab8a7c6e2fc0839710e1c77f77ee5102c2955a32e2f60ad34e"
+"model-00002-of-00003.safetensors" = "95e3cad96d72737fd4871acd0aec7d900e0fadb001c9a48efcdea8cec98a8db4"
+"model-00003-of-00003.safetensors" = "23573ff40ece6c9215ea60f1223daa9fd1fbb3220856e43491c765d986a9b951"
+"model.safetensors.index.json" = "7b1509da8afbae60dfbfab0078bae01facb24493fa792cac00570f2b8939993c"
+"special_tokens_map.json" = "91be16d5daab3387846d6c8c1eb7c7875a24c0d602250140b70fe9391cf24ff9"
+"tokenizer.json" = "c3574b108114217bdfc00cb1de99bd84a71b218a360dc30671669c1e50c53604"
+"tokenizer.model" = "dadfd56d766715c61d2ef780a525ab43b8e6da4de6865bda3d95fdef5e134055"
+"tokenizer_config.json" = "b3dc540f83179a7121d70db126cd4fb271bbddc7aa10bdab6a9789d17a1a5d6a"
+
+# SpeakLeash's own MLX 4-bit release (affine int4, group 64). Pinned so the table offers it; its quality is unchecked.
+[vendor.int4]
+repo = "speakleash/Bielik-11B-v3.0-Instruct-MLX-4bit"
+revision = "4e62550d51d2e3f61e13d3752c25f630277f53a2"
+dtype = "int4"
+format = "affine"
+group = 64
+files = ["README.md", "added_tokens.json", "chat_template.jinja", "config.json", "generation_config.json", "model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors", "model.safetensors.index.json", "special_tokens_map.json", "tokenizer.json", "tokenizer.model", "tokenizer_config.json"]
+
+[vendor.int4.bytes]
+"README.md" = 1952
+"added_tokens.json" = 3475
+"chat_template.jinja" = 209
+"config.json" = 992
+"generation_config.json" = 143
+"model-00001-of-00002.safetensors" = 5364383592
+"model-00002-of-00002.safetensors" = 918791305
+"model.safetensors.index.json" = 99117
+"special_tokens_map.json" = 3426
+"tokenizer.json" = 3529655
+"tokenizer.model" = 493443
+"tokenizer_config.json" = 26923
+
+[vendor.int4.sha256]
+"README.md" = "6121a10bd19176c7584d2da054546c2e764eb1030eddb782d918d1a45614605e"
+"added_tokens.json" = "8f28140ec56f2e9cae233129b36c77e74f2e8b42ce130365c7eaad543efa7b52"
+"chat_template.jinja" = "a805e50fed68938a076b07e2e602639611b50b1ced0e50f11eb92f1ba25be4dc"
+"config.json" = "40944722dcdee45f457184b50f2bc3fd1c8212908b082b74b655c1eb7e693a98"
+"generation_config.json" = "9ac4a2d6d657885d5776426beced9f50dbc6f997b0abf6463858dbeb1f58635c"
+"model-00001-of-00002.safetensors" = "b862b53036400decf679320110ed2fbf2796c5090cb836baa1bd25d303740adf"
+"model-00002-of-00002.safetensors" = "c963083786f81cfc1529f4a03344da47f82995d7d096096f69d38fc58d7d8aba"
+"model.safetensors.index.json" = "7f347504079a4b72df96887bbac9355992cc9aa3ee39c148944a023332a9a8a4"
+"special_tokens_map.json" = "91be16d5daab3387846d6c8c1eb7c7875a24c0d602250140b70fe9391cf24ff9"
+"tokenizer.json" = "c3574b108114217bdfc00cb1de99bd84a71b218a360dc30671669c1e50c53604"
+"tokenizer.model" = "dadfd56d766715c61d2ef780a525ab43b8e6da4de6865bda3d95fdef5e134055"
+"tokenizer_config.json" = "b3dc540f83179a7121d70db126cd4fb271bbddc7aa10bdab6a9789d17a1a5d6a"
+
+[[format]]
+id = "bf16"
+storage = "bf16"
+source = "vendor"
+bits_per_weight = 16
+runners = []
+
+[[format]]
+id = "int4"
+storage = "affine"
+source = "vendor"
+bits_per_weight = 4.5
+profile = { group_size = 64, default_bits = 4 }
+ram_mb = 8000
+runners = ["native"]
+
+[[format]]
+id = "int8"
+storage = "affine"
+source = "vendor"
+bits_per_weight = 8.5
+profile = { group_size = 64, default_bits = 8 }
+ram_mb = 14000
+runners = ["native"]
+
+[[runner]]
+chips = ["*"]
+fast_exact = false
+language = "swift"
+min_macos = "26.0"
+name = "native"
+protocol = 1
+worker = "chat"
+
+[selection]
+default = "native"
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"
+
+[[op]]
+input = "ops/chat.input.json"
+name = "chat"
+output = "text-stream"
+output_schema = "ops/chat.output.json"
+stream = true
+title = "Chat"
+
+[[op]]
+input = "ops/proofread.input.json"
+name = "proofread"
+output = "json"
+output_schema = "ops/proofread.output.json"
+stream = false
+title = "Proofread"
+
+[[op]]
+input = "ops/count_tokens.input.json"
+name = "count_tokens"
+output = "json"
+output_schema = "ops/count_tokens.output.json"
+stream = false
+title = "Count tokens"
+
+[[setting]]
+applies = "load"
+choices = [8192, 16384, 32768]
+default = 8192
+id = "context_limit"
+help = "Longest conversation, in tokens. Memory grows with it: about 0.2 MB per token."
+maps_to = "config.context_limit"
+title = "Context"
+type = "choice"
+
+[[setting]]
+applies = "request"
+default = 0.2
+id = "temperature"
+help = "Randomness of the answer: lower is steadier, higher is more varied."
+maps_to = "request.temperature"
+max = 2
+min = 0
+step = 0.1
+title = "Temperature"
+type = "slider"
+
+[[setting]]
+applies = "request"
+default = 1.0
+id = "top_p"
+help = "Samples only from the most likely words that add up to this share."
+maps_to = "request.top_p"
+max = 1
+min = 0.05
+step = 0.05
+title = "Top P"
+type = "slider"
+
+[[setting]]
+applies = "request"
+default = 1024
+id = "max_tokens"
+help = "Longest answer, in tokens."
+maps_to = "request.max_tokens"
+max = 8192
+min = 1
+step = 1
+title = "Answer limit"
+type = "number"
+
+[[setting]]
+applies = "request"
+default = ""
+id = "system_prompt"
+help = "Instructions placed before every conversation unless a request brings its own."
+maps_to = "request.system_prompt"
+title = "System prompt"
+type = "text"

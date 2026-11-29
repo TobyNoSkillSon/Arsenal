@@ -37,8 +37,8 @@ final class WorkerIO: @unchecked Sendable {
     }
 }
 
-/// The chat family's entry point: the `arsenal-worker-chat` executable here and the shipped combined native worker
-/// (Workers/Native, one MLX copy for every family) both call it.
+/// The chat family's entry point, called by the shipped arsenal-worker-native (Workers/Package.swift) when it is started
+/// as `arsenal-worker-chat`.
 public enum ChatWorker {
     /// Shared production preparation boundary; tests inject generation without loading weights.
     static func chat(_ params: [String: Any], generate: (ChatRequest) async throws -> ChatOutput) async throws -> ChatOutput {
@@ -49,7 +49,9 @@ public enum ChatWorker {
         let io = WorkerIO(), engine = ChatEngine()
         do {
             io.send(
-                try WorkerHello(worker: "chat", kinds: ["chat"], ops: ["load", "chat", "count_tokens", "status", "cancel", "unload", "convert", "ping", "measurement_logits"]).json)
+                try WorkerHello(
+                    worker: "chat", kinds: ["chat"], ops: ["load", "chat", "count_tokens", "status", "cancel", "unload", "convert", "ping", "measurement_logits", "proofread"]
+                ).json)
             while let frame = try FrameIO.read(from: .standardInput) {
                 guard case .json(let request) = frame else { throw WireError.malformedFrame }
                 guard let number = request["id"]?.number, number.isFinite, number >= 0, number <= Double(Int32.max), number.rounded() == number,
@@ -77,7 +79,7 @@ public enum ChatWorker {
                         await engine.unload()
                         io.send(["id": wireID, "ok": true]); io.status(); exit(0)
                     }
-                case "load", "chat", "count_tokens", "convert", "measurement_logits":
+                case "load", "chat", "count_tokens", "convert", "measurement_logits", "proofread":
                     do {
                         let cancellation = try io.begin(id)
                         let accepted = ProcessInfo.processInfo.systemUptime
@@ -88,7 +90,7 @@ public enum ChatWorker {
                                 let data = try WireJSON.encode(request)
                                 guard let params = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw ChatFailure("request must be a JSON object.") }
                                 let scheduled = op == "chat" ? ProcessInfo.processInfo.systemUptime : await engine.resetTimingPeak()
-                                if op == "count_tokens" || op == "convert" { io.send(["id": wireID, "event": "progress", "phase": "step"]) }
+                                if op == "count_tokens" || op == "convert" || op == "proofread" { io.send(["id": wireID, "event": "progress", "phase": "step"]) }
                                 var reply: JSONObject = ["id": wireID, "ok": true]
                                 switch op {
                                 case "measurement_logits":
@@ -128,6 +130,11 @@ public enum ChatWorker {
                                             })
                                     }
                                     if case .object(let fields) = io.encoded(result) { reply.merge(fields) { _, value in value } }
+                                case "proofread":
+                                    let data = try await engine.proofread(try Proofread.Request(params), cancellation: cancellation) { fields in
+                                        var event = fields; event["id"] = wireID; event["event"] = "progress"; io.send(event)
+                                    }
+                                    reply.merge(try WireJSON.decode(data)) { _, value in value }
                                 case "count_tokens":
                                     guard (request["text"] != nil) != (request["messages"] != nil) else {
                                         throw ChatFailure("count_tokens requires either text or messages, not both.")

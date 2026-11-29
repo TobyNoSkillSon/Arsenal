@@ -123,9 +123,10 @@ private enum MF2Golden {
 
 // Opt in: ARSENAL_MOSSFORMER2_WEIGHTS (a converted snapshot) and ARSENAL_MOSSFORMER2_REFERENCE (the maker capture with
 // reference.npz, lab/evidence/mossformer2-se-48k/ref-2026-11-02), under scripts/mlock gpulock.
-@Test(.heavy) func mossFormer2ComponentParityAgainstMakerBF16() throws {
+@Test(.heavy, .enabled(if: environmentSet("ARSENAL_MOSSFORMER2_WEIGHTS", "ARSENAL_MOSSFORMER2_REFERENCE")))
+func mossFormer2ComponentParityAgainstMakerBF16() throws {
     let env = ProcessInfo.processInfo.environment
-    guard let weights = env["ARSENAL_MOSSFORMER2_WEIGHTS"], let reference = env["ARSENAL_MOSSFORMER2_REFERENCE"] else { return }
+    let weights = try #require(env["ARSENAL_MOSSFORMER2_WEIGHTS"]), reference = try #require(env["ARSENAL_MOSSFORMER2_REFERENCE"])
     MF2Golden.useTestMetallib()
     let golden = try MF2Golden.load(), config = MossFormer2Config()
     let net = try MossFormer2Weights.load(URL(fileURLWithPath: weights).appendingPathComponent(MossFormer2Weights.fileName), dtype: .bfloat16)

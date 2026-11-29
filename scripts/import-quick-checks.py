@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""import-quick-checks.py: turn a night's peak.py measurements into Models-table quick checks.
+"""import-quick-checks.py: turn peak.py measurements into Models-table quick checks.
 
     python3 -I scripts/import-quick-checks.py <peak-results.jsonl> [--repo DIR] [--run NAME] [--gpu-cores N] [--local-models DIR] [--dry-run]
 
-Reads JSON lines written by lab/night-*/peak.py (model, dtype, date, chip, peak_footprint_mb = the workers' macOS
+Reads JSON lines written by a lab peak.py harness (model, dtype, date, chip, peak_footprint_mb = the workers' macOS
 phys_footprint_peak in MiB, summed over all Arsenal worker processes (only the measured
 model was loaded), across one Load and two requests, ops: {op: {seconds_warm, status, ...}}, error) and writes,
 for each model folder under models/ or planned-models/ (kit folders, shipped or planned):

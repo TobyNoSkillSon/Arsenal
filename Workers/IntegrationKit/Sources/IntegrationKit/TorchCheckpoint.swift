@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// The one PyTorch checkpoint reader for every native family (Audio, Sound, Restoration); families refer to it through
-// a module-local typealias.
+// The one PyTorch checkpoint reader for every native family that links IntegrationKit (Audio, Sound, Restoration,
+// Geometry, Perception); families refer to it directly or through a module-local typealias.
 import Foundation
 import MLX
 import ModelPrecision

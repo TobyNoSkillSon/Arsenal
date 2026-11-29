@@ -333,7 +333,7 @@ import ArsenalCore
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let fixture = Process()
-        fixture.executableURL = URL(fileURLWithPath: "/opt/homebrew/bin/python3")
+        fixture.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
         fixture.arguments = [root.appendingPathComponent("Tests/Fixtures/Workers/chat_preset_http.py").path, support.path]
         fixture.standardOutput = FileHandle.nullDevice; fixture.standardError = FileHandle.nullDevice
         try fixture.run()

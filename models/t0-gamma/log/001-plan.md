@@ -8,7 +8,7 @@ links = ["../model.toml"]
 +++
 # 001 plan (2026-11-02)
 
-Approved by the owner on 2 Nov 2026 as the successor of t0-alpha (theforecastingcompany/t0-gamma, Apache-2.0).
+Approved on 2 Nov 2026 as the successor of t0-alpha (theforecastingcompany/t0-gamma, Apache-2.0).
 
 Kit plan (read-only): theforecastingcompany/t0-gamma at e08aee083778f1f32da4974c0a34276776a35c52, Apache-2.0,
 255,614,293 parameters counted from the safetensors header, model.safetensors FP32 on disk (1022 MB), Arsenal serves FP16

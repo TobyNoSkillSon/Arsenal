@@ -372,25 +372,6 @@ import Testing
         #expect(controller.lastError == nil)
     }
 
-    /// Keep loaded is a residency preference, not a folder setting: Restore defaults resets the load settings and leaves
-    /// it, and Keep loaded alone does not offer Restore defaults.
-    @Test func restoreDefaultsLeavesKeepLoaded() async throws {
-        let row = try #require(Self.rows.first { $0.kind == "chat" })
-        #expect(row.keepHot)
-        let service = FixtureService(rows: [row], metadata: [row.id: Self.settings], kinds: Self.kinds)
-        let controller = TableController(service: service)
-        await controller.refresh()
-        #expect(!SettingsPane.footer(controller.settings[row.id] ?? [], loaded: false).defaults)
-        controller.set(row, "context", .number(131_072))
-        try await waitUntil { SettingsPane.footer(controller.settings[row.id] ?? [], loaded: false).defaults }
-        controller.restoreDefaults(try #require(controller.rows.first))
-        try await waitUntil { (try? await service.settings(id: row.id).first { $0.id == "context" }?.value.number) == 262_144 }
-        await controller.refresh()
-        #expect(controller.rows.first?.keepHot == true)
-        #expect(controller.settings[row.id]?.first { $0.id == TableController.keepKey }?.value == .bool(true))
-        #expect(controller.lastError == nil)
-    }
-
     /// Keep loaded stays usable while the model downloads, derives or loads (the service accepts it then, as it did the
     /// table's checkbox): by a click through the hit-test and by accessibility. Only load-time settings lock.
     @Test(arguments: [ModelState.downloading, .deriving, .loading])

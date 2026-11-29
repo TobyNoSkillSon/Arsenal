@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lay out an unsigned Arsenal.app from already-built products (scripts/build.sh compiles first).
-# Usage: assemble.sh <app-path>      Layout is CONTRACTS.md §2:
+# Usage: assemble.sh <app-path>      Layout:
 #   Contents/MacOS/Arsenal  Contents/Helpers/{arsenal-mcp, ArsenalUpdateHelper, arsenal-worker-native, arsenal-worker-<family> -> arsenal-worker-native,
 #                                           *.bundle, mlx-swift_Cmlx.bundle}
 #   Contents/Info.plist
@@ -58,9 +58,7 @@ PLIST
   # Licences of every family linked in and of every SwiftPM dependency the binary was built from, kept with the app.
   licences="$APP/Contents/Resources/Licenses/native"
   mkdir -p "$licences"
-  while IFS= read -r dir; do
-    for file in "$dir"/LICENSE* "$dir"/Licenses/*; do [[ -f "$file" ]] && cp "$file" "$licences/$(basename "$dir")-$(basename "$file")"; done
-  done < <(family_dirs)
+  while IFS= read -r dir; do family_licences "$dir" "$licences"; done < <(family_dirs)
   for checkout in "$NATIVE_DIR"/.build/checkouts/*; do
     [[ -d "$checkout" ]] || continue
     for file in "$checkout"/LICENSE* "$checkout"/COPYING* "$checkout"/NOTICE*; do

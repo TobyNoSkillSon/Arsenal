@@ -2,8 +2,8 @@
 import Foundation
 import GeometryWorker
 
-// Lab-only layout export uses the exact loader map and never constructs an MLX array.
-if ProcessInfo.processInfo.environment["ARSENAL_NATIVE_LAB"] == "1", CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--header-map" {
+// Lab tool (never bundled): layout export with the exact loader map; it never constructs an MLX array.
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--header-map" {
     let source = URL(fileURLWithPath: CommandLine.arguments[2])
     guard let header = try JSONSerialization.jsonObject(with: Data(contentsOf: source)) as? [String: Any] else { throw CocoaError(.fileReadCorruptFile) }
     let moge = CommandLine.arguments[3] == "moge3"
@@ -17,9 +17,10 @@ if ProcessInfo.processInfo.environment["ARSENAL_NATIVE_LAB"] == "1", CommandLine
     }
     let data = try JSONSerialization.data(withJSONObject: ["ignore": ignored.sorted(), "tensors": tensors], options: [.prettyPrinted, .sortedKeys])
     FileHandle.standardOutput.write(data)
-} else if ProcessInfo.processInfo.environment["ARSENAL_NATIVE_LAB"] == "1", CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--trellis-spec" {
+} else if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--trellis-spec" {
     let data = try JSONSerialization.data(withJSONObject: GeometryWorker.trellisShapeInventory(lab: CommandLine.arguments[2] == "lab"), options: [.prettyPrinted, .sortedKeys])
     FileHandle.standardOutput.write(data)
 } else {
-    GeometryWorker.run()
+    FileHandle.standardError.write(Data("usage: geometry-lab --header-map <header.json> moge3|da3 | --trellis-spec full|lab\n".utf8))
+    exit(64)
 }

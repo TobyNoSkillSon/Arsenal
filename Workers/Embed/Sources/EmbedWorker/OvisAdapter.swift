@@ -35,6 +35,7 @@ final class OvisAdapter: NativeModel {
     func load(_ context: NativeLoadContext, cancellation: NativeCancellation) throws {
         let data = try Data(contentsOf: context.weights.appendingPathComponent("config.json"))
         let config = try JSONDecoder().decode(Qwen35Configuration.self, from: data)
+        guard config.textConfiguration.numExperts == 0 else { throw failure("Ovis supports dense checkpoints only (num_experts must be 0).") }
         let model = OvisGraph(config); graph = model; random = context.randomWeights; vocabulary = config.textConfiguration.vocabularySize
         if random {
             try NativeParameters.initializeRandom(model)

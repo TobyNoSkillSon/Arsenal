@@ -1,0 +1,45 @@
+# Settings panel for LTX-2.5 Fast, from kinds/video/ (docs/MODEL-FOLDER.md, "Settings panel"). Sides are multiples of 64
+# up to 1280 and at most 512 x 896 for 10 s at 24 fps; the model is distilled to fixed steps (no Quality row) and has no guidance.
+schema = 1
+
+[[section]]
+
+[[section.row]]
+label = "Shape"
+presets = [
+  { title = "9:16", values = { width = 512, height = 896 } },
+  { title = "16:9", values = { width = 896, height = 512 } },
+  { title = "1:1", values = { width = 640, height = 640 } },
+]
+
+[[section.row]]
+label = "Length"
+presets = [
+  { title = "2 s", values = { duration = 2 } },
+  { title = "5 s", values = { duration = 5 } },
+  { title = "10 s", values = { duration = 10 } },
+]
+
+[[section.row]]
+setting = "fps"
+labels = { 24 = "24 fps", 25 = "25 fps", 30 = "30 fps" }
+
+[[section.row]]
+setting = "seed"
+randomize = true
+
+[[section]]
+title = "More"
+collapsed = true
+
+[[section.row]]
+setting = "width"
+unit = "px"
+
+[[section.row]]
+setting = "height"
+unit = "px"
+
+[[section.row]]
+setting = "duration"
+unit = "s"

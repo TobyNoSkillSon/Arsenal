@@ -17,7 +17,12 @@ public struct ArsenalPaths: Sendable {
 }
 public enum RunnerEnvironment {
     private static let common: Set<String> = ["HOME", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "ARSENAL_SUPPORT_DIR", "ARSENAL_CACHE_DIR"]
-    private static let worker: Set<String> = ["HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "ARSENAL_MLX_METALLIB"]
+    private static let worker = Set(["HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "ARSENAL_MLX_METALLIB"])
+        .union(workerSwitches)
+    /// Documented worker switches that must reach the worker when set in Arsenal's own environment. Unset, each leaves
+    /// its model on the default path: `ARSENAL_RERANK_PATH=stock` selects the Qwen3 Reranker 8B one-prompt path instead
+    /// of the default fast path (models/qwen3-reranker-8b/log/002-fast-path.md).
+    static let workerSwitches: Set<String> = ["ARSENAL_RERANK_PATH"]
     /// Exact keys only: no credential-shaped prefixes or ambient Python/uv configuration.
     public static func scrub(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
         filtered(environment, allowed: common.union(worker))

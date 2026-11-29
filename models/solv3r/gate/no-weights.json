@@ -1,0 +1,40 @@
+{
+  "config": {},
+  "files": {
+    "view-a.png": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGNgGJ7gRIXGf2yYIs1EGUJIM0FDRg2gggHEGIJXMyFDiNI89AAAedfTaY7djEEAAAAASUVORK5CYII=",
+    "view-b.png": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGNgGJ7gRIXGf2yYIs1EGUJIM0FDRg2gggHEGIJXMyFDiNI89AAAedfTaY7djEEAAAAASUVORK5CYII="
+  },
+  "operations": [
+    {
+      "operation": "reconstruct",
+      "input": {
+        "images": [
+          {
+            "path": "$INBOX/view-a.png"
+          },
+          {
+            "path": "$INBOX/view-b.png"
+          }
+        ],
+        "mode": "fixed",
+        "calls": 2
+      }
+    },
+    {
+      "operation": "reconstruct",
+      "input": {
+        "images": [
+          {
+            "path": "$INBOX/view-a.png"
+          },
+          {
+            "path": "$INBOX/view-b.png"
+          }
+        ],
+        "max_calls": 4,
+        "keep": 1,
+        "depth_maps": false
+      }
+    }
+  ]
+}

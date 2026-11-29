@@ -1,6 +1,7 @@
 # Geometry engine
 
-Native depth adapters, behind IntegrationKit's existing framed worker and precision contracts.
+The geometry family's model engines, behind IntegrationKit's framed worker and precision contracts. Each module under
+`Sources/` has its own `PORTED-FROM.md` with the full provenance; bundled licence texts are in `Licenses/`.
 
 - `Sources/MLXMoGe`: `mnmly/mlx-swift-MoGe@2925d7bbf821c8f7e9cb4d7c6cdc5b6061b6bce2`, MIT including its retained third-party notices. DINOv2, dense heads, geometric recovery and sparse refiner only.
 - `Sources/MLXDA3`: `mnmly/mlx-swift-da3@496dfb1d1f0969c5dc2518aad59ea21abb1ea88a`, Apache-2.0. DINOv2, DPT/DualDPT, image preprocessing and geometric RayPose only. No SALAD, loop closure, CLI, application, downloader or streaming orchestration.
@@ -18,3 +19,7 @@ Upstream third-party notices are retained in each closure. The port pin has no s
 TRELLIS source pins and no-weight limitations are in models/trellis2-4b. FP16 source conversion and quantization quality remain pending. No RMBG-2.0 code or weights are used.
 
 - `Sources/MLXIdol`: `speridlabs/idol-sdk@4702a7f00850e34b6e83a2170cc123c3e9570744`, Apache-2.0 (`Licenses/LICENSE-idol-sdk`): IDOL's denoiser, octree and Gaussian decoders, sampler, image preparation, Gaussian activation and PLY layout, plus DINOv3 ViT-H+/16 following transformers' DINOv3ViTModel. Its FLUX.2 VAE encoder is Flux3Klein's. IDOL's weights (`speridlabs/idol`) are Apache-2.0; the DINOv3 ViT-H+ weights are Meta's, under the DINOv3 License, downloaded by each user from Meta's gated repository; the VAE weights are FLUX.2 klein 4B's (Apache-2.0). The preview rasterizer is Arsenal's own. Details in `Sources/MLXIdol/PORTED-FROM.md`.
+- `Sources/MLXSolv3R`: `ubc-vision/solv3r@ef8da34f3736d6c241b3ba3cd074073c06e90b8f`, Apache-2.0. Details in `Sources/MLXSolv3R/PORTED-FROM.md`.
+- `Sources/MLXHairDeck`: `hyz317/HairDeck@cb20f7073419a33c9ab88f22f686fcb9060a99f0`, Apache-2.0. Details in `Sources/MLXHairDeck/PORTED-FROM.md`.
+- `Sources/MLXReLift`: ReLift and AllTracker, MIT. Details in `Sources/MLXReLift/PORTED-FROM.md`.
+- `Sources/MLXCoLa3D`: ported from CoLa3D (MIT) and Utonia (Apache-2.0 code); no source is vendored. Details in `Sources/MLXCoLa3D/PORTED-FROM.md`.

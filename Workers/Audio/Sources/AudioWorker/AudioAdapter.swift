@@ -52,19 +52,7 @@ func audioEligible(_ name: String, _ shape: [Int]) -> Bool {
 
 /// Local assets only. The tokenizer library has an async constructor; the engine owns its serialized thread.
 func localTokenizer(_ directory: URL) throws -> any Tokenizer {
-    let semaphore = DispatchSemaphore(value: 0)
-    let box = TokenizerResult()
-    Task.detached {
-        do { box.result = .success(try await AutoTokenizer.from(modelFolder: directory)) } catch { box.result = .failure(error) }
-        semaphore.signal()
-    }
-    guard semaphore.wait(timeout: .now() + 60) == .success, let result = box.result else {
-        throw audioFailure("Local tokenizer initialization timed out.")
-    }
-    return try result.get()
-}
-private final class TokenizerResult: @unchecked Sendable {
-    var result: Result<any Tokenizer, Error>?
+    try blockingTokenizer { try await AutoTokenizer.from(modelFolder: directory) }
 }
 
 class AudioAdapter: NativeModel {

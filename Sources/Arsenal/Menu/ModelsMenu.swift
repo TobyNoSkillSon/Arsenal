@@ -90,14 +90,6 @@ struct ModelsMenuView: View {
             DispatchQueue.main.async { self?.refreshAppearance() }
         }
 
-        controller.confirmRemove = { [weak self] row in
-            guard let self else { return .cancel }
-            self.dismiss(.removeConfirmation)
-            switch self.presentAlert(Self.removeAlert(row)) {
-            case .alertSecondButtonReturn: return .deleteWeights
-            default: return .cancel
-            }
-        }
         // Delete: the model's weights and its table row, one confirmation with the size (Table/DeleteConfirm.swift).
         controller.confirmDeleteWeights = { [weak self] row, bytes in
             guard let self else { return false }
@@ -206,7 +198,7 @@ struct ModelsMenuView: View {
         return alert
     }
 
-    /// Once per local folder content, before its unreviewed code first runs (CONTRACTS §15, local folders).
+    /// Once per local folder content, before its unreviewed code first runs (docs/MODEL-FOLDER.md, local folders).
     static func codeAlert(_ row: ModelRow) -> NSAlert {
         let alert = NSAlert(); alert.alertStyle = .warning
         alert.messageText = "Run \(row.name)\u{2019}s own code?"

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Ready to install: every suite of both packages (scripts/test.sh), then the strict signed candidate in dist/
 # (ARSENAL_STRICT=1 scripts/build.sh: assemble, sign, smokes). Installs nothing; scripts/install-for-review.sh does that.
-#   <with-release-keychain.sh> scripts/ready.sh
+#   scripts/ready.sh       (with ARSENAL_SIGN_IDENTITY and ARSENAL_SIGN_KEYCHAIN set, scripts/check-identity.sh)
 # The release compile runs beside the app suites (after the debug compiles, one compile at a time), so the signed build
 # finds its compile done; nothing is assembled or published unless every suite passed.
 # Takes this worktree's work lock (a second run waits), writes a new log directory .build/logs/ready-<time>-<id>/

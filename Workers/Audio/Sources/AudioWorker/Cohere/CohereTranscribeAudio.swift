@@ -1,5 +1,6 @@
 import Foundation
 import MLX
+import VellaSTT
 
 enum CohereTranscribeAudio {
     static func computeMelFilters(

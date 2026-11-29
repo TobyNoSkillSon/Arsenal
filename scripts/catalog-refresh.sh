@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 set -eu
 cd "$(dirname "$0")/.."
-if [ "$(scripts/window-open)" = open ]; then echo 'Catalog refresh paused: measurement window open' >&2; exit 75; fi
+if scripts/window-open >/dev/null; then echo 'Catalog refresh paused: measurement window open' >&2; exit 75; fi
 export DEVELOPER_DIR=/Library/Developer/CommandLineTools
 scripts/mlock work catalog-build -- swift build --product Arsenal
 ARSENAL=.build/debug/Arsenal

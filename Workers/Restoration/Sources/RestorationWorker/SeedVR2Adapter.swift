@@ -2,19 +2,27 @@
 import Foundation
 import IntegrationKit
 import SeedVR2Native
-import RIFENative
 import MLX
 import MLXNN
 import MLXRandom
+import ModelPrecision
 import ArsenalWire
 import AVFoundation
 
-final class SeedVR2Adapter: NativeModel {
+final class SeedVR2Adapter: NativeModel, NativeFastPathReporting {
+    var fastPaths: [[String: String]] { [fastPath.wire, vaeFastPath.wire] }
     let architecture = "seedvr2"
     let operations: Set<String> = ["upscale_image", "upscale_video"]
     private var transformer: SeedVR2Transformer?
     private var vae: SeedVR2VAE?
     private var text: MLXArray?
+    /// Optimized transformer path (shared RoPE tables, batched window attention), admitted per Mac at load.
+    let fastOps = SeedVR2FastPath()
+    let fastPath = FastPathSwitch(site: "seedvr2.transformer")
+    static let fastPathRevision = "seedvr2-rope-cache-batched-windows-2"
+    /// Optimized VAE path (channels-last activations end to end, stock's own norms), admitted on its own.
+    let vaeFastPath = FastPathSwitch(site: "seedvr2.vae")
+    static let vaeFastPathRevision = "seedvr2-vae-channels-last-exact-1"
     var peakBytes: Int { Memory.peakMemory }
     var parameters: [String: MLXArray] {
         var result: [String: MLXArray] = [:]
@@ -52,7 +60,46 @@ final class SeedVR2Adapter: NativeModel {
             text = embedding.asType(.float16).expandedDimensions(axis: 0)
         }
         transformer.train(false); vae.train(false); self.transformer = transformer; self.vae = vae
+        qualifyFastPath(context)
     }
+
+    /// The optimized path's check: one transformer pass on a fixed latent (64 x 128, 2,048 tokens: batches of four equal windows and the edge window
+    /// sizes in both the plain and the shifted layout) through stock and through the fast path, within FP16 tolerance.
+    func qualifyFastPath(_ context: NativeLoadContext, gate: FastPathGate = FastPathGate(family: "restoration")) {
+        guard context.fast, !context.randomWeights, let transformer, let vae, let text else {
+            let off = FastPathGate.Verdict.stock(
+                context.fast ? "The optimized path is checked on trained weights only; using stock MLX." : "The optimized path is switched off for this model; using stock MLX.")
+            fastPath.set(off); vaeFastPath.set(off)
+            return
+        }
+        let key = gate.key(model: "seedvr2-3b", precision: context.precision, revision: Self.fastPathRevision, weights: context.weights)
+        fastPath.set(gate.verdict(key: key, model: "seedvr2-3b", tolerance: .fp16) { try fastPathCheck(transformer, text: text) })
+        let vaeKey = gate.key(model: "seedvr2-3b", precision: context.precision, revision: Self.vaeFastPathRevision, weights: context.weights)
+        vaeFastPath.set(gate.verdict(key: vaeKey, model: "seedvr2-3b", tolerance: .fp16) { try vaeFastPathCheck(vae) })
+    }
+
+    /// The VAE check: encode a fixed 128 x 192 frame and decode a fixed 16 x 24 latent, stock and optimized.
+    func vaeFastPathCheck(_ vae: SeedVR2VAE) throws -> [(fast: MLXArray, stock: MLXArray)] {
+        let keys = MLXRandom.split(key: MLXRandom.key(20261111), into: 2)
+        let image = MLXRandom.uniform(low: -1, high: 1, [1, 3, 1, 128, 192], key: keys[0]).asType(.float16)
+        let latent = MLXRandom.normal([1, 16, 1, 16, 24], key: keys[1]).asType(.float16)
+        let stockE = vae.encode(image), stockD = vae.decode(latent); eval(stockE, stockD)
+        return try vaeFastPath.checkArm {
+            let e = vae.encodeFast(image), d = vae.decodeFast(latent); eval(e, d)
+            return [(e, stockE), (d, stockD)]
+        }
+    }
+
+    func fastPathCheck(_ transformer: SeedVR2Transformer, text: MLXArray) throws -> [(fast: MLXArray, stock: MLXArray)] {
+        let x = MLXRandom.normal([1, 33, 1, 64, 128], key: MLXRandom.key(20261110)).asType(.float16)
+        let t = MLXArray(Float(1000)).asType(.float16)
+        let stock = transformer(x, text, timestep: t); eval(stock)
+        let fast = try fastPath.checkArm {
+            let v = transformer(x, text, timestep: t, fast: fastOps); eval(v); return v
+        }
+        return [(fast, stock)]
+    }
+
     /// Output size for a source frame: even sides, at most 8192 per side and 16 megapixels.
     static func outputSize(height sourceHeight: Int, width sourceWidth: Int, scale: Double, targetHeight: Int?) throws -> (height: Int, width: Int) {
         guard scale.isFinite, (1...8).contains(scale), sourceHeight > 0, sourceWidth > 0 else { throw MediaBridge.error("Invalid SeedVR2 batch or scale.") }
@@ -108,17 +155,43 @@ final class SeedVR2Adapter: NativeModel {
         if paddedCount > wanted { video = concatenated([video, repeated(video[0..., 0..., (wanted - 1)..<wanted], count: paddedCount - wanted, axis: 2)], axis: 2) }
         let tile = Self.vaeTile(frames: paddedCount)
         try stage(1, "Encoding")
-        let initial = vae.encode(video, tile: tile); eval(initial); try cancellation.check()
+        let initial = try vaeFastPath.run(
+            fast: {
+                let e = vae.encodeFast(video, tile: tile); eval(e); return e
+            },
+            stock: {
+                let e = vae.encode(video, tile: tile); eval(e); return e
+            },
+            valid: { allFinite($0) })
+        try cancellation.check()
         guard initial.dim(2) == Self.latentFrames(paddedCount), noise.dim(2) >= initial.dim(2), noise.dim(3) == initial.dim(3), noise.dim(4) == initial.dim(4) else {
             throw MediaBridge.error("SeedVR2 latent shape does not match its noise.")
         }
         let condition = concatenated([initial, MLXArray.ones([1, 1, initial.dim(2), initial.dim(3), initial.dim(4)], dtype: .float16)], axis: 1)
         let chunkNoise = noise[0..., 0..., 0..<initial.dim(2)]
         try stage(2, "Restoring")
-        let prediction = transformer(concatenated([chunkNoise, condition], axis: 1), text, timestep: MLXArray(Float(1000)).asType(.float16)); eval(prediction)
+        let input = concatenated([chunkNoise, condition], axis: 1), timestep = MLXArray(Float(1000)).asType(.float16)
+        // The optimized path when admitted; an MLX error or non-finite output reruns on stock and keeps stock.
+        let prediction = try fastPath.run(
+            fast: {
+                let p = transformer(input, text, timestep: timestep, fast: fastOps); eval(p); return p
+            },
+            stock: {
+                let p = transformer(input, text, timestep: timestep); eval(p); return p
+            },
+            valid: { allFinite($0) })
         try cancellation.check()
         try stage(3, "Decoding")
-        let decoded = vae.decode(chunkNoise - prediction, tile: tile); eval(decoded); try cancellation.check()
+        let latent = chunkNoise - prediction
+        let decoded = try vaeFastPath.run(
+            fast: {
+                let d = vae.decodeFast(latent, tile: tile); eval(d); return d
+            },
+            stock: {
+                let d = vae.decode(latent, tile: tile); eval(d); return d
+            },
+            valid: { allFinite($0) })
+        try cancellation.check()
         guard decoded.dim(2) == paddedCount, decoded.dim(2) == SeedVR2VAE.decodedFrames(latentFrames: initial.dim(2)) else {
             throw MediaBridge.error("SeedVR2 decoder returned \(decoded.dim(2)) frames for \(paddedCount).")
         }

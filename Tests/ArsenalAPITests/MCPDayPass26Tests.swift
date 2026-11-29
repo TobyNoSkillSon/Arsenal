@@ -5,7 +5,7 @@ import Testing
 import MCP
 @testable import ArsenalAPI
 
-/// The 25 Oct requests over MCP: delete one precision (bug note 19:51), revoke and re-approve local code (bug note 20:40),
+/// Requests over MCP: delete one precision, revoke and re-approve local code,
 /// and the model summary's parameters, languages and figures.
 struct MCPDayPass26Tests {
     @Test func deleteTakesOnePrecisionAndSwitchesTheChoiceToTheCopyLeft() async throws {

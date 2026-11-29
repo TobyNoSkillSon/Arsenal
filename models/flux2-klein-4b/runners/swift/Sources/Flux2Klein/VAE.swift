@@ -99,10 +99,11 @@ public final class VAEDecoder: Module {
     @ModuleInfo(key: "up_blocks") public var up: [VAEUpBlock]
     @ModuleInfo(key: "conv_norm_out") public var normOut: GroupNorm
     @ModuleInfo(key: "conv_out") public var convOut: Conv2d
-    /// `blockOut` is diffusers' block_out_channels (encoder order); the decoder runs it reversed.
-    init(blockOut: [Int] = [128, 256, 512, 512]) {
+    /// `blockOut` is diffusers' block_out_channels (encoder order); the decoder runs it reversed. `latentChannels` is 32
+    /// for FLUX.2 and 16 for the FLUX.1 VAE (Z-Image).
+    public init(latentChannels: Int = 32, blockOut: [Int] = [128, 256, 512, 512]) {
         let channels = Array(blockOut.reversed())
-        _convIn.wrappedValue = conv3x3(32, channels[0])
+        _convIn.wrappedValue = conv3x3(latentChannels, channels[0])
         _mid.wrappedValue = VAEMidBlock(channels[0])
         _up.wrappedValue = channels.enumerated().map { i, o in VAEUpBlock(i == 0 ? o : channels[i - 1], o, upsample: i < channels.count - 1) }
         _normOut.wrappedValue = groupNorm(channels[channels.count - 1])

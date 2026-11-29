@@ -1,7 +1,7 @@
 // Vendored model implementation; source and adaptations: Workers/Perception/licenses/MLXRFDETR/PORTED-FROM.md
 // Bilinear grid_sample Metal kernel with CustomFunction wrapper.
 //
-// PORT FROM: ../../python/rf-detr/src/rfdetr/models/ops/functions/ms_deform_attn_func.py
+// PORT FROM: roboflow/rf-detr src/rfdetr/models/ops/functions/ms_deform_attn_func.py
 //            (bilinear grid_sample inside ms_deform_attn_core_pytorch)
 // ADAPTED FROM: mlx-swift CustomFunctionExample.swift
 

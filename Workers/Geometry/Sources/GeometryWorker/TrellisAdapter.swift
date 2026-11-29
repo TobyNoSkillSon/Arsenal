@@ -93,7 +93,7 @@ public final class TrellisAdapter: NativeModel {
         }
         try cancellation.check()
         let image = try NativeMedia.image(URL(fileURLWithPath: path))
-        // Both user-provided RGBA and the host's future BiRefNet result enter this exact path.
+        // Both user-provided RGBA and the host's BiRefNet result enter this exact path.
         let pixels = try TrellisImage.pixels(image, size: lab ? 32 : 512)
         let highPixels = resolution > 512 ? try TrellisImage.pixels(image, size: lab ? 32 : 1024) : nil
         // The engine names each of its stages once: six, plus "Refining shape" above 512.

@@ -61,11 +61,6 @@ public final class KokoroModel: Module, SpeechGenerationModel, @unchecked Sendab
         _decoder = ModuleInfo(wrappedValue: KokoroDecoder(config: config))
     }
 
-    /// For testing: create model from config without loading weights
-    static func testInit(config: KokoroConfig) -> KokoroModel {
-        KokoroModel(config: config)
-    }
-
     // MARK: - Forward Pass
 
     func callAsFunction(
@@ -470,10 +465,6 @@ public final class KokoroModel: Module, SpeechGenerationModel, @unchecked Sendab
             .filter { $0.hasSuffix(".safetensors") }
             .map { String($0.dropLast(".safetensors".count)) }
             .sorted()
-    }
-
-    public func setTextProcessor(_ processor: TextProcessor?) {
-        self.textProcessor = processor
     }
 
     // MARK: - Loading

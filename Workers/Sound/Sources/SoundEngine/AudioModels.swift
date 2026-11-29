@@ -36,10 +36,3 @@ public protocol EnhanceModel: AudioModel {
     func enhance(_ input: AudioClip, request: EnhanceRequest, control: GenerationControl) async throws -> AudioClip
 }
 
-/// One time range, in seconds of the input, where the described sound is audible (a positive "+" anchor).
-public struct IsolationSpan: Sendable, Equatable {
-    public var start: Double
-    public var end: Double
-    public init(start: Double, end: Double) { self.start = start; self.end = end }
-}
-

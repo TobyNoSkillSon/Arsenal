@@ -1,19 +1,20 @@
 # SPDX-License-Identifier: MIT
-# Vella's layout/rule split; swift-format owns layout. All first-party Swift is linted.
+# Vella's layout/rule split; swift-format owns layout. All first-party Swift is linted. scripts/lint.sh reads `included`
+# and `excluded` from here.
 included:
   - Package.swift
   - Sources
   - Tests
   - Packages
   - Workers
-  - Tests/Fixtures/Templates/runners/swift
+  - models/birefnet/runners/swift
   - models/d1-3b/runners/swift
+  - models/elephant-1/runners/swift
   - models/flux2-klein-4b/runners/swift
   - scripts/icon.swift
 excluded:
   - Packages/swift-sdk # Official SDK source with bounded transport patch; upstream layout.
   - .build # Generated dependencies and build products.
-  - docs # Archived prototype renders and baseline evidence, not maintained runtime code.
   - Workers/Voices/Sources/MLXAudioCore # Ported mlx-audio-swift engine (Workers/Voices/PORTED-FROM.md).
   - Workers/Voices/Sources/MLXAudioTTS # Ported mlx-audio-swift/Vireo numerical engines.
   - Workers/Voices/Sources/MLXAudioCodecs # Ported mlx-audio-swift codecs.
@@ -29,6 +30,7 @@ excluded:
   - Workers/Sound/Sources/SoundEngine # Ported Vireo sound/RE-USE engines; wire adapters remain included.
   - Workers/Audio/Sources/VellaSTT # Ported Vella dictation engines (Workers/Audio/Sources/VellaSTT/PROVENANCE.md); adapters remain included.
   - models/birefnet/runners/swift/Sources/MLXBiRefNet # Vendored MIT engine; PORTED-FROM.md records local adaptations.
+  - Workers/Video/Sources/LTXVideo # Ported xocialize/ltx-2-mlx-swift engine (Workers/Video/PORTED-FROM.md); the adapter remains included.
   - Workers/Kit/Sources # Kit model runners, kept byte-identical with their folder runners (Workers/Kit/PORTED-FROM.md).
 disabled_rules:
   - opening_brace                   # swift-format puts `{` on its own line after a wrapped condition
@@ -52,7 +54,7 @@ nesting:
 large_tuple:
   warning: 7
   error: 8
-# Arsenal audit (docs/notes/mb-v22-fix-l.md): measured maxima plus ~10% room, rounded up.
+# Measured maxima plus ~10% room, rounded up.
 # Layout/rules remain Vella-compatible; these size limits are Arsenal-specific.
 cyclomatic_complexity: {warning: 49, error: 50, ignores_case_statements: true}
 function_body_length: {warning: 159, error: 160}

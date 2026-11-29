@@ -4,7 +4,7 @@
 
 <h1 align="center">Arsenal</h1>
 
-<p align="center">103 open AI models on your Mac, for you and your agents.</p>
+<p align="center">112 open AI models on your Mac, for you and your agents.</p>
 
 <p align="center">
   <a href="https://github.com/TobyNoSkillSon/Arsenal/releases/latest"><img src="docs/images/download.svg" alt="Download" width="152" height="42"></a>
@@ -65,7 +65,7 @@ or open it anyway from System Settings → Privacy & Security.
 </picture>
 </p>
 
-The catalog holds 103 models: transcription and who spoke when, voices, document reading, translation, images, video, 3D, music, sound cleanup, detection, search and more. Each downloads on its own, from under 1 MB to 28.5 GB; all of them together take 374 GB. [docs/MODELS.md](docs/MODELS.md) lists each with its download size, weights licence, what it is good for and its limits. No chat model ships by default; you can add your own.
+The catalog holds 112 models: transcription and who spoke when, voices, document reading, translation, images, video, 3D, music, sound cleanup, detection, search and more. Each downloads on its own, from under 1 MB to 28.5 GB; all of them together take 459.5 GB. [docs/MODELS.md](docs/MODELS.md) lists each with its download size, weights licence, what it is good for and its limits. Apart from Bielik 11B (Polish chat and proofreading), no general chat model ships; you can add your own.
 
 ## First run
 
@@ -115,7 +115,7 @@ You need an Apple silicon Mac, Xcode 27 (its Metal compiler) and the Command Lin
 - `scripts/ready.sh`: every suite, then the signed candidate in `dist/` (needs the signing identity)
 - `scripts/test.sh --heavy`: GPU model tests, opt-in
 
-`scripts/build.sh` assembles and signs `dist/Arsenal.app`. Release builds use the Arsenal Release Signing key, which only the release workflow holds. To build your own copy, sign with a code-signing certificate of yours (its SHA-1 in `CERT_SHA1`) and leave out the update feed (such a build neither takes nor gives updates):
+`scripts/build.sh` assembles and signs `dist/Arsenal.app`. Release builds are signed with the Arsenal Release Signing key, which only the maintainer and the release workflow hold. To build your own copy, sign with a code-signing certificate of yours (its SHA-1 in `CERT_SHA1`) and leave out the update feed (such a build neither takes nor gives updates):
 
 ```sh
 ARSENAL_ALLOW_OTHER_IDENTITY=1 \
@@ -124,7 +124,7 @@ ARSENAL_UPDATE_REPO= \
 scripts/build.sh
 ```
 
-Code lives in `Sources/` (app, services, commands), native engines in `Workers/`, model recipes in `models/`, and the signed catalog and schemas in `Resources/`. See [docs/README.md](docs/README.md) and [Contributing](docs/CONTRIBUTING.md); a new model is a folder, described in [Adding a model](docs/ADDING-A-MODEL.md).
+Code lives in `Sources/` (app, services, commands), native engines in `Workers/`, model recipes in `models/`, and the signed catalog and schemas in `Resources/`. See [docs/README.md](docs/README.md) and [Contributing](docs/CONTRIBUTING.md); a new model is a folder, described in [Add a model](docs/ADD-A-MODEL.md).
 
 </details>
 
@@ -148,10 +148,11 @@ Arsenal's code is MIT ([LICENSE](LICENSE)); third-party code keeps its own licen
 <summary><b>Weights with conditions, and gated models</b></summary>
 
 - Commercial use only below a revenue threshold or with further terms: d1 · 3B (LFM Open License v1.0, under US$10 million a year), FLUX 3 Image Klein (FLUX Kommunity License: non-commercial, commercial outputs for qualifying users under US$5 million), Stable Audio 3 Medium and Small SFX (Stability AI Community License: under US$1 million, after registering), Fish Audio Drama 3 (Fish Audio Community License: under US$500,000, no hosted service, show "Built with Fish Audio"), Chandra OCR 2 (modified OpenRAIL-M: under US$2 million in funding or revenue, not competing with Datalab's API), Timestral 209M (Mistral's modified MIT: not for companies above US$20 million a month) and MiniMax Music 3 (MiniMax-Music3 Community License: name it in a commercial product, written authorisation above US$20 million a year).
-- Non-commercial only: DiariZen Large v2 and YuE2 3B (CC BY-NC 4.0) and GIMM-VFI-R (S-Lab License 1.0).
-- Meta's terms: SAM 3.1 and SAM Audio Large (SAM License) and the DINOv3 image encoder that TRELLIS.2 4B and IDOL download (DINOv3 License); no trade-controlled uses, and redistributed copies keep the licence.
+- Non-commercial only: DiariZen Large v2 and YuE2 3B (CC BY-NC 4.0), GIMM-VFI-R (S-Lab License 1.0), and Solv3R and ReLift, which uses Solv3R (NVIDIA License: research or evaluation only).
+- No licence stated on the weights, so use them only for your own experiments: CoLa3D (whose Utonia point encoder is also CC BY-NC 4.0) and RelayVSR.
+- Meta's terms: SAM 3.1 and SAM Audio Large, and the SAM 3.1 masks HairDeck uses (SAM License), and the DINOv3 image encoder that TRELLIS.2 4B, IDOL, CoLa3D and HairDeck download (DINOv3 License); no trade-controlled uses, and redistributed copies keep the licence.
 - EmbeddingGemma 2 is Apache 2.0 under Google's Gemma Prohibited Use Policy.
 
-FLUX 3 Image Klein, SAM 3.1, SAM Audio Large, TRELLIS.2 4B and IDOL are gated: accept the maker's terms on the model's Hugging Face page (Meta approves each request by hand), add a Hugging Face read token in Settings, and Arsenal downloads with it.
+FLUX 3 Image Klein, SAM 3.1, SAM Audio Large, TRELLIS.2 4B, IDOL, CoLa3D and HairDeck are gated: accept the maker's terms on the model's Hugging Face page (Meta approves each request by hand), add a Hugging Face read token in Settings, and Arsenal downloads with it.
 
 </details>

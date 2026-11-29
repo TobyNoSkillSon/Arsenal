@@ -58,18 +58,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Release state for the tag: missing, empty-draft, draft-with-assets or published. `gh release view` also
-          # finds drafts (the REST tag endpoint does not); anything but "release not found" stops the build.
-          release_state() {
-            if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > "$RUNNER_TEMP/release.json" 2> "$RUNNER_TEMP/release-error"; then
-              jq -r 'if .isDraft == false then "published" elif .isDraft == true then (if (.assets | length) == 0 then "empty-draft" else "draft-with-assets" end) else "invalid" end' "$RUNNER_TEMP/release.json"
-            elif grep -q 'release not found' "$RUNNER_TEMP/release-error"; then
-              echo missing
-            else
-              cat "$RUNNER_TEMP/release-error" >&2; echo error
-            fi
-          }
-          case "$(release_state)" in
+          # Release state for the tag; anything but missing, a draft or published stops the build.
+          case "$(scripts/release-state.sh)" in
             missing|empty-draft) ;;
             published)
               echo "Release $GITHUB_REF_NAME is already published; assets left unchanged."
@@ -198,17 +188,8 @@ jobs:
             echo
             echo "Signed with Arsenal's own certificate \"Arsenal Release Signing\" (SHA-1 \`$ARSENAL_SIGNING_SHA1\`), the same in every release, and not notarised by Apple. Microphone and folder permissions carry over between releases signed with this pinned identity."
           } >> "$NOTES"
-          release_state() {
-            if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > "$RUNNER_TEMP/release.json" 2> "$RUNNER_TEMP/release-error"; then
-              jq -r 'if .isDraft == false then "published" elif .isDraft == true then (if (.assets | length) == 0 then "empty-draft" else "draft-with-assets" end) else "invalid" end' "$RUNNER_TEMP/release.json"
-            elif grep -q 'release not found' "$RUNNER_TEMP/release-error"; then
-              echo missing
-            else
-              cat "$RUNNER_TEMP/release-error" >&2; echo error
-            fi
-          }
           # Recheck after the build: the maintainer may have created or published the release in the meantime.
-          case "$(release_state)" in
+          case "$(scripts/release-state.sh)" in
             missing) gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Arsenal $VERSION" --notes-file "$NOTES" ;;
             empty-draft) ;;
             published) echo "Release $GITHUB_REF_NAME is already published; assets left unchanged."; exit 0 ;;

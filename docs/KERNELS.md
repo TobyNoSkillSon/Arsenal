@@ -131,8 +131,7 @@ worker process already has. That is why a kernel in a local (unsigned) folder is
 runs, under the same unsigned-code consent as a local runner (the app warns that the kernels were not reviewed or
 signed by Arsenal and run on your GPU), and signed folders' kernels are reviewed in their pull request. Do not describe a passed preflight or gate as sandboxing a shader.
 
-Engines that drive Metal themselves (own engine, C/C++/Rust through a shim) use `api = "metal"` and
-`MetalFolderKernel.pipeline(_:)` from `ArsenalKernelsCore` (compile + pipeline + persisted failure), or read the same
+Engines that drive Metal themselves (own engine, C/C++/Rust through a shim) use `api = "metal"`, read the same
 JSON and compile with their own Metal code. The contract is the JSON and the reporting, not the Swift library.
 
 ## Proving Exact
@@ -169,7 +168,7 @@ A Fast kernel passes the model's quality gate, defined in its folder (`gate/gate
 check). The gate is the model owner's, not the kernel's: Laya's is Verdict's noise ruling (max |Δp| ≤ 0.01, chosen
 answer unchanged on ≥ 99.5 % of rows, quick accuracy within 1 point) plus the runner's load-time check (logits relative
 RMS ≤ 1e-2 and unchanged answers on the built-in items outside near-ties, `SmallMGate`). Rules that kept earlier gates
-honest (skill `optimize-mlx-inference`): build the reference before the first change, calibrate a tolerance against
+honest: build the reference before the first change, calibrate a tolerance against
 injected faults *and* the seed/noise floor, run the single-item path when the kernel only serves single items (a
 batched quick set never reaches a small-M kernel), and confirm a near-tie pass with a second, equally valid variant.
 
@@ -179,9 +178,9 @@ Real-model probes are opt-in ([AGENTS.md](../AGENTS.md), Running models). Prepar
 
 1. Add the sources and the manifest entry. One kernel per site per (chip, mode).
 2. Prove it: Exact → bitwise as above; Fast → the model's gate. Keep experimental probes and reference captures in
-   `lab/`; the historical Laya probe is preserved at `lab/models/laya-english/kernels/probe.py` on the maintainer's Mac, not in a fresh clone. Start with the tracked kernel tests in `Workers/Kernels/Tests/ArsenalKernelsTests/KernelsTests.swift` and
+   `lab/`; the historical Laya probe is not in the public repository. Start with the tracked kernel tests in `Workers/Kernels/Tests/ArsenalKernelsTests/KernelsTests.swift` and
    `Tests/ArsenalCoreTests/ServiceKernelSmokeTests.swift`; the real-model smoke is opt-in. For an
-   authorized benchmark, alternate stock and kernel on the same build, A B A B, under `scripts/mlock gpulock`.
+   authorized benchmark, alternate stock and kernel on the same build, A B A B, with no other GPU work running.
 3. Write a log entry `models/<id>/log/NNN-<slug>.md` (schema `docs/CONTRIBUTING.md`): hypothesis, change, measurement,
    verdict (kept | rejected | inconclusive), numbers, links. **Rejected attempts get an entry too**: the folder's log is
    the public record of what was tried on which chip and what it gave.
@@ -204,6 +203,31 @@ residual, head linear2 4096→1024 with bias and residual):
   one dispatch, bit-identical.
 
 Numbers, gate results and the history are in `models/laya-english/log/` (entries 004 onwards).
+
+## Optimized paths in runner code (FastPathGate)
+
+Some speed-ups are not folder kernels but a second path inside the runner's own Swift: compiled MLX graphs over the
+stock expressions, another activation layout, batched calls. They follow one Optimized Fast / Standard pattern and
+one contract, `ModelPrecision/FastPath.swift`:
+
+- The stock expressions stay in place; the optimized path is a branch beside them, off by default.
+- **Admitted per Mac** by `FastPathGate`: at the first Load per (model, precision, weights files, revision, GPU, macOS
+  build) the runner runs fixed inputs through both paths. A tolerance check (`FastPathTolerance.bf16`/`.fp16`, relative
+  RMS and relative max in float32) or an exact check (token IDs, bytes) decides; the verdict is saved in
+  `<support>/FastPath/<family>/<key>.json`, and a failure is sticky for that key. Bump the runner's revision string when
+  the path or its check changes.
+- **Falls back while serving** through `FastPathSwitch.run`: an MLX error (caught with `withError`) or an output its
+  `valid` closure rejects (non-finite) reruns the request on stock and keeps stock until the model reloads.
+  `fallbackOn: FastPathSwitch.isMLXError` lets a pipeline's own errors (cancellation, refused input) pass through.
+- **Drill**: `ARSENAL_FASTPATH_FAIL=<site>[,<site>…]` (or `all`) forces the optimized path to fail in the check and while
+  serving; the load reply and status then show the site as `stock` with the reason.
+- **Reported** in the load reply and status as `fast_path: [{"site", "state": "fast"|"stock", "reason"}]` (runners
+  conforming to `NativeFastPathReporting`, the flux worker directly). The load request's `fast: false` keeps stock.
+
+Current sites: `flux3.transformer` (FLUX 3 Image Klein: fused modulation, q/k norm + RoPE, SwiGLU and gated residual
+graphs), `seedvr2.transformer` (SeedVR2: RoPE tables shared across blocks, equal windows batched into one attention
+call) and `seedvr2.vae` (SeedVR2: channels-last VAE end to end). All three are bit-identical to stock on M5 Max; numbers
+and rejected attempts are in each model's `log/`.
 
 ## Limits
 

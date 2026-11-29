@@ -90,15 +90,6 @@ public actor MambaEnhancer: ReUseStreamingEnhancer {
         return model
     }
 
-    /// Weight/key-mapping check without inference: loads the file on the CPU,
-    /// maps it strictly onto the module tree and reports counts.
-    public static func verifyWeights(url: URL) throws -> (tensors: Int, parameters: Int) {
-        let model = try loadModel(url: url, mode: .standard, kernels: .stock)
-        let params = model.parameters().flattened()
-        let count = params.reduce(0) { $0 + $1.1.size }
-        return (params.count, count)
-    }
-
     static func validateModelWeights(_ weights: [String: MLXArray]) throws {
         let branches = ["timeMamba.forward", "timeMamba.backward", "freqMamba.forward", "freqMamba.backward"]
         let blockIndices = Set(weights.keys.compactMap { key -> Int? in
@@ -382,9 +373,4 @@ public enum ReUseError: Error, LocalizedError, Sendable, Equatable {
         case .inferenceFailed(let msg): return "Inference failed: \(msg)"
         }
     }
-}
-
-/// Vireo: FP16 tensors widened to FP32 (exact); other dtypes unchanged.
-func widenedToFloat32(_ weights: [String: MLXArray]) -> [String: MLXArray] {
-    weights.mapValues { $0.dtype == .float16 ? $0.asType(.float32) : $0 }
 }

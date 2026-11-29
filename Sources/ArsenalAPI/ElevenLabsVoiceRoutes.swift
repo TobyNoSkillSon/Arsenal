@@ -132,7 +132,7 @@ extension APIRouter {
         throw HTTPFailure(404, "Saved voice does not exist in your model table.")
     }
     func preferredCloner(transcript: String?) async -> String? {
-        let preferred = transcript?.isEmpty == false ? ["qwen3-tts-base", "pocket-tts", "breeze-tts-2"] : ["pocket-tts", "breeze-tts-2"]
+        let preferred = transcript?.isEmpty == false ? ["qwen3-tts-base", "pocket-tts"] : ["pocket-tts"]
         let installed = await installedModels()
         for id in preferred where installed.contains(where: { $0["id"] as? String == id }) {
             if await service.operations(id: id).contains(where: { $0.name == "clone_voice" }) { return id }

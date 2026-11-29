@@ -17,7 +17,7 @@ public protocol FastPathCapable: AnyObject {
     var fastPathSelfTestClips: [String] { get }
     /// Changes whenever kernels, fused components or the clip set change, so an old persisted "fast" is not reused.
     static var fastPathRevision: String { get }
-    /// Inexact components that can be dropped on their own (two-stage gate, lab/notes/GATE-REVISION.md). Each is
+    /// Inexact components that can be dropped on their own (Vella's two-stage gate). Each is
     /// self-tested within a tolerance on top of the exact path, and a failure disables only that component. Only
     /// components that would actually run on this checkpoint and Mac are listed.
     var fastPathTolerantComponents: [String] { get }

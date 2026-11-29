@@ -98,9 +98,6 @@ final class Model {
             }
         }
 
-        if ProcessInfo.processInfo.environment["ARSENAL_TIGER_MEMORY"] != nil {
-            FileHandle.standardError.write("tiger: mlx peak \(Memory.peakMemory / 1_000_000) MB, cache \(Memory.cacheMemory / 1_000_000) MB\n".data(using: .utf8)!)
-        }
         Memory.clearCache()
         let dir = try outputDirectory(params)
         var files: [[String: Any]] = []
@@ -108,10 +105,6 @@ final class Model {
             guard let track = tracks[stem.id] else { continue }
             let file = dir.appendingPathComponent("\(stem.id).wav")
             try writeWAV(track, sampleRate: config.sampleRate, to: file)
-            if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-                let raw = track.asType(.float32).asArray(Float.self)
-                try raw.withUnsafeBufferPointer { Data(buffer: $0) }.write(to: URL(fileURLWithPath: dump).appendingPathComponent("\(stem.id).f32"))
-            }
             files.append([
                 "id": stem.id, "path": file.path, "name": "\(stem.id).wav", "mime": "audio/wav", "label": stem.label, "order": order,
                 "bytes": try Files.size(file), "sha256": try Files.sha256(file),

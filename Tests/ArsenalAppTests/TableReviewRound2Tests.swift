@@ -37,7 +37,6 @@ import Testing
         #expect(TableFigures.figure(elsewhere, precision: "bf16", column: .memory, host: "M3 Pro").reference == nil)
         let heading = TableStats.help(kind: Fixtures.videoKind, column: FigureColumn.speed.rawValue)
         #expect(heading.hasPrefix("Seconds per run") && heading.hasSuffix("Lower is faster."))
-        #expect(ColumnHelp.known["speed"] == nil)
     }
 
     /// 3. The status hover never contradicts the figures, and the Local line is said once.

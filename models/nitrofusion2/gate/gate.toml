@@ -1,0 +1,11 @@
+schema = 1
+id = "nitrofusion2-native-v1"
+reference_runner = "transformers 5.22.2 Qwen3 on MPS (BF16) for the text encoder; mflux (MLX Python, BF16, commit in log/001-port.md) for the DiT and VAE; diffusers 0.42.1 FlowMatchEulerDiscreteScheduler for the schedule"
+precision = "bf16"
+width = 1024
+height = 1024
+steps = 2
+independent_vendor_qualified = false
+status = "component-parity-on-release-weights"
+human_checks = ["Quoted text in the prompt is rendered legibly and spelled as written.", "Faces and hands at 100% have no extra or fused fingers and no warped features.", "No grid, seam or banding artefacts at 100%."]
+passing_requires = ["Exact checkpoint names and shapes (strict load of 521 transformer, 35-layer text-encoder and 138 decoder tensors)", "Per-component parity with the references within BF16 rounding (log/001-port.md)", "Finite outputs", "Visual review at 100%"]

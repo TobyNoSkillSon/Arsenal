@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-// The decisions runner: Verdict's Laya and Von models over ArsenalWire (docs/CONTRACTS.md §4).
+// The decisions runner: Verdict's Laya and Von models over ArsenalWire (docs/RUNNERS.md).
 // One process per loaded model; unload = process exit. Request handling follows Verdict's helper
-// (Projects/Verdict/Sources/VerdictHelper/main.swift, Service.swift, Registry.swift @ f8177ed, Apache-2.0).
-// A library so Workers/Native links decisions with voices and chat into one binary with one MLX copy.
+// (Verdict's Sources/VerdictHelper/main.swift, Service.swift, Registry.swift @ f8177ed, Apache-2.0).
+// A library: the shipped arsenal-worker-native (Workers/Package.swift) links it with every other family, one MLX copy.
 import Foundation
 import Darwin
 import MLX

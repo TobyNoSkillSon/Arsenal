@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import AVFoundation
 import AppKit
 import SwiftUI
 import Testing
@@ -122,6 +123,60 @@ import ArsenalCore
         #expect(checked.count == 8, "\(checked)")
     }
 
+    // MARK: Reading a clip's envelope
+
+    /// A clip a window shows is read in the background: the cache answers nil at once, never decoding on the main thread,
+    /// and publishes the envelope when it lands; the length comes from the header alone.
+    @Test func aClipsEnvelopeIsReadOffTheMainThread() async throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let url = scratch.appendingPathComponent("clip.wav")
+        try SoundFixture.wav(seconds: 1.5, rate: 24_000, channels: 2).write(to: url)
+        let mainReads = AudioShape.mainThreadReads, revision = AudioCache.shared.revision
+        #expect(AudioCache.shape(url) == nil)
+        #expect(abs((AudioCache.seconds(url) ?? 0) - 1.5) < 0.001)
+        try await waitUntil { AudioCache.shape(url) != nil }
+        #expect(AudioShape.mainThreadReads == mainReads && AudioCache.shared.revision > revision)
+        let shape = try #require(AudioCache.shape(url))
+        #expect(shape == (await AudioShape.load(url)) && shape.peaks.count == AudioShape.buckets && shape.peaks.contains { $0 > 0 })
+        let missing = scratch.appendingPathComponent("not-audio.wav")
+        try Data("not audio".utf8).write(to: missing)
+        #expect(await AudioCache.load(missing) == nil && AudioCache.shape(missing) == nil)
+    }
+
+    /// A file that failed to read (still being written, say) is read again once it has changed at the same path.
+    @Test func anUnreadableClipIsReadAgainOnceItChanges() async throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let url = scratch.appendingPathComponent("arriving-\(UUID().uuidString).wav")
+        try Data("partial".utf8).write(to: url)
+        #expect(await AudioCache.load(url) == nil)
+        #expect(AudioCache.isUnreadable(url))
+        try SoundFixture.wav(seconds: 1, rate: 24_000, channels: 1).write(to: url)
+        #expect(!AudioCache.isUnreadable(url))
+        #expect(await AudioCache.load(url) != nil)
+    }
+
+    /// The envelope walks each block a bucket at a time: every peak equals the per-sample formula's
+    /// (bucket = frame × buckets / frames), for bucket counts that do and do not divide the length or the block.
+    @Test(arguments: [240, 7, 1]) func theEnvelopeMatchesThePerSampleFormula(_ buckets: Int) async throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let url = scratch.appendingPathComponent("envelope-\(buckets).wav")
+        try SoundFixture.wav(seconds: 2.3, rate: 22_050, channels: 2, seed: 3).write(to: url)
+        let shape = try #require(await AudioShape.load(url, buckets: buckets))
+        let file = try AVAudioFile(forReading: url)
+        let frames = file.length
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(frames)))
+        try file.read(into: buffer)
+        var expected = [Float](repeating: 0, count: buckets)
+        for c in 0..<Int(file.processingFormat.channelCount) {
+            let samples = try #require(buffer.floatChannelData)[c]
+            for f in 0..<Int(buffer.frameLength) {
+                let b = min(buckets - 1, Int(Int64(f) * Int64(buckets) / frames))
+                expected[b] = max(expected[b], abs(samples[f]))
+            }
+        }
+        #expect(shape.peaks == expected.map { min(1, $0) })
+    }
+
     // MARK: A take through the app's own API
 
     @Test func aTakeIsMadeSavedAndReadThroughTheAppsOwnAPI() async throws {
@@ -149,11 +204,14 @@ import ArsenalCore
         session.set("prompt", .text("Thunder rolling over hills"))
         session.set("duration", .text("3"))
         #expect(session.canRun)
+        let mainReads = AudioShape.mainThreadReads
         session.start()
         #expect(session.running)
         try await waitUntil { !session.running }
         #expect(session.problem == nil)
         #expect(session.takes.count == 1)
+        // The take's envelope was decoded off the main thread (a long take once froze the window while it arrived).
+        #expect(AudioShape.mainThreadReads == mainReads)
         let take = try #require(session.takes.first)
         #expect(take.url.deletingLastPathComponent().resolvingSymlinksInPath() == music.resolvingSymlinksInPath() && take.url.pathExtension == "wav")
         #expect(abs(take.shape.seconds - 0.2) < 0.01 && take.shape.sampleRate == 24_000)

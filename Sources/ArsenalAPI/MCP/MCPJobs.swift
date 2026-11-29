@@ -192,8 +192,8 @@ actor MCPJob {
         guard let started = downloadStarted else { return nil }
         let seconds = (downloadFinished ?? environment.now()).timeIntervalSince(started)
         let size = totalBytes ?? downloadedBytes
-        // Core review, 2 Nov: a model the user had deleted came back from the Hugging Face cache and was reported as
-        // "Downloaded", so the agent reported a consent breach that did not happen.
+        // A model the user had deleted that comes back from the Hugging Face cache is not a download: reported as
+        // "Downloaded", an agent would report a consent breach that did not happen.
         if fromLocalCopy {
             return "Restored \(name) from a copy already on this Mac (\(size > 0 ? MCPFormat.size(size) + ", " : "")\(MCPFormat.elapsed(seconds))); nothing was downloaded."
         }
@@ -254,6 +254,7 @@ extension APIRouter {
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try? data.write(to: mcpJobsFile, options: .atomic)
     }
+    func forgetMCPJobOwner(_ id: String) { mcpJobOwners.removeValue(forKey: id) }
     func persist(_ job: MCPJob) async {
         mcpJobRecords[job.id] = await job.record(); saveMCPJobRecords()
     }
@@ -266,7 +267,9 @@ extension APIRouter {
         if mcpJobs.count >= Self.mcpJobLimit {
             var finished: [MCPJob] = []
             for job in mcpJobs.values where await job.status != .running { finished.append(job) }
-            for job in finished.sorted(by: { $0.created < $1.created }).prefix(mcpJobs.count - Self.mcpJobLimit + 1) { mcpJobs.removeValue(forKey: job.id) }
+            for job in finished.sorted(by: { $0.created < $1.created }).prefix(mcpJobs.count - Self.mcpJobLimit + 1) {
+                mcpJobs.removeValue(forKey: job.id); mcpJobOwners.removeValue(forKey: job.id)
+            }
         }
         guard mcpJobs.count < Self.mcpJobLimit else {
             throw MCPFailure(.limit, "Not started: \(Self.mcpJobLimit) Arsenal jobs are already running. Cancel one with \(MCPNames.prefix)cancel, or wait.")
@@ -274,6 +277,7 @@ extension APIRouter {
         let job = MCPJob(
             kind: kind, model: entry.id, name: entry.name, operation: operation, dtype: dtype, requester: requester, environment: mcpEnvironment, onCancel: onCancel)
         mcpJobs[job.id] = job
+        if let owner = MCPSessionContext.key { mcpJobOwners[job.id] = owner }
         await persist(job)
         let task = Task { [self] in
             let result: CallTool.Result
@@ -288,6 +292,7 @@ extension APIRouter {
             }
             await job.complete(result)
             await self.persist(job)
+            await self.forgetMCPJobOwner(job.id)
         }
         await job.attach(task)
         return job

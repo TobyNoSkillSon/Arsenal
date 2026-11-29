@@ -60,6 +60,19 @@ HTTP (`ARSENAL_URL` is `http://127.0.0.1:<port>`, the port from `status.json` in
 ## How Arsenal runs it
 
 <Source pin, precisions offered, runner, quality gate and measured figures, research logs: the folder's engineering record.>
+
+## Agent usage notes
+
+As of <date>, from <sources checked>.
+
+**Use it**
+- <Input format, prompts or settings people recommend, the Arsenal call. Each claim ends with its source and date in brackets.>
+
+**Good and bad**
+- <Good at / weak at, from the card, papers and users' reports, each with its source.>
+
+**Complaints, bugs and fixes**
+- <Known bugs and workarounds, each with its source; "Not found in sources checked" when there are none.>
 ```
 
-File inputs are `{"path":"/absolute/path"}` to any file on this Mac. Keep one example call per route; the operation table carries the rest. Leave out a section that has nothing true to say rather than filling it. A model with several operations gets one `###` per operation.
+File inputs are `{"path":"/absolute/path"}` to any file on this Mac. Keep one example call per route; the operation table carries the rest. Leave out a section that has nothing true to say rather than filling it. Agent usage notes are optional; put their date in the first line, not in the heading. A model with several operations gets one `###` per operation.

@@ -167,8 +167,8 @@ enum BlockSparseKernel {
 }
 
 /// The simdgroups-per-threadgroup the GPU path uses: 16 = one whole 128-query block per threadgroup, measured 1.7–1.8×
-/// faster than 4 on every real chunk shape at identical accuracy (FLASHVSR_KERNEL_SG=4|8|16 overrides, for probes).
-let kernelSimdgroups: Int = ProcessInfo.processInfo.environment["FLASHVSR_KERNEL_SG"].flatMap(Int.init) ?? 16
+/// faster than 4 on every real chunk shape at identical accuracy.
+let kernelSimdgroups = 16
 
 /// Block-sparse attention on the GPU kernel. q (1, Lq, H·128), k/v (1, Lk, H·128) in window order (128-token blocks),
 /// blockMask (H, Nq, Nk) 0/1. Returns (1, Lq, H·128).
@@ -194,22 +194,4 @@ func kernelBlockAttention(
         grid: (nq * (128 / (8 * simdgroups)) * 32 * simdgroups, heads, 1), threadGroup: (32 * simdgroups, 1, 1),
         outputShapes: [[heads, lq, hd]], outputDTypes: [q.dtype])[0]
     return out.transposed(1, 0, 2).reshaped([1, lq, d])
-}
-
-/// Public entry points for probes and benchmarks (the model calls the implementations directly).
-public enum FlashVSRAttentionOps {
-    public static func dense(q: MLXArray, k: MLXArray, v: MLXArray, blockMask: MLXArray, heads: Int) -> MLXArray {
-        blockMaskedAttention(q: q, k: k, v: v, blockMask: blockMask, heads: heads)
-    }
-    public static func gathered(q: MLXArray, k: MLXArray, v: MLXArray, blockMask: MLXArray, heads: Int) -> MLXArray {
-        gatheredBlockAttention(q: q, k: k, v: v, blockMask: blockMask, heads: heads)
-    }
-    public static func kernel(
-        q: MLXArray, k: MLXArray, v: MLXArray, blockMask: MLXArray, heads: Int,
-        simdgroups: Int? = nil
-    ) -> MLXArray {
-        kernelBlockAttention(
-            q: q, k: k, v: v, blockMask: blockMask, heads: heads,
-            simdgroups: simdgroups ?? kernelSimdgroups)
-    }
 }

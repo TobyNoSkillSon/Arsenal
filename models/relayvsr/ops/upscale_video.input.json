@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "video": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-arsenal-file": {
+        "accept": [
+          "video/*"
+        ]
+      },
+      "x-arsenal-control": "video-picker"
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 4,
+      "default": 4
+    },
+    "target_height": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 8192
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": 0
+    },
+    "keyframe_interval": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "default": 15
+    }
+  },
+  "required": [
+    "video"
+  ],
+  "additionalProperties": false
+}

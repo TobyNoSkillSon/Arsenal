@@ -39,16 +39,11 @@ public enum MeshBake {
         texMetallicRoughness: MLXArray? = nil, // [N,3] metallic, roughness, opacity in [0,1]
         cancellation: @escaping () -> Bool = { false },
         log: (String) -> Void = { _ in }
-    ) throws -> (BakedMesh, BakeStageMetrics) {
-        // Sub-stage timers: each `-t.timeIntervalSinceNow` read is preceded by the
-        // MLX.eval that forces the stage's GPU work to complete, so the delta is real
-        // wall-clock (MLX is lazy). Do not move a read ahead of its barrier.
+    ) throws -> BakedMesh {
         func check() throws {
             if cancellation() { throw WorkerFailure(code: "cancelled", message: "Request cancelled.") }
         }
         try check()
-        var m = BakeStageMetrics()
-        var t = Date()
         let margin: Float = 0.5
         let dv = (1 + 2 * margin) * MLX.sigmoid(shapeFeats[0..., 0..<3]) - margin
         let inter = shapeFeats[0..., 3..<6] .> 0
@@ -66,8 +61,6 @@ public enum MeshBake {
         let origMesh = Mesh(vertices: rawV, faces: rawF)
         let origBVH = origMesh.bvh()
         var mesh = origMesh
-        m.rawDualgridS = -t.timeIntervalSinceNow // includes the raw-shell BVH build (CPU, synchronous)
-        m.rawFaces = mesh.faceCount
         log("  raw dual-grid: \(mesh.vertexCount) verts, \(mesh.faceCount) faces, \(mesh.numConnectedComponents) components, \(mesh.numBoundaryEdges) boundary edges")
 
         // 2+3) clean (DC remesh, watertight) then unwrap, per backend.
@@ -78,22 +71,17 @@ public enum MeshBake {
         // simplify to budget, then xatlas. Unwrap MUST come after remesh+
         // simplify: xatlas on the raw dual-grid mesh is pathologically slow
         // (~2.2h); on the cleaned mesh it's ~minutes (measured, Phase 0).
-        t = Date()
         mesh = try mesh.remeshDualContouring(resolution: remeshRes, checkpoint: check)
         MLX.eval(mesh.vertices, mesh.faces)
         try check()
-        m.remeshS = -t.timeIntervalSinceNow; m.remeshFaces = mesh.faceCount; m.simplifyFaces = mesh.faceCount
         log("  remeshed: \(mesh.vertexCount) verts, \(mesh.faceCount) faces, \(mesh.numConnectedComponents) components, \(mesh.numBoundaryEdges) boundary edges")
         if mesh.faceCount > targetFaces {
-            t = Date()
             mesh = try mesh.simplify(targetNumFaces: targetFaces, checkpoint: check)
             MLX.eval(mesh.vertices, mesh.faces)
             try check()
-            m.simplifyS = -t.timeIntervalSinceNow; m.simplifyFaces = mesh.faceCount
             log("  simplified: \(mesh.vertexCount) verts, \(mesh.faceCount) faces")
         }
         // Full xatlas unwrap, with progress cancellation through its C ABI.
-        t = Date()
         try check()
         let uv: UVUnwrapResult
         do { uv = try mesh.uvUnwrap(cancellation: cancellation) } catch { try check(); throw error }
@@ -102,9 +90,7 @@ public enum MeshBake {
         finalUVs = uv.uvs
         finalNormals = finalMesh.vertexNormals()
         chartCount = uv.charts.count
-        m.unwrapS = -t.timeIntervalSinceNow // CPU xatlas, synchronous
         MLX.eval(finalMesh.vertices, finalMesh.faces, finalUVs)
-        m.finalFaces = finalMesh.faceCount; m.charts = chartCount
         log("  unwrapped[xatlas]: \(finalMesh.vertexCount) verts, \(chartCount) charts")
 
         // 4) rasterize + bake. Center-inside rasterization leaves sub-texel
@@ -121,7 +107,6 @@ public enum MeshBake {
         // ~2× surface, single center sample unrepresentative) and dilutes
         // single-sample crevice pinning (measured: 64%/36% of provenance's
         // remaining bad samples respectively).
-        t = Date()
         let ss = 2
         let ssSize = atlasSize * ss
         let uvPix = finalUVs * Float(ssSize)
@@ -139,15 +124,12 @@ public enum MeshBake {
         let fid = MLX.concatenated(fidParts, axis: 0)
         let bary = MLX.concatenated(baryParts, axis: 0)
         MLX.eval(pix, fid, bary)
-        m.rasterizeS = -t.timeIntervalSinceNow
         try check()
         let K = fid.dim(0)
         guard K > 0 else { throw WorkerFailure(code: "empty_geometry", message: "TRELLIS mesh has no covered texture pixels.") }
-        m.coveredTexelWrites = K
         log("  rasterized: \(K) covered texel-writes (5-pass conservative)")
 
         // surface position per texel: Σ bary · verts[faces[fid]]
-        t = Date()
         let faceVerts = finalMesh.faces.take(fid, axis: 0) // [K,3] vertex ids
         let v0 = finalMesh.vertices.take(faceVerts[0..., 0], axis: 0) // [K,3]
         let v1 = finalMesh.vertices.take(faceVerts[0..., 1], axis: 0)
@@ -179,7 +161,6 @@ public enum MeshBake {
             MLX.eval(mrS)
             mrSampled = MLX.clip(mrS, min: 0, max: 1).asArray(Float.self)
         }
-        m.bakeSampleS = -t.timeIntervalSinceNow // BVH closest-point remap + GridSample3d trilinear
         let qmin = query.min(), qmax = query.max()
         let nonzero = (sampled.sum(axis: 1) .> 0).asType(.float32).mean().item(Float.self)
         log(
@@ -187,7 +168,6 @@ public enum MeshBake {
         )
 
         // 5) write texels + host-side dilation inpaint
-        t = Date()
         let px = pix.asType(.int32).asArray(Int32.self) // [K*2]
         let col = MLX.clip(sampled, min: 0, max: 1).asArray(Float.self) // [K*3]
         // --- write at supersample resolution, first-write-wins per sub-texel ---
@@ -238,16 +218,13 @@ public enum MeshBake {
                 wallFlipped[p] = anyFlip
             }
         }
-        m.writeDownsampleS = -t.timeIntervalSinceNow
         let filledBeforeInpaint = filled
         let coverage = Float(filled.lazy.filter { $0 }.count) / Float(atlasSize * atlasSize)
-        m.coverage = coverage
         // Inpaint to COMPLETION, not a fixed ring count: any unfilled texel is
         // black, and the renderer's mip chain averages small charts against it,
         // producing dark shard artifacts at distance (user-visible; worst for
         // the provenance backend's lower packing utilization). The dilation
         // loop exits as soon as nothing new fills, so completion is cheap.
-        t = Date()
         var mrFilled = filled // copy BEFORE base-color inpaint mutates it
         try dilateInpaint(&rgb, &filled, atlasSize, iterations: atlasSize, checkpoint: check)
         var mrRGBA: [UInt8]? = nil
@@ -271,13 +248,12 @@ public enum MeshBake {
             rgba[p * 4 + 2] = UInt8(max(0, min(255, Int(rgb[p * 3 + 2] * 255 + 0.5))))
             rgba[p * 4 + 3] = mrSampled == nil ? 255 : UInt8(clamping: Int(mrBuf[p * 3 + 2] * 255 + 0.5))
         }
-        m.inpaintS = -t.timeIntervalSinceNow
         let baked = BakedMesh(
             vertices: finalMesh.vertices, faces: finalMesh.faces,
             normals: finalNormals, uvs: finalUVs, texRGBA: rgba,
             atlasSize: atlasSize, coverage: coverage, mrRGBA: mrRGBA,
             filledBeforeInpaint: filledBeforeInpaint, wallFlipped: wallFlipped)
-        return (baked, m)
+        return baked
     }
 
     /// Dilation inpaint; `checkpoint` runs once per ring and per 64-row band, so a

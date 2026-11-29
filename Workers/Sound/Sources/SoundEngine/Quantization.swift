@@ -8,26 +8,22 @@ import VireoCore
 // The all-component intake-v1 recipe is implemented separately by StableAudio3Engine.convertIntake;
 // it includes eligible encoder/decoder matrices and half-stored decoder weights, with its own quality evidence.
 //
-// - 16 is the published 16-bit checkpoint, except for FP32-only models (Kokoro, RE-USE): `castTo16` casts them to
-//   FP16 once (`<support>/quantized/<id>/16/`) and the FP32 source is deleted.
-// - 8 and 4 are affine g64 from the 16-bit tier, never from a quantized source. Two kinds of rule:
-//   * module rules (Pocket, Stable Audio 3, RE-USE): the selected Linear layers of one weights file, checked against the
-//     model's module tree; the loader reads the rest from the 16-bit tier;
-//   * checkpoint rules (Qwen3, Kokoro, Breeze): a whole mlx-community-layout checkpoint (quantized files + a config
-//     with `quantization`, every other file linked to the 16-bit tier), since those loaders quantize whatever layer
-//     carries `.scales`. The layer sets are the ones mlx-community quantized (lab/notes/COMPONENTS.md).
+// - 16 is the 16-bit checkpoint Get prepares.
+// - 8 and 4 are affine g64 from the 16-bit tier, never from a quantized source, by
+//   module rules (Stable Audio 3, RE-USE): the selected Linear layers of one weights file, checked against the
+//   model's module tree; the loader reads the rest from the 16-bit tier. (The voices family's copy also has
+//   checkpoint rules for its mlx-community-layout models.)
 //
 // Rule: only the large transformer/DiT Linear layers named by a model's `QuantRule` are quantized (affine,
 // group 64, 8 or 4 bits); a selected layer whose input width is not a multiple of 64 stays at base precision.
 // Audio codecs/decoders/VAEs, embeddings, output heads, conditioning MLPs, norms and convolutions are never
-// quantized. `Engines.convertQuantized` writes the converted weights; the helper adds `manifest.json`
-// (source revision + blob hashes, rule id/version, output hashes). Loading a converted file never quantizes:
+// quantized. `QuantizedWeights.convertFile` writes the converted weights. Loading a converted file never quantizes:
 // `QuantizedWeights.prepare` builds each QuantizedLinear directly from the stored tensors, so no random
 // placeholder is ever quantized (Vella's leak note) and loading costs what loading the base costs.
 //
 // Earlier trials this replaces: quantize-at-load over every Linear outside the codec clipped Pocket's audio (it
 // quantized the flow head and the EOS head too); the DiT variant touched only some layers. Rules below are
-// explicit per model and unit-tested against the real module trees (Tests/EngineTests).
+// explicit per model.
 
 /// Which Linear layers of one model are quantized. Patterns are regular expressions over module paths
 /// (`flow_lm.transformer.layers.3.linear1`), matched against the whole path.

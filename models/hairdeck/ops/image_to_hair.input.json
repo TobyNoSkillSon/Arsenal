@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-arsenal-file": {
+        "accept": [
+          "image/png",
+          "image/jpeg"
+        ]
+      },
+      "x-arsenal-control": "image-picker",
+      "description": "One picture of a character with the head visible (anime, game or illustrated characters work best)."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": 0,
+      "description": "Seed of the first variation; further variations use the next seeds."
+    },
+    "variations": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "default": 1,
+      "description": "Hairstyles to generate from the one picture."
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 50,
+      "description": "Sampling steps of the card generator."
+    },
+    "cfg": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 6,
+      "default": 2,
+      "description": "How closely the cards follow the picture (classifier-free guidance)."
+    },
+    "chains": {
+      "type": "boolean",
+      "default": true,
+      "description": "Also generate the spring-bone chains that animate the cards."
+    },
+    "colors": {
+      "type": "boolean",
+      "default": true,
+      "description": "Colour every card along its length from the picture; off: one hair colour."
+    }
+  },
+  "required": [
+    "image"
+  ],
+  "additionalProperties": false
+}

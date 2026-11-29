@@ -39,7 +39,6 @@ public struct PlannedMetadata: Codable, Sendable, Equatable {
 enum PlannerText {
 
     static let lmInstruction = "Generate audio semantic tokens based on the given conditions:"
-    static let ditInstruction = "Fill the audio semantic mask based on the given conditions:"
     static let noUserInput = "NO USER INPUT"
 
     // MARK: Prompts
@@ -67,10 +66,6 @@ enum PlannerText {
     }
 
     // Phase 1's unconditional prompt (used only when the reasoning CFG scale is above 1).
-    static func reasoningUnconditional(lyrics: String, negative: String) -> String {
-        let body = isMeaningful(negative: negative) ? "# Caption\n\(negative)\n\n# Lyric\n\(lyrics)\n" : "# Lyric\n\(lyrics)\n"
-        return chat(system: system, user: body)
-    }
 
     // Phase 2 (codes) prompt: the reasoning block written in, assistant turn left open.
     static func codesPrompt(caption: String, lyrics: String, reasoning: String) -> String {

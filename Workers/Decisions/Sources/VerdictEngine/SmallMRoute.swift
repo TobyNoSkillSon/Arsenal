@@ -9,41 +9,28 @@ import VerdictSmallMGEMM
 /// precisions and big (batched) chunks stay on MLX. Its split-K sums are not bit-identical to MLX, so every use is
 /// gated (see `SmallMGate`) and reported in /status (`optimizations.smallm`).
 public enum SmallMRoute {
-    static let environment = ProcessInfo.processInfo.environment
     /// Whether the component is requested for a network whose default is `defaultOn` (Laya: on since 28 Sep, after
-    /// the fixture gate and an A/B on single items; Von: off, single items gained < 5 %). `VERDICT_SMALLM=1`
-    /// / `=0` overrides the default; `VERDICT_STOCK_PATH=1` always turns it off. Changing a default needs a
+    /// the fixture gate and an A/B on single items; Von: off, single items gained < 5 %). Changing a default needs a
     /// `SmallMGate.version` bump.
-    static func requested(defaultOn: Bool) -> Bool {
-        if environment["VERDICT_STOCK_PATH"] == "1" { return false }
-        switch environment["VERDICT_SMALLM"] {
-        case "1": return true
-        case "0": return false
-        default: return defaultOn
-        }
-    }
+    static func requested(defaultOn: Bool) -> Bool { defaultOn }
     /// Rows (M = batch rows × tokens) routed to the kernel: the library's tile range. Up to 8 rows MLX's gemv is
     /// faster; the routed K > N shapes still win at M 256 (2624→1024 1.76×, 4096→1024 1.6×, M5 Max fp16). Verdict's
-    /// single items are M 96–128 (job ads, 2 questions), 192 (20-option choice) and 128–336 (passages).
-    /// `VERDICT_SMALLM_MAX_ROWS` narrows it for A/B.
-    static let rows: ClosedRange<Int> = 9 ... max(9, min(SmallMGEMM.tileRows.upperBound, Int(environment["VERDICT_SMALLM_MAX_ROWS"] ?? "") ?? SmallMGEMM.tileRows.upperBound))
+    /// single items are M 96–128 (short documents, 2 questions), 192 (20-option choice) and 128–336 (passages).
+    static let rows: ClosedRange<Int> = 9 ... max(9, SmallMGEMM.tileRows.upperBound)
     /// Residual adds folded into the GEMM epilogue (added in float before the one rounding: one kernel fewer per
-    /// residual Linear, not bit-identical to matmul-then-add). `VERDICT_SMALLM_RESIDUAL=0` keeps the separate add.
-    static let residualEpilogue = environment["VERDICT_SMALLM_RESIDUAL"] != "0"
+    /// residual Linear, not bit-identical to matmul-then-add).
+    static let residualEpilogue = true
     /// Which Linears: "down" (default) only K > N — the down/contracting projections, where MLX gets few tiles for a
     /// long K (M 96, fp16, M5 Max: 2624→1024 1.68×, 4096→1024 1.5×, 1152→768 1.12× per GEMM) — while K ≤ N shapes
     /// tie or lose (1024→3072 0.8×, 1024→1024 1.0×, 1024→5248 1.0×, measured per GEMM). "all" routes every
-    /// eligible Linear (A/B). `VERDICT_SMALLM_SHAPES`.
-    static let shapes = environment["VERDICT_SMALLM_SHAPES"] ?? "down"
-    static var allShapes: Bool { shapes == "all" }
+    /// eligible Linear.
+    static let shapes = "down"
     /// Whether a K → N Linear is routed under `shapes` ("square": K ≥ N, adds the 1024² attention output).
     static func routes(k: Int, n: Int) -> Bool { shapes == "all" || k > n || (shapes == "square" && k == n) }
-    /// Test-only: VERDICT_TEST_SMALLM_FAULT=nan poisons served outputs while the kernel is on (never the gate's own
-    /// runs), to exercise the runtime fallback. Part of the gate key through `switchKey`.
-    public static let injectNaN = environment["VERDICT_TEST_SMALLM_FAULT"] == "nan"
-    /// The value that selects this component; part of the gate key (an override run cannot qualify the default).
+    /// The value that selects this component; part of the persisted gate key. Its text is kept exactly as it was while
+    /// the component could be overridden, so stored gate results stay valid.
     static var switchKey: String {
-        "VERDICT_SMALLM=\(environment["VERDICT_SMALLM"] ?? "default") residual=\(residualEpilogue) rows=\(rows.upperBound) shapes=\(shapes) fault=\(injectNaN)"
+        "VERDICT_SMALLM=default residual=\(residualEpilogue) rows=\(rows.upperBound) shapes=\(shapes) fault=false"
     }
 
     /// y = x·Wᵀ (+ bias) (+ residual) on the small-M kernel, or nil (caller runs its stock expression). The residual
@@ -184,7 +171,7 @@ public enum SmallMGate {
         return tile.calls > since ? nil : "the check never dispatched the folder kernel"
     }
 
-    /// The kernel checks themselves (what the child runs): library self-test + Verdict's shapes. nil = pass.
+    /// The kernel checks themselves (the kernel stage): library self-test + Verdict's shapes. nil = pass.
     public static func inProcessKernelCheck() -> String? {
         let library = SmallMGEMM.selfTest()
         let failed = SmallMGEMM.selfTestFailures(library)
@@ -211,7 +198,7 @@ public enum SmallMGate {
 /// One network's small-M component: gate verdict, stock-path switch and runtime fallback, and its /status line.
 final class SmallMComponent {
     private(set) var validated = false
-    /// The model serves on its stock path (helper fallback or VERDICT_STOCK_PATH).
+    /// The model serves on its stock path (helper fallback).
     var stockForced = false
     /// Switched off after non-finite output on it (until reload).
     private(set) var runtimeOff = false
@@ -224,7 +211,7 @@ final class SmallMComponent {
         return validated ? "stock matmul (stock path)" : offReason
     }
     func disable() { runtimeOff = true }
-    /// The gate (SmallMGate): eligibility, kernel stage (child process, persisted), then `modelCheck` (outputs with vs
+    /// The gate (SmallMGate): eligibility, kernel stage (in process, persisted), then `modelCheck` (outputs with vs
     /// without the kernel + chosen answers on built-in items, persisted per model + precision). A failure disables only
     /// this component. `ineligible`: why this model/precision cannot use it (nil = eligible).
     /// `allowed`: this model's recipe includes inexact kernels (Optimized · Fast); Standard and Exact never run it.

@@ -37,7 +37,12 @@ enum MCPSearch {
         ("aloud", "speak"), ("who spoke", "diarize"), ("who is speaking", "diarize"), ("who speaks", "diarize"), ("frame rate", "framerate"),
         ("slow motion", "slowmotion"), ("in between", "inbetween"), ("speaker turns", "diarize"), ("identify speakers", "diarize"),
         ("identify speaker", "diarize"), ("meeting speakers", "diarize"), ("turn taking", "endpointing"), ("finished speaking", "endpointing"),
-        ("how far", "distance"), ("remove sound", "separate"), ("remove the sound", "separate")
+        ("how far", "distance"), ("text to video", "texttovideo"), ("image to video", "imagetovideo"), ("photo to video", "imagetovideo"), ("remove sound", "separate"),
+        ("remove the sound", "separate"), ("point cloud", "pointcloud"), ("point clouds", "pointcloud"),
+        // A voice to isolate is audio to separate, not a voice to speak in; background noise is noise, not an image background.
+        ("isolate the voice", "isolate speech"), ("isolate my voice", "isolate speech"), ("isolate voices", "isolate speech"),
+        ("isolate voice", "isolate speech"), ("voice isolation", "isolate speech"), ("voice isolator", "isolate speech"),
+        ("background noises", "noise"), ("background noise", "noise")
     ]
     static let weakVerbs = ["remove", "read", "estimate", "ground", "end", "design", "select", "separate"]
     /// Everyday words for an operation or task name, matched by stem.
@@ -55,6 +60,9 @@ enum MCPSearch {
             (["design_voice"], ["voice"]),
             (["estimate_depth"], ["depth", "distance"]),
             (["image_to_3d"], ["3d", "mesh"]),
+            (["track_points_3d"], ["3d", "track", "tracking", "trajectory", "trajectories", "motion", "occlusion", "matchmove"]),
+            (["reconstruct"], ["3d", "reconstruct", "reconstruction", "photogrammetry", "pointcloud", "multiview", "sfm", "colmap", "matchmove"]),
+            (["image_to_hair"], ["3d", "hair", "hairstyle", "haircut", "avatar", "vrm", "vtuber", "springbone", "rig"]),
             (["remove_background"], ["background", "cutout", "matte", "transparent", "transparency"]),
             (["ground_screen"], ["button", "click", "screen", "ui", "gui", "element", "icon", "tap", "menu", "cursor", "locate"]),
             (["detect"], ["object", "detect", "detection", "box", "bounding", "locate", "count"]),
@@ -72,6 +80,9 @@ enum MCPSearch {
             (["colorize"], ["colorize", "colorise", "colorization", "colourize", "colourise", "colourisation", "monochrome", "grayscale", "greyscale", "sepia"]),
             (["inpaint"], ["inpaint", "inpainting", "erase", "eraser", "fill", "scratch", "scratches", "blemish", "watermark"]),
             (["generate_music"], ["music", "song", "lyrics", "singing", "melody", "instrumental"]),
+            (["generate_video", "image_to_video"], ["animate", "animation", "movie", "film", "footage", "shorts", "reel", "broll", "cinematic"]),
+            (["generate_video"], ["texttovideo"]),
+            (["image_to_video"], ["imagetovideo", "animate"]),
             (["generate_sound"], ["sfx", "effect", "foley"]),
             (
                 ["generate"],

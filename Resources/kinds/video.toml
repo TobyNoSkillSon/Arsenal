@@ -1,0 +1,42 @@
+id = "video"
+title = "Video"
+title_singular = "Video"
+icon = "film"
+order = 3
+suite = "bench/kinds/video/suite-v1.toml"
+primary_operation = "generate_video"
+
+[[columns]]
+id = "seconds_per_clip"
+title = "Seconds per clip"
+unit = "s"
+
+[[columns]]
+id = "peak_ram"
+title = "Peak RAM"
+unit = "GB"
+
+[facets]
+modalities_in = ["text", "image"]
+modalities_out = ["video", "audio"]
+
+[[op]]
+default = true
+name = "generate_video"
+title = "Make a video"
+input = "ops/generate_video.input.json"
+output_schema = "ops/video.output.json"
+output = "file"
+stream = true
+timeout_s = 3600
+first_response_timeout_s = 900
+
+[[op]]
+name = "image_to_video"
+title = "Animate an image"
+input = "ops/image_to_video.input.json"
+output_schema = "ops/video.output.json"
+output = "file"
+stream = true
+timeout_s = 3600
+first_response_timeout_s = 900

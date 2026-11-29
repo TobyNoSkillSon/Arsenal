@@ -15,8 +15,8 @@ enum FastParakeetNAX {
         SmallMGEMM.tensorOpsAvailable(architecture: architecture, osVersion: osVersion)
     }
 
-    /// The one default switch. On since 28 Sep: the kernel passed the full-v2 gate of lab/notes/GATE-REVISION.md for
-    /// Ultra and v3 BF16 against the fused MLX-GEMM path and stock (lab/bench/GATE-RESULTS.md); on M5 Max it made the
+    /// The one default switch. On since 28 Sep: the kernel passed Vella's full-v2 gate for
+    /// Ultra and v3 BF16 against the fused MLX-GEMM path and stock; on M5 Max it made the
     /// v2-mini run ~10 % faster. Its reordered sums flip near-tie tokens, so it is the gate's one tolerant Parakeet
     /// component. Flipping it needs a FastPathGate.version bump.
     static let enabledByDefault = true

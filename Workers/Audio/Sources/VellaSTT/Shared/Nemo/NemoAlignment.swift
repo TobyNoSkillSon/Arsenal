@@ -60,40 +60,6 @@ public struct NemoAlignedResult: Sendable {
     }
 }
 
-public struct NemoStreamingResult: Sendable {
-    public let text: String
-    public let tokens: [Int]
-    public let isFinal: Bool
-    public let startTime: Double
-    public let endTime: Double
-    public let progress: Double
-    public let audioPosition: Double
-    public let audioDuration: Double
-    public let language: String
-
-    public init(
-        text: String,
-        tokens: [Int],
-        isFinal: Bool,
-        startTime: Double,
-        endTime: Double,
-        progress: Double = 0,
-        audioPosition: Double = 0,
-        audioDuration: Double = 0,
-        language: String = "en"
-    ) {
-        self.text = text
-        self.tokens = tokens
-        self.isFinal = isFinal
-        self.startTime = startTime
-        self.endTime = endTime
-        self.progress = progress
-        self.audioPosition = audioPosition
-        self.audioDuration = audioDuration
-        self.language = language
-    }
-}
-
 enum NemoAlignment {
     static func tokensToSentences(_ tokens: [NemoAlignedToken]) -> [NemoAlignedSentence] {
         var sentences: [NemoAlignedSentence] = []

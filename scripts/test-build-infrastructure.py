@@ -36,28 +36,78 @@ class BuildInfrastructureTests(unittest.TestCase):
         self.assertIn('NewModelTests', consumers({'ArsenalCore'}, future))
         self.assertEqual(consumers({'ArsenalAPI'}, DEPENDENCIES), {'Arsenal', 'arsenal-testserver', 'ArsenalAPITests', 'ArsenalAppTests', 'ArsenalPackageTests'})
 
-    def test_changed_core_retains_dependencies_and_refreshes_consumers(self):
+    def fixture(self, root):
+        for name in ['Package.swift', 'Packages/ArsenalWire/Package.swift', 'Sources/ArsenalCore/A.swift', 'Sources/ArsenalAPI/A.swift']:
+            path = root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_text('before')
+        scratch = root / '.build'; output = scratch / 'arm64-apple-macosx/debug'
+        metadata = {'key': 'fixture', 'dependencies': DEPENDENCIES, 'folders': {name: 'Sources/' + name for name in DEPENDENCIES}}
+        return scratch, output, metadata
+
+    def compile(self, output, targets, interface='v1'):
+        """Stand-in for a SwiftPM build: objects and a module per target (the module's bytes are its interface)."""
+        (output / 'Modules').mkdir(parents=True, exist_ok=True)
+        for target in targets:
+            folder = output / (target + '.build'); folder.mkdir(parents=True, exist_ok=True)
+            (folder / 'A.o').write_text('compiled'); (folder / 'output-file-map.json').write_text('{}')
+            (output / 'Modules' / (target + '.swiftmodule')).write_text(target + ' ' + interface)
+
+    def test_sources_mode_refreshes_consumers_of_edited_sources_before_the_build(self):
+        import incremental
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            for name in ['Package.swift', 'Packages/ArsenalWire/Package.swift', 'Sources/ArsenalCore/A.swift', 'Sources/ArsenalAPI/A.swift']:
-                path = root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_text('before')
-            scratch = root / '.build'; output = scratch / 'arm64-apple-macosx/debug'
-            for target in ['ArsenalCore', 'ArsenalAPI', 'ArsenalAppTests', 'arsenal_testserver', 'MCP']:
-                folder = output / (target + '.build'); folder.mkdir(parents=True); (folder / 'A.o').write_text('compiled'); (folder / 'output-file-map.json').write_text('{}')
-            metadata = {'key': 'fixture', 'dependencies': DEPENDENCIES, 'folders': {name: 'Sources/' + name for name in DEPENDENCIES}}
+            root = Path(directory); scratch, output, metadata = self.fixture(root)
+            targets = ['ArsenalCore', 'ArsenalAPI', 'ArsenalAppTests', 'arsenal_testserver', 'MCP']
             with patch('incremental.package_graph', return_value=metadata):
-                initial = prepare(root, scratch, 'debug')
-            (scratch / 'arsenal-abi-debug.json').write_text(json.dumps(initial))
-            for target in ['ArsenalCore', 'ArsenalAPI', 'ArsenalAppTests', 'arsenal_testserver']:
-                folder = output / (target + '.build'); folder.mkdir(exist_ok=True); (folder / 'A.o').write_text('compiled'); (folder / 'output-file-map.json').write_text('{}')
-            (root / 'Sources/ArsenalCore/A.swift').write_text('ABI changed')
-            with patch('incremental.package_graph', return_value=metadata):
-                prepare(root, scratch, 'debug')
+                prepare(root, scratch, 'debug'); self.compile(output, targets); self.assertTrue(incremental.record(root, scratch, 'debug'))
+                (root / 'Sources/ArsenalCore/A.swift').write_text('ABI changed')
+                prepare(root, scratch, 'debug', by_sources=True)
             self.assertTrue((output / 'ArsenalCore.build/A.o').exists())
             self.assertTrue((output / 'MCP.build/A.o').exists())
             self.assertFalse((output / 'ArsenalAPI.build/A.o').exists())
             self.assertTrue((output / 'ArsenalAPI.build/output-file-map.json').exists())
             self.assertFalse((output / 'arsenal_testserver.build/A.o').exists())
+            self.assertFalse((output / 'ArsenalAppTests.build/A.o').exists())
+            self.assertFalse((output / 'Modules/ArsenalAPI.swiftmodule').exists())
+
+    def test_body_edit_keeps_consumers_and_interface_change_rebuilds_them_after_the_build(self):
+        import incremental
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); scratch, output, metadata = self.fixture(root)
+            targets = ['ArsenalCore', 'ArsenalAPI', 'ArsenalAppTests', 'arsenal_testserver', 'MCP']
+            with patch('incremental.package_graph', return_value=metadata):
+                prepare(root, scratch, 'debug'); self.compile(output, targets); self.assertTrue(incremental.record(root, scratch, 'debug'))
+                # A body-only edit: the driver recompiles the file and the module comes out byte-identical.
+                (root / 'Sources/ArsenalCore/A.swift').write_text('body edited')
+                prepare(root, scratch, 'debug'); self.compile(output, ['ArsenalCore'])
+                self.assertTrue(incremental.record(root, scratch, 'debug'))
+                self.assertTrue((output / 'ArsenalAPI.build/A.o').exists() and (output / 'ArsenalAppTests.build/A.o').exists())
+                # An interface edit: the module changes, so every consumer is invalidated and the caller builds again.
+                (root / 'Sources/ArsenalCore/A.swift').write_text('stored property added')
+                prepare(root, scratch, 'debug'); self.compile(output, ['ArsenalCore'], interface='v2')
+                self.assertFalse(incremental.record(root, scratch, 'debug'))
+                self.assertTrue((output / 'ArsenalCore.build/A.o').exists() and (output / 'MCP.build/A.o').exists())
+                for target in ['ArsenalAPI', 'ArsenalAppTests', 'arsenal_testserver']:
+                    self.assertFalse((output / (target + '.build/A.o')).exists(), target)
+                recorded = lambda: json.loads((scratch / 'arsenal-abi-debug.json').read_text())['modules']['ArsenalCore']
+                digest = lambda text: __import__('hashlib').sha256(text.encode()).hexdigest()
+                self.assertEqual(recorded(), digest('ArsenalCore v1'))
+                # The second build recompiles the consumers (their modules change too); recording now succeeds.
+                self.compile(output, ['ArsenalAPI', 'ArsenalAppTests', 'arsenal_testserver'], interface='v2')
+                self.assertTrue(incremental.record(root, scratch, 'debug'))
+                self.assertEqual(recorded(), digest('ArsenalCore v2'))
+                self.assertTrue((output / 'ArsenalAPI.build/A.o').exists())
+
+    def test_module_changed_by_an_unrecorded_build_refreshes_consumers_before_the_next(self):
+        import incremental
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); scratch, output, metadata = self.fixture(root)
+            targets = ['ArsenalCore', 'ArsenalAPI', 'ArsenalAppTests']
+            with patch('incremental.package_graph', return_value=metadata):
+                prepare(root, scratch, 'debug'); self.compile(output, targets); self.assertTrue(incremental.record(root, scratch, 'debug'))
+                # A direct `swift build` (or one that failed in a consumer) changed Core's interface without recording.
+                self.compile(output, ['ArsenalCore'], interface='v2')
+                prepare(root, scratch, 'debug')
+            self.assertTrue((output / 'ArsenalCore.build/A.o').exists())
+            self.assertFalse((output / 'ArsenalAPI.build/A.o').exists())
             self.assertFalse((output / 'ArsenalAppTests.build/A.o').exists())
 
     def test_receipt_rejects_modified_or_missing_outputs(self):
@@ -75,7 +125,7 @@ class BuildInfrastructureTests(unittest.TestCase):
 
     def test_work_lock_serializes_and_allows_nested_commands(self):
         root = Path(__file__).resolve().parent.parent
-        with tempfile.TemporaryDirectory(dir=root / 'tmp') as directory:
+        with tempfile.TemporaryDirectory() as directory:
             lock_script = Path(directory) / 'scripts/mlock'; lock_script.parent.mkdir()
             shutil.copy2(root / 'scripts/mlock', lock_script)
             ready = Path(directory) / 'ready'; release = Path(directory) / 'release'
@@ -98,10 +148,65 @@ class BuildInfrastructureTests(unittest.TestCase):
                 if owner.poll() is None: owner.kill(); owner.wait()
             subprocess.run([str(lock_script), 'work', 'outer', '--', str(lock_script), 'work', 'inner', '--', sys.executable, '-c', 'pass'], check=True, timeout=5)
 
+    def lock_checkout(self, directory):
+        """A copy of the lock scripts in a checkout with no git repository and no lab tools beside it."""
+        project = Path(directory) / 'Projects/Arsenal'; (project / 'scripts').mkdir(parents=True)
+        for name in ['mlock', 'window-open']: shutil.copy2(Path(__file__).with_name(name), project / 'scripts' / name)
+        return project
+
+    def test_lock_modes_run_the_command_directly_without_lab_tools(self):
+        import os
+        env = {k: v for k, v in os.environ.items() if not k.startswith('ARSENAL_')}
+        with tempfile.TemporaryDirectory() as directory:
+            project = self.lock_checkout(directory)
+            for mode in ['work', 'gpulock', 'measure']:
+                result = subprocess.run([str(project / 'scripts/mlock'), mode, 'probe', '--', sys.executable, '-c', 'print("ran")'],
+                                        env=env, capture_output=True, text=True, timeout=15)
+                self.assertEqual((result.returncode, result.stdout), (0, 'ran\n'), mode + ': ' + result.stderr)
+                self.assertEqual(result.stderr, '', mode)
+            window = subprocess.run([str(project / 'scripts/window-open')], env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual((window.returncode, window.stdout), (1, 'closed\n'))
+            usage = subprocess.run([str(project / 'scripts/mlock')], env=env, capture_output=True, text=True, timeout=15)
+            self.assertNotEqual(usage.returncode, 0)
+            self.assertNotIn('Vella', usage.stderr)
+            # A hold on the checkout still closes the GPU gate.
+            (project / '.gpu-hold').write_text('fixture hold')
+            held = subprocess.run([str(project / 'scripts/mlock'), 'gpulock', 'probe', '--', sys.executable, '-c', 'print("ran")'],
+                                  env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual((held.returncode, held.stdout), (75, ''))
+            self.assertEqual(subprocess.run([str(project / 'scripts/window-open')], env=env, capture_output=True, timeout=15).returncode, 0)
+
+    def test_gpu_modes_go_through_the_lab_tools_when_installed(self):
+        import os
+        env = {k: v for k, v in os.environ.items() if not k.startswith('ARSENAL_')}
+        with tempfile.TemporaryDirectory() as directory:
+            project = self.lock_checkout(directory)
+            lab = Path(directory) / 'Projects/Vella/lab'; (lab / 'bin').mkdir(parents=True); (lab / 'bench').mkdir()
+            (lab / 'bench/full-measure.STOP').write_text('')  # measurement window closed
+            tool = lab / 'bin/gpulock'; tool.write_text('#!/bin/sh\necho "lab $*"\n'); tool.chmod(0o755)
+            run = lambda mode: subprocess.run([str(project / 'scripts/mlock'), mode, 'probe', '--', 'true'],
+                                              env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(run('gpulock').stdout, 'lab --label arsenal-probe -- true\n')
+            # A mode whose lab tool is missing runs the command directly.
+            self.assertEqual((run('measure').returncode, run('measure').stdout), (0, ''))
+
+    def test_release_state_reads_every_state_of_the_tag(self):
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            gh = Path(directory) / 'gh'
+            env = {**os.environ, 'PATH': directory + ':/usr/bin:/bin', 'RUNNER_TEMP': directory, 'GITHUB_REF_NAME': 'v9.9.9', 'GITHUB_REPOSITORY': 'owner/repo'}
+            for script, expected in [('echo "release not found" >&2; exit 1', 'missing'), ('echo "HTTP 502" >&2; exit 1', 'error'),
+                                     ("echo '{\"isDraft\":true,\"assets\":[]}'", 'empty-draft'),
+                                     ("echo '{\"isDraft\":true,\"assets\":[{}]}'", 'draft-with-assets'),
+                                     ("echo '{\"isDraft\":false,\"assets\":[]}'", 'published')]:
+                gh.write_text('#!/bin/sh\n' + script + '\n'); gh.chmod(0o755)
+                result = subprocess.run([str(Path(__file__).with_name('release-state.sh'))], env=env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.stdout, expected + '\n', result.stderr)
+
     def test_entry_scripts_take_the_lock_once_from_a_symlinked_checkout(self):
         import os
         root = Path(__file__).resolve().parent.parent
-        with tempfile.TemporaryDirectory(dir=root / 'tmp') as directory:
+        with tempfile.TemporaryDirectory() as directory:
             real = Path(directory) / 'real'; (real / 'scripts').mkdir(parents=True)
             for name in ['mlock', 'check.sh', 'ready.sh']: shutil.copy2(root / 'scripts' / name, real / 'scripts' / name)
             (real / 'scripts/dev-lib.sh').write_text('entry_log() { :; }\nentry_jobs() { :; }\ntimed() { shift; "$@"; }\n')
@@ -228,6 +333,12 @@ class BuildInfrastructureTests(unittest.TestCase):
                 env['FIXTURE_EXIT'] = '0'; env['FIXTURE_OUTPUT'] = 'Test run with 0 tests passed'
             for args in [['--help'], ['-h'], ['list'], ['--list-tests']]: run(args, 0)
             run(['--skip-build', '--filter', 'list'], 1)
+            # The passthrough builds once, so a record that invalidates consumers after passing tests (exit 3) is not a failure.
+            (root / 'scripts/incremental.py').write_text('import sys\nsys.exit(3 if sys.argv[1] == "record" else 0)\n')
+            env['FIXTURE_OUTPUT'] = 'Test run with 1 test passed'; run(['--parallel'], 0)
+            env['FIXTURE_EXIT'] = '7'; run(['--parallel'], 7)
+            (root / 'scripts/incremental.py').write_text('import sys\nsys.exit(1 if sys.argv[1] == "record" else 0)\n')
+            env['FIXTURE_EXIT'] = '0'; run(['--parallel'], 1)
 
     def test_abi_receipt_rejects_source_changes_during_compilation(self):
         import incremental

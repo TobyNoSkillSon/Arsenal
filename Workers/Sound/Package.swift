@@ -7,8 +7,7 @@ let core: Target.Dependency = .product(name: "VireoCore", package: "Voices")
 let package = Package(
     name: "ArsenalSound", platforms: [.macOS("26.0")],
     products: [
-        .library(name: "SoundWorker", targets: ["SoundWorker"]),
-        .executable(name: "arsenal-worker-sound", targets: ["arsenal-worker-sound"])
+        .library(name: "SoundWorker", targets: ["SoundWorker"])
     ],
     dependencies: [
         .package(path: "../Voices"), .package(path: "../../Packages/ArsenalWire"),
@@ -20,7 +19,7 @@ let package = Package(
             name: "StableAudio3",
             dependencies: mlx + [
                 .product(name: "ModelPrecision", package: "ModelPrecision"),
-                .product(name: "SmallMGEMM", package: "Voices"), .product(name: "MLXFast", package: "mlx-swift"), .product(name: "MLXRandom", package: "mlx-swift")
+                .product(name: "MLXFast", package: "mlx-swift"), .product(name: "MLXRandom", package: "mlx-swift")
             ]),
         .target(
             name: "MossFormer2SE",
@@ -48,6 +47,5 @@ let package = Package(
             dependencies: mlx + [
                 core, "SoundEngine", .product(name: "ArsenalWire", package: "ArsenalWire"), .product(name: "WorkerTransport", package: "Transport"),
                 .product(name: "IntegrationKit", package: "IntegrationKit")
-            ]),
-        .executableTarget(name: "arsenal-worker-sound", dependencies: ["SoundWorker"])
+            ])
     ])

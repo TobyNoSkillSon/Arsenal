@@ -57,3 +57,6 @@ import MLXNN
         #expect(output.asArray(Float.self).allSatisfy { $0.isFinite })
     }
 }
+
+/// Opt-in inputs of a heavy test: true when every named environment variable is set, so a missing input reports a skip.
+func environmentSet(_ names: String...) -> Bool { names.allSatisfy { ProcessInfo.processInfo.environment[$0] != nil } }

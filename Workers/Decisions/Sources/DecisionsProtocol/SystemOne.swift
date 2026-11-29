@@ -1,4 +1,4 @@
-// Ported from Projects/Verdict/Sources/VerdictHelper/SystemOne.swift @ f8177ed (Apache-2.0). Changes: the catalog
+// Ported from Verdict (the maintainer's repository) Sources/VerdictHelper/SystemOne.swift @ f8177ed (Apache-2.0). Changes: the catalog
 // is DecisionsCatalog (Arsenal's five models), types are public, the HTTP batcher is not ported (one request per
 // worker call; the runner answers requests in order).
 import Foundation
@@ -59,7 +59,6 @@ public enum Validated {
 }
 
 public enum SystemOne {
-    static let questionTypes = ["noul", "choice", "score"]
     static let expectedTags = "'noul', 'choice', 'score'"
 
     /// FastAPI's 422 body.

@@ -352,14 +352,6 @@ public final class SAMELDecoder: Module {
 
 // MARK: - Chunked decode for long sequences
 
-/// Uniform-kernel chunked decode. Mirrors `decode_chunked` in the upstream
-/// Python — no zero-padding, three segments (first/interior/last) each see
-/// `kernel = chunk + 2*overlap` real latents.
-public func sameLDecodeChunked(_ model: SAMELDecoder, latents: MLXArray,
-                                chunkSize: Int, overlap: Int) -> MLXArray {
-    sa3DecodeChunked({ model($0) }, latents: latents, chunkSize: chunkSize, overlap: overlap)
-}
-
 /// `decode_chunked` of `same_l_decoder.py` / `same_s_decoder.py` (identical apart from SAME-S's even-window
 /// assertion, which the callers' chunk/overlap choices satisfy).
 public func sa3DecodeChunked(_ model: (MLXArray) -> MLXArray, latents: MLXArray,

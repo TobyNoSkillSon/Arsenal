@@ -30,9 +30,10 @@ private func repository() -> URL {
 }
 
 // Opt in for exactly one model and only under mlock gpulock; normal tests never initialise a real model.
-@Test(.heavy) func realGetLoadRunUnload() async throws {
+@Test(.heavy, .enabled(if: environmentSet("ARSENAL_SOUND_REAL_MODEL", "ARSENAL_SOUND_BINARY")))
+func realGetLoadRunUnload() async throws {
     let env = ProcessInfo.processInfo.environment
-    guard let id = env["ARSENAL_SOUND_REAL_MODEL"], let binary = env["ARSENAL_SOUND_BINARY"] else { return }
+    let id = try #require(env["ARSENAL_SOUND_REAL_MODEL"]), binary = try #require(env["ARSENAL_SOUND_BINARY"])
     // Isolated support only: the sound temp tree, or a lab profile directory named profile-<model>.
     guard let support = env["ARSENAL_SUPPORT_DIR"],
         support.hasPrefix("/tmp/arsenal-mb-v2-sound/") || support.hasPrefix("/private/tmp/arsenal-mb-v2-sound/")

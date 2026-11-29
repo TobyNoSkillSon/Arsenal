@@ -1,13 +1,13 @@
 #!/bin/bash
 # Install the reviewed candidate: dist/Arsenal.app -> ~/Applications/Arsenal.app.
-# REFUSES to run unless ARSENAL_REVIEWED=1 — nobody runs this before v-family's review has approved the candidate.
+# REFUSES to run unless ARSENAL_REVIEWED=1 — nobody runs this before review has approved the candidate.
 #   ARSENAL_REVIEWED=1 scripts/install-for-review.sh [path/to/Arsenal.app]
 # Overrides (for rehearsals): ARSENAL_DESTINATION_APP, ARSENAL_SUPPORT_DIR.
 # Verifies the candidate first (signature, per-file checksums), refuses while Arsenal is running, swaps with rollback,
 # and snapshots only catalog/model instructions in the support dir (never weights or user settings).
 set -euo pipefail
 source "$(dirname "$0")/pkg-lib.sh"
-[[ "${ARSENAL_REVIEWED:-}" == 1 ]] || die "refusing to install: this candidate has not been reviewed. After v-family approves it, run: ARSENAL_REVIEWED=1 $0"
+[[ "${ARSENAL_REVIEWED:-}" == 1 ]] || die "refusing to install: this candidate has not been reviewed. After review approves it, run: ARSENAL_REVIEWED=1 $0"
 
 SRC="${1:-$PKG_ROOT/dist/Arsenal.app}"
 DEST="${ARSENAL_DESTINATION_APP:-$HOME/Applications/Arsenal.app}"
@@ -18,7 +18,7 @@ codesign --verify --deep --strict "$SRC" || die "candidate signature does not ve
 # ARSENAL_REVIEW_ALLOW_UNPINNED=1 is for the install/rollback tests, whose fixture apps are signed ad hoc.
 if [[ "${ARSENAL_REVIEW_ALLOW_UNPINNED:-0}" != 1 ]]; then
   "$PKG_ROOT/scripts/release-identity.sh" pinned "$SRC" \
-    || die "candidate is not signed with Arsenal Release Signing (pinned); such an install cannot take updates. Build through with-release-keychain.sh; nothing installed"
+    || die "candidate is not signed with Arsenal Release Signing (pinned); such an install cannot take updates. Build with ARSENAL_SIGN_IDENTITY and ARSENAL_SIGN_KEYCHAIN set to it; nothing installed"
 fi
 if [[ -d "$DEST/Contents" ]] && [[ "$(codesign -d -r- "$DEST" 2>&1 | sed -n 's/^designated => //p')" != "$(codesign -d -r- "$SRC" 2>&1 | sed -n 's/^designated => //p')" ]]; then
   echo "note: the installed Arsenal is signed with another certificate; macOS will ask once more for Microphone and folder access"

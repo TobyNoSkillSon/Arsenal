@@ -4,28 +4,16 @@ import CoreVideo
 import Foundation
 import MLX
 
-/// Floating-point precision of the model weights and computation.
+/// Floating-point precision of the model weights and computation (Arsenal serves SAM 3.1 in FP16 only).
 public enum SAM31DType: Sendable {
-    /// 32-bit float: the reference precision.
-    case float32
     case float16
-    /// bfloat16: half the memory, slightly less exact.
-    case bfloat16
-
-    var mlx: DType {
-        switch self {
-        case .float32: .float32
-        case .float16: .float16
-        case .bfloat16: .bfloat16
-        }
-    }
 }
 
 /// Fixed properties of a loaded model.
 public struct ModelSummary: Sendable, Hashable {
     /// Side of the square model input, in pixels (1008). Prompt coordinates use this space.
     public let imageSize: Int
-    /// Most objects one ``TrackingSession`` can hold (16).
+    /// Most objects one tracking session can hold (16).
     public let maxObjectsPerBucket: Int
     /// Precision the model was loaded with.
     public let dtype: SAM31DType
@@ -33,18 +21,9 @@ public struct ModelSummary: Sendable, Hashable {
 
 /// Meta SAM 3.1 on MLX: click and box segmentation, text detection, and video object tracking.
 ///
-/// Load the model once, encode each frame once with `encode`, then prompt on the returned
-/// ``FrameFeatures`` as often as needed. The actor serializes all GPU work.
-///
-/// ```swift
-/// let model = try await SAM31Model.load(from: weightsDirectory)
-/// let frame = try await model.encode(image)
-/// let mapper = PointMapper(sourceSize: frame.sourceSize)
-/// let click = mapper.toModel(CGPoint(x: 640, y: 360))
-/// let result = try await model.segment(frame, prompt: .points([
-///     PromptPoint(x: Float(click.x), y: Float(click.y), label: .positive)]))
-/// let mask = result.mask.upsampled(to: frame.sourceSize)
-/// ```
+/// Built from converted weights by ``NativeSAM31`` or ``component(weights:tokenizer:)``. Encode each frame once with
+/// `encode`, then prompt on the returned ``FrameFeatures`` as often as needed. Not thread-safe: callers serialize all
+/// GPU work.
 public final class SAM31Model: @unchecked Sendable {
     /// Fixed properties of this model.
     public nonisolated let configuration: ModelSummary
@@ -57,29 +36,6 @@ public final class SAM31Model: @unchecked Sendable {
 
     var detector: DetectorModel { root.detectorModel }
     var tracker: MultiplexTrackerModel { root.trackerModel }
-
-    /// Loads `config.json` and `model.safetensors` from `directory`.
-    ///
-    /// - Throws: ``SAM31Error/weightsNotFound(_:)`` when a file is missing, or another
-    ///   ``SAM31Error`` when the files do not match the SAM 3.1 architecture.
-    public static func load(from directory: URL, dtype: SAM31DType = .float32) async throws -> SAM31Model {
-        try SAM31Model(config: ModelConfig.load(from: directory), directory: directory, dtype: dtype)
-    }
-
-    init(config: ModelConfig, directory: URL, dtype: SAM31DType) throws {
-        preprocessor = ImagePreprocessor(size: config.trackerConfig.imageSize)
-        root = SAM31Root(config)
-        try loadWeights(into: root, from: directory, dtype: dtype.mlx, prefix: nil)
-        configuration = Self.summary(config, dtype)
-    }
-
-    /// A model built from an already-sanitized checkpoint (tests share one copy of the weights).
-    init(config: ModelConfig, weights: [String: MLXArray], dtype: SAM31DType) throws {
-        preprocessor = ImagePreprocessor(size: config.trackerConfig.imageSize)
-        root = SAM31Root(config)
-        try loadWeights(into: root, weights: weights, dtype: dtype.mlx, prefix: nil)
-        configuration = Self.summary(config, dtype)
-    }
 
     init(nativeConfig config: ModelConfig, root: SAM31Root) {
         self.root = root
@@ -120,23 +76,6 @@ public final class SAM31Model: @unchecked Sendable {
         return FrameFeatures(backbone: backbone, sourceSize: sourceSize)
     }
 
-    /// Encodes a ``FrameInput``: runs the vision backbone on an image or pixel buffer, or returns
-    /// already-encoded features unchanged.
-    ///
-    /// `CVPixelBuffer` is not `Sendable`, so Swift 6 callers outside the actor cannot pass one to the
-    /// `CVPixelBuffer` overload of `encode` directly. Wrap it as `.pixelBuffer(buffer)` and call this
-    /// instead. The buffer is read while the call is in flight; do not write to it until the call
-    /// returns.
-    ///
-    /// - Throws: ``SAM31Error/invalidImage(_:)`` for an unsupported image or pixel format.
-    public func encode(_ input: FrameInput) throws -> FrameFeatures {
-        switch input {
-        case .image(let image): try encode(image)
-        case .pixelBuffer(let buffer): try encode(buffer)
-        case .features(let features): features
-        }
-    }
-
     /// The tracker features of `frame`, computing (and caching) only the requested neck heads.
     func trackerFeatures(_ frame: FrameFeatures, interactive: Bool, propagation: Bool) -> TrackerFrameFeatures {
         var out = TrackerFrameFeatures()
@@ -169,7 +108,7 @@ public final class SAM31Model: @unchecked Sendable {
 
     /// Segments the object that `prompt` points at.
     ///
-    /// Coordinates are in 1008×1008 model-input space (see ``PointMapper``). To refine a mask with
+    /// Coordinates are in 1008×1008 model-input space (scale source pixels by 1008 / width and 1008 / height). To refine a mask with
     /// more clicks on the same frame, pass the last result as `previous` together with all clicks
     /// so far.
     ///
@@ -252,19 +191,6 @@ public final class SAM31Model: @unchecked Sendable {
         eval(embeds)
         textCache.put(text, (embeds, mask))
         return (embeds, mask)
-    }
-
-    // MARK: - Tracking and memory
-
-    /// Starts an empty video tracking session on this model.
-    public func makeTrackingSession() -> TrackingSession {
-        TrackingSession(model: self)
-    }
-
-    /// Caps the memory MLX keeps cached for reuse after arrays are freed (`Memory.cacheLimit`).
-    /// Lower it to reduce the process footprint at some speed cost. Applies to the whole process.
-    public func setCacheLimit(bytes: Int) {
-        Memory.cacheLimit = max(0, bytes)
     }
 }
 

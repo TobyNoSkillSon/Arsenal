@@ -3,7 +3,6 @@
 // MLXAudioCodecs/FishS1DAC/FishS1DAC.swift at 01dec7c9bdce3088a6b6b7ab9f2e403458195efb (MIT), restructured to follow the
 // reference mlx-audio Python mlx_audio/codec/models/fish_s1_dac at dad2087f: its parameter tree, sanitize, weight-norm
 // folding, and causal streaming decode. The Hugging Face download path and the AudioCodecModel conformance are dropped.
-// See lab/drama3-port/codec-notes.md.
 import Foundation
 import MLX
 import MLXNN

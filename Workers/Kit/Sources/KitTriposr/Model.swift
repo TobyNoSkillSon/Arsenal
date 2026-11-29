@@ -56,10 +56,6 @@ final class Model {
         try params.checkCancelled()
         let planes = net.sceneCode(image)  // [3, 64, 64, 40]
         eval(planes)
-        if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-            try dumpF32(planes, URL(fileURLWithPath: dump).appendingPathComponent("triplane.f32"))
-            try dumpF32(image, URL(fileURLWithPath: dump).appendingPathComponent("input512.f32"))
-        }
         try params.checkCancelled()
 
         // Density on the (resolution)^3 grid, linspace(0, 1) per axis scaled to (-radius, radius), ij order (x slowest).
@@ -79,9 +75,6 @@ final class Model {
             density.replaceSubrange((x0 * n * n)..<(x1 * n * n), with: d)
             Memory.clearCache()
         }
-        if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-            try density.withUnsafeBufferPointer { Data(buffer: $0) }.write(to: URL(fileURLWithPath: dump).appendingPathComponent("density\(n).f32"))
-        }
         try params.checkCancelled()
 
         // isosurface: torchmcubes on (density - 25) at level 0, vertices in grid units (x, y, z), then to world.
@@ -99,9 +92,6 @@ final class Model {
             let pts = MLXArray(Array(world[(start * 3)..<(end * 3)]), [end - start, 3])
             colors += net.query(planes, pts).color.asArray(Float.self)
         }
-        if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-            try "\(count) \(mesh.faces.count / 3)\n".write(to: URL(fileURLWithPath: dump).appendingPathComponent("mesh-counts.txt"), atomically: true, encoding: .utf8)
-        }
         let dir = try outputDirectory(params)
         let file = dir.appendingPathComponent("mesh.glb")
         try writeGLB(positions: world, colors: colors, faces: mesh.faces, to: file)
@@ -110,11 +100,6 @@ final class Model {
             "bytes": try Files.size(file), "sha256": try Files.sha256(file),
         ]]]
     }
-}
-
-private func dumpF32(_ a: MLXArray, _ url: URL) throws {
-    let values = a.asType(.float32).asArray(Float.self)
-    try values.withUnsafeBufferPointer { Data(buffer: $0) }.write(to: url)
 }
 
 // MARK: - Preprocessing (run.py and tsr/utils.py)

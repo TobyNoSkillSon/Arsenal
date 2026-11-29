@@ -67,14 +67,8 @@ final class Model {
         let pixels = Preprocess.groundingDino(photo.pixels, width: photo.width, height: photo.height)
         try params.checkCancelled()
 
-        let (logits, boxes, extra) = try net(pixels: pixels.asType(.float16), ids: ids, checkpoint: { try params.checkCancelled() })
+        let (logits, boxes) = try net(pixels: pixels.asType(.float16), ids: ids, checkpoint: { try params.checkCancelled() })
         eval(logits, boxes)
-        if let dump = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] {
-            var arrays = extra
-            arrays["pixel_values"] = pixels; arrays["logits"] = logits; arrays["pred_boxes"] = boxes
-            arrays["input_ids"] = MLXArray(ids)
-            try save(arrays: arrays, url: URL(fileURLWithPath: dump).appendingPathComponent("gdino-\(UUID().uuidString.prefix(8)).safetensors"))
-        }
 
         // post_process_grounded_object_detection: score = max token probability; boxes cx cy w h of the photo.
         let probs = sigmoid(logits).asArray(Float.self)  // [900, L]
@@ -190,12 +184,6 @@ func logitEps(_ x: MLXArray, eps: Float = 1e-5) -> MLXArray {
     let c = clip(x, min: eps, max: 1 - eps)
     return log(c / (1 - c))
 }
-
-// MARK: - Parity probe (ARSENAL_PARITY_DIR only)
-
-nonisolated(unsafe) var probes: [String: MLXArray] = [:]
-let probing = ProcessInfo.processInfo.environment["ARSENAL_PARITY_DIR"] != nil
-func probe(_ name: String, _ x: MLXArray) { if probing { probes[name] = x } }
 
 // MARK: - Network modules (checkpoint names)
 
@@ -422,13 +410,12 @@ final class GroundingDino: Module {
         return (MLXArray(mask, [n, n]), positions)
     }
 
-    func callAsFunction(pixels: MLXArray, ids: [Int32], checkpoint: () throws -> Void) throws -> (MLXArray, MLXArray, [String: MLXArray]) {
+    func callAsFunction(pixels: MLXArray, ids: [Int32], checkpoint: () throws -> Void) throws -> (MLXArray, MLXArray) {
         let m = model
         // Text: BERT with the phrase mask, projected to 256.
         let (textMask, positions) = GroundingDino.textMasks(ids)
         let bert = m.text_backbone(MLXArray(ids), positions: MLXArray(positions), mask: textMask)
         var text = m.text_projection(bert)  // [L, 256]
-        probe("bert", bert); probe("text_proj", text)
         // The maker's encode_sinusoidal_position_embedding casts its result back to the dtype of the int64 position ids,
         // so every value truncates toward zero: only the cos(0) = 1 entries survive. Reproduced on purpose.
         let textPosition = sinusoidal(MLXArray(positions).asType(.float32).reshaped([ids.count, 1]), feats: dModel)
@@ -439,8 +426,6 @@ final class GroundingDino: Module {
         var maps = zip(features, m.input_proj_vision.prefix(3)).map { $1($0) }
         maps.append(m.input_proj_vision[3](features[2]))
         let shapes = maps.map { ($0.dim(0), $0.dim(1)) }
-        for (i, f) in features.enumerated() { probe("backbone\(i)", f) }
-        for (i, f) in maps.enumerated() { probe("proj\(i)", f) }
         var source = concatenated(maps.map { $0.reshaped([-1, dModel]) }, axis: 0)
         let position = concatenated(shapes.enumerated().map { level, s in
             imageSine(height: s.0, width: s.1) + m.level_embed[level].asType(.float32)
@@ -454,14 +439,10 @@ final class GroundingDino: Module {
         eval(source, text)
         try checkpoint()
 
-        probe("vision_pos", position)
         for (i, layer) in m.encoder.layers.enumerated() {
             (source, text) = layer.fusion_layer(source, text)
-            probe("enc\(i)_fusion_v", source); probe("enc\(i)_fusion_t", text)
             text = layer.text_enhancer_layer(text, mask: textMask, position: textPosition)
-            probe("enc\(i)_text", text)
             source = layer.deformable_layer(source, position: position, reference: encoderRef, shapes: shapes)
-            probe("enc\(i)_vision", source)
             eval(source, text)
             try checkpoint()
         }
@@ -505,10 +486,7 @@ final class GroundingDino: Module {
         let final = m.decoder.layer_norm(hidden)
         let logits = matmul(final, text.transposed(1, 0)).asType(.float32)  // [900, L]
         let boxes = sigmoid(m.decoder.bbox_embed[0](final).asType(.float32) + logitEps(lastInput))
-        var extra = probes
-        extra["enc_vision"] = source; extra["enc_text"] = text; extra["topk"] = top.asType(.int32)
-        probes = [:]
-        return (logits, boxes, extra)
+        return (logits, boxes)
     }
 }
 

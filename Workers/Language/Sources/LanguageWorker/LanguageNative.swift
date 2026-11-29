@@ -109,7 +109,6 @@ final class LanguageNative: NativeModel {
             tokenizer = local; controlTokens = local.controlTokens
         }
         if architecture != "hunyuan_v1_dense" && architecture != "paddleocr_vl", let tokenizer {
-            let processorName = spec["processor"]?.string ?? ""
             var processorData: Data? = context.randomWeights ? try spec["processor_config"].map { try JSONEncoder().encode($0) } : nil
             for name in ["preprocessor_config.json", "processor_config.json"] {
                 if let d = try? Data(contentsOf: context.weights.appendingPathComponent(name)) { processorData = d; break }
@@ -131,7 +130,7 @@ final class LanguageNative: NativeModel {
                     try JSONDecoder().decode(GemmaVisionConfiguration.self, from: preparedConfig), tokenizer: tokenizer,
                     imageTokenID: Int(config["image_token_id"]?.number ?? 258_880), boiTokenID: Int(config["boi_token_id"]?.number ?? 255_999),
                     eoiTokenID: Int(config["eoi_token_id"]?.number ?? 258_882))
-            default: throw WorkerFailure(code: "unsupported_model", message: "No processor for \(processorName).")
+            default: throw WorkerFailure(code: "unsupported_model", message: "No processor for \(architecture).")
             }
         }
         let generation = (try? WireJSON.decode(Data(contentsOf: context.weights.appendingPathComponent("generation_config.json")))) ?? config
@@ -514,24 +513,11 @@ final class LanguageNative: NativeModel {
         var text = tokenizer.decode(tokenIds: generated, skipSpecialTokens: skipSpecial), reasoning: String?
         if let thinkingSplitter { (text, reasoning) = ThinkingSplitter.split(text, splitter: thinkingSplitter) }
         let reason = looped ? "repetition" : generated.count >= maxTokens ? "length" : "stop"
-        Self.labRawLog(kind: kind, prompt: promptCount, count: generated.count, reason: reason, text: text)
         // Role markers and control tokens never reach an operation's output text (OutputControl).
         text = OutputControl.strip(text, controlTokens: controlTokens)
         return Generated(
             text: text, reasoning: reasoning, count: result.generationTokenCount, prompt: promptCount,
             reason: reason, first: first, rate: elapsed > 0 ? Double(generated.count) / elapsed : 0)
-    }
-    /// Lab-only (`ARSENAL_NATIVE_LAB=1`, `ARSENAL_LAB_RAW_LOG=1`): one stderr line per generation with its raw text and
-    /// MLX memory, for live trials that must see what each layout and block call produced.
-    private static func labRawLog(kind: String?, prompt: Int, count: Int, reason: String, text: String) {
-        let environment = ProcessInfo.processInfo.environment
-        guard environment["ARSENAL_NATIVE_LAB"] == "1", environment["ARSENAL_LAB_RAW_LOG"] == "1" else { return }
-        let line: JSONObject = [
-            "kind": .string(kind ?? "default"), "prompt_tokens": .number(Double(prompt)), "tokens": .number(Double(count)), "reason": .string(reason),
-            "text": .string(text), "mlx_active_mb": .number(Double(Memory.activeMemory) / 1e6), "mlx_cache_mb": .number(Double(Memory.cacheMemory) / 1e6),
-            "mlx_peak_mb": .number(Double(Memory.peakMemory) / 1e6)
-        ]
-        if let data = try? WireJSON.encode(line) { FileHandle.standardError.write(Data("LANGUAGE_RAW ".utf8) + data + Data("\n".utf8)) }
     }
     private func paddleGenerate(
         _ model: PaddleOCRVLModel, messages: [Message], images: [UserInput.Image], budget: Int, fixed: Bool, cancellation: NativeCancellation

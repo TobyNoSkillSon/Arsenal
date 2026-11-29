@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Ported from Projects/Vella/Sources/VellaCore/Residency/Residency.swift; see docs/notices/core.md.
+// Ported from Vella (VellaCore/Residency/Residency.swift); see docs/notices/core.md.
 import Foundation
 import Darwin
 
@@ -9,7 +9,9 @@ public struct MemoryProbe: Sendable {
     public var marginMB: Double { max(1000, totalMB * 0.10) }
     public let testFile: URL?
     public let vmStatsFile: URL?
-    public init(environment: [String: String] = ProcessInfo.processInfo.environment, totalMB: Double? = nil) {
+    /// `environment` names test fixtures only (`ARSENAL_TEST_MEMORY_FILE`, `ARSENAL_TEST_VM_STATS`); the app passes none,
+    /// so an inherited environment cannot fake the free-memory figure.
+    public init(environment: [String: String] = [:], totalMB: Double? = nil) {
         self.totalMB = totalMB ?? Double(ProcessInfo.processInfo.physicalMemory) / 1e6
         testFile = environment["ARSENAL_TEST_MEMORY_FILE"].flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
         vmStatsFile = environment["ARSENAL_TEST_VM_STATS"].flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }

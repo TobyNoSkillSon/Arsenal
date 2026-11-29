@@ -1,0 +1,11 @@
+{
+  "ops": {
+    "generate": {
+      "prompt": "A red square",
+      "width": 256,
+      "height": 256,
+      "steps": 1,
+      "seed": 1
+    }
+  }
+}

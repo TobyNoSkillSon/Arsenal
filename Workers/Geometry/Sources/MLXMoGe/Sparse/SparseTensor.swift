@@ -52,11 +52,6 @@ public struct SparseTensor {
 
     public var count: Int { coords.dim(0) }
     public var channels: Int { features.dim(1) }
-
-    /// Same coords and shape, new features.
-    public func withFeatures(_ f: MLXArray) -> SparseTensor {
-        SparseTensor(coords: coords, features: f, shape: shape)
-    }
 }
 
 /// Bit-field packing of `[b, i, j, z]` coords into a single sortable `Int64`.

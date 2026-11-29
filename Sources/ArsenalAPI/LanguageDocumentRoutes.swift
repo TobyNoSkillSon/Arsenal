@@ -41,14 +41,16 @@ extension APIRouter {
     }
     func mistralOCR(_ request: HTTPRequest, _ connection: HTTPConnection) async throws {
         let body = try object(request)
+        let media = InlineMediaFiles()
+        defer { media.remove() }
         guard let document = body["document"]?.object, let type = document["type"]?.string else { throw HTTPFailure(422, "document must declare document_url or image_url type.") }
         let path: String
         if let local = document["path"]?.string {
             path = local
         } else if type == "image_url" {
-            path = try inlineMedia(document["image_url"]?.string, category: "image")
+            path = try inlineMedia(document["image_url"]?.string, category: "image", media: media)
         } else if type == "document_url" {
-            path = try inlineMedia(document["document_url"]?.string, category: "application")
+            path = try inlineMedia(document["document_url"]?.string, category: "application", media: media)
         } else {
             throw HTTPFailure(422, "Use an inline image/PDF data URL or an uploaded document path.")
         }

@@ -90,6 +90,33 @@ struct IntegrationCapabilityContractTests {
                 ]
             ])
     }
+    /// HairDeck's worker returns its 448 px head crop through NativeMedia.file, which adds width and height to every image
+    /// entry; the folder's output schema must accept them or the host rejects every real result.
+    @Test func hairDeckImageFileEntriesPassTheHostsOutputValidation() throws {
+        let folder = root.appendingPathComponent("models/hairdeck")
+        let model = try ModelManifest.load(folder)
+        let op = try #require(model.operations.first { $0.name == "image_to_hair" })
+        let schema = try WireJSON.decode(Data(contentsOf: folder.appendingPathComponent(try #require(op.outputSchema))))
+        let operation = ModelOperation(name: op.name, title: op.title, inputSchema: [:], output: op.output, stream: false, outputSchema: schema, schemaVersion: 3)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let png = directory.appendingPathComponent("model_input.png")
+        let pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII="
+        try #require(Data(base64Encoded: pixel)).write(to: png)
+        let cards = directory.appendingPathComponent("cards_seed0.json"); try Data("[]".utf8).write(to: cards)
+        let glb = directory.appendingPathComponent("hair_seed0.glb"); try Data("glTF".utf8).write(to: glb)
+        let result: JSONObject = [
+            "files": [
+                ["id": "model_input", "path": .string(png.path), "name": "model_input.png", "mime": "image/png", "width": 1, "height": 1],
+                ["id": "cards-0", "path": .string(cards.path), "name": "cards_seed0.json", "mime": "application/json"],
+                ["id": "hair-0", "path": .string(glb.path), "name": "hair_seed0.glb", "mime": "model/gltf-binary"]
+            ],
+            "variations": [["seed": 0, "cards": 1, "colors": true]], "box": [0, 0, 10, 10], "frame": "head frame", "notes": []
+        ]
+        let validated = try OperationArtifacts.output(result, operation: operation, directory: directory)
+        #expect(validated["files"]?.array?.first?["width"]?.number == 1)
+    }
     @Test func fileSchemasAndProductionValidatorAgree() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -122,7 +122,7 @@ import ArsenalCore
 
     // MARK: Settings card
 
-    @Test func settingsOpenOneCardAtATimeAndDefaultsRestoreLoadSettingsOnly() async throws {
+    @Test func settingsOpenOneCardAtATime() async throws {
         let (c, _) = await live([row()], metadata: ["m": Self.settings])
         defer { c.settingsCard.close() }
         // A chat model declares the chat tool: its settings end with "Show in menu".
@@ -136,15 +136,6 @@ import ArsenalCore
         #expect(c.settingsCard.openID == nil && c.settingsCard.state.id == nil)
         c.openSettings(c.rows[0])
         #expect(c.settingsCard.openID == "m")
-        // A request setting away from its default is the apps' business: nothing for Restore defaults.
-        c.set(c.rows[0], "thinking", true)
-        try await waitUntil { c.settings["m"]?.first { $0.id == "thinking" }?.value == .bool(true) }
-        #expect(!SettingsPane.footer(c.settings["m"] ?? [], loaded: false).defaults && c.restorable(c.rows[0]).isEmpty)
-        c.set(c.rows[0], "context_limit", 8192)
-        try await waitUntil { SettingsPane.footer(c.settings["m"] ?? [], loaded: false).defaults }
-        c.restoreDefaults(c.rows[0])
-        try await waitUntil { c.settings["m"]?.first { $0.id == "context_limit" }.map { $0.value == $0.defaultValue } == true }
-        #expect(c.settings["m"]?.first { $0.id == "thinking" }?.value == .bool(true))
         c.settingsCard.close("m")
         #expect(c.settingsCard.openID == nil)
     }

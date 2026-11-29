@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: MIT
+schema = 3
+id = "solv3r"
+name = "Solv3R"
+architecture = "solv3r"
+kind = "geometry"
+params = "117M"
+publisher = "University of British Columbia"
+released = 2026
+suggested = false
+summary = "Photos of one scene to cameras, depth and a coloured 3D point cloud."
+description = "Solv3R (UBC, Wayve and Sony, 2026) reconstructs a scene from a set of photos or video frames: a camera position, orientation and lens for every view, a depth map and confidence per view, and one fused coloured point cloud in the frame of the first view. A DINOv2 ViT-B/14 encodes each view; one small transformer block (attention within each view, then across all views) is applied again and again, like the iterations of a classical solver, until the state stops changing; heads from NVIDIA's DVLT decode depth, rays and cameras. Adaptive mode stops when one call changes the state by less than 2 % (4 to 64 calls); fixed mode runs a set number of calls."
+purpose = "Photos of a scene to cameras and 3D"
+good_for = [
+  "A folder of photos or frames of one static scene to camera poses, intrinsics and a coloured PLY point cloud",
+  "Starting cameras and points for Gaussian splatting or NeRF, without a COLMAP run",
+  "Camera tracking for match-moving: a camera per frame, later frames correcting earlier ones",
+  "2 to 64 views per request; more views make every camera more accurate",
+]
+limits = [
+  "Relative scale: distances are consistent within one result but not in metres",
+  "Static scenes: moving objects are not modelled",
+  "Views with little overlap can be placed wrongly and stay there",
+  "Images are processed at 504 px on the long side; all views take the first view's size (other aspect ratios are stretched)",
+  "Offline only: streaming video, adding views to a saved solve and relocalisation are not ported",
+  "Weights are for non-commercial research and evaluation only (NVIDIA License)",
+  "Checked against the makers' code on four 504 x 378 views; not benchmarked here",
+]
+languages = ["und"]
+tasks = ["image-to-3d"]
+tools = ["operation"]
+
+[links]
+homepage = "https://ubc-vision.github.io/solv3r/"
+
+[facets]
+modalities_in = ["image"]
+modalities_out = ["image"]
+
+[licence]
+spdx = "LicenseRef-NVIDIA-License"
+name = "NVIDIA License (non-commercial)"
+commercial = false
+conditions = "The weights, built on NVIDIA's DVLT, may be used only non-commercially, for research or evaluation; redistribution must carry the NVIDIA License and keep its notices. Solv3R's code is Apache-2.0."
+url = "https://huggingface.co/jgkwak/solv3r/blob/c95998a2458e49232b2fbef7a247a2de9edb03fe/LICENSE"
+
+[weights]
+repo = "jgkwak/solv3r"
+revision = "c95998a2458e49232b2fbef7a247a2de9edb03fe"
+dtype = "fp32"
+files = ["solv3r.safetensors"]
+[weights.sha256]
+"solv3r.safetensors" = "3cf9f215e6fee4639547cea482081be8103f7be5fdea57f58c795f552a624cb4"
+[weights.bytes]
+"solv3r.safetensors" = 469484684
+
+[derive]
+fp16 = "cast:geometry-solv3r-v1"
+
+[selection]
+default = "native"
+
+[[runner]]
+name = "native"
+language = "swift"
+worker = "geometry"
+protocol = 1
+chips = ["*"]
+min_macos = "26.0"
+fast_exact = false
+features = ["sequentialOnly"]
+
+[[op]]
+name = "reconstruct"
+title = "Reconstruct a scene"
+input = "ops/reconstruct.input.json"
+output_schema = "ops/reconstruct.output.json"
+output = "file"
+stream = false
+timeout_s = 1800
+first_response_timeout_s = 1800
+
+[gate]
+recipe = "gate/gate.toml"
+
+[bench]
+recipe = "bench/bench.toml"

@@ -173,7 +173,7 @@ enum BridgeError: Error, LocalizedError {
 }
 
 /// The bridge talks only to the local app: an ephemeral session keeps no disk cache or cookie store, so uninstalling leaves
-/// nothing behind (VM run, 2 Nov: URLSession.shared left ~/Library/Caches/arsenal-mcp and ~/Library/HTTPStorages/arsenal-mcp).
+/// nothing behind (URLSession.shared leaves ~/Library/Caches/arsenal-mcp and ~/Library/HTTPStorages/arsenal-mcp).
 enum BridgeHTTP {
     static let session = URLSession(configuration: .ephemeral)
 }

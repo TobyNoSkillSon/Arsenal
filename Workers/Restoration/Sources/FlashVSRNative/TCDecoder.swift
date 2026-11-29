@@ -13,7 +13,7 @@
 //   10 conv 512→256 · 11–13 MemBlock 256 · 14 Upsample · 15 TGrow(256, 2) · 16 conv 256→128 · 17–19 MemBlock 128 ·
 //   20 Upsample · 21 TGrow(128, 2) · 22 conv 128→128 · 23 ReLU · 24 IdConv 128 · 25 ReLU · 26 conv 128→3
 //
-// GPU numerics: mlx's fp32 3×3 conv2d loses ~7 bits at ≥ 192 input channels on Metal (AB-L-0163); every 3×3 conv
+// GPU numerics: mlx's fp32 3×3 conv2d loses ~7 bits at ≥ 192 input channels on Metal; every 3×3 conv
 // here at ≥ 192 in-channels is routed through conv3d with kT = 1, which is exact.
 
 import Foundation
@@ -113,20 +113,7 @@ public final class TCDecoder: Module {
             .reshaped([b, tt / 4, h / 8, w / 8, c * 256])
     }
 
-    /// FLASHVSR_DEC_TRACE=1: evaluate after every layer and print the active / peak MLX memory (diagnostics only).
-    static let trace = ProcessInfo.processInfo.environment["FLASHVSR_DEC_TRACE"] == "1"
-
     func run(_ x: MLXArray, from i: Int, into out: inout [MLXArray]) {
-        if Self.trace, i > 0 {
-            eval(x)
-            FileHandle.standardError.write(
-                String(
-                    format: "    dec[%2d] %@ %@  active %.2f GB  peak %.2f GB  cache %.2f GB\n",
-                    i - 1, String(describing: type(of: decoder[i - 1])) as NSString, x.shape.description as NSString,
-                    Double(Memory.activeMemory) / 1e9, Double(Memory.peakMemory) / 1e9,
-                    Double(Memory.cacheMemory) / 1e9
-                ).data(using: .utf8)!)
-        }
         if i == decoder.count {
             // one finished frame: materialise it and the memory it updated, so the next frame's graph starts from
             // concrete arrays (left lazy, a time step's four full-resolution frames become one graph whose

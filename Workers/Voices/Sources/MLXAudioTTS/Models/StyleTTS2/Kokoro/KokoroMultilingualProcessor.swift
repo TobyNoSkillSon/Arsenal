@@ -41,12 +41,6 @@ public final class KokoroMultilingualProcessor: TextProcessor, @unchecked Sendab
         "pt-br": "pt_lexicon.tsv",
     ]
 
-    /// Whether this processor can phonemize text for a Kokoro voice (by its language prefix).
-    public static func supportsVoice(_ voice: String) -> Bool {
-        guard let lang = languageForVoice(voice) else { return false }
-        return englishCodes.contains(lang) || langFileMap[lang] != nil
-    }
-
     public init(englishDirectory: URL?, britishDirectory: URL? = nil, lexiconDirectory: URL?, precision: BARTPrecision = BARTPrecision()) {
         self.englishProcessor = MisakiTextProcessor(resourceDirectory: englishDirectory, britishDirectory: britishDirectory, precision: precision)
         self.lexiconDirectory = lexiconDirectory
@@ -69,11 +63,6 @@ public final class KokoroMultilingualProcessor: TextProcessor, @unchecked Sendab
 
         let lexicon = try loadLexicon(for: lang)
         return phonemize(text: text, lexicon: lexicon)
-    }
-
-    /// English G2P init (lexicon JSON + BART fallback network) for US or UK English, ahead of the first request.
-    public func warmEnglish(british: Bool) throws {
-        _ = try englishProcessor.process(text: "a", language: british ? "en-gb" : "en-us")
     }
 
     // MARK: - Lexicon Loading
