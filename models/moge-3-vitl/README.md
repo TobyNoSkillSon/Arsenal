@@ -58,7 +58,9 @@ There are no settings; `resolution_level`, `refine_steps` and `focal_length` go 
 
 ## Licence and credit
 
-MIT (the converted checkpoint's card and `model.toml`; the makers' code is MIT, with its DINOv2 code under Apache-2.0). Commercial use, modification and redistribution are allowed provided the copyright and licence notice are kept.
+Weights: [CC BY-NC-SA 4.0](https://huggingface.co/microsoft/moge-3-vitl/blob/cad1078e31a8f138e2d36af43f456832294eb814/README.md), non-commercial use only. Microsoft relicensed the MoGe-3 weights on 11 Dec 2026: "The pretrained model weights are released under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)… The MIT license for the source code does not apply to the model weights." The mlx-community conversion Arsenal downloads still says MIT on its card, but it is converted from those weights and carries the same terms. Credit Microsoft, and share adapted weights under the same licence. Some training datasets, the Waymo Open Dataset among them, have their own non-commercial terms.
+
+Code: the makers' code is MIT, with its DINOv2 code under Apache-2.0; Arsenal's Swift port is MIT.
 
 MoGe-3 is by Lingyu Kong, Ruicheng Li, Ruicheng Wang, Sicheng Xu, Chengtang Yao, Jianfeng Xiang and Jiaolong Yang; the MLX conversion is by mlx-community with mlx-vlm. The makers ask to cite the MoGe papers; for MoGe-3:
 
@@ -77,7 +79,7 @@ MoGe-3 is by Lingyu Kong, Ruicheng Li, Ruicheng Wang, Sicheng Xu, Chengtang Yao,
 ## Links
 
 - Model card: https://huggingface.co/mlx-community/moge-3-vitl-mlx-fp32/tree/f5ceca7512506731fb1c50307c313da76aac500f
-- Original checkpoint: https://huggingface.co/Ruicheng/moge-3-vitl
+- Original checkpoint: https://huggingface.co/microsoft/moge-3-vitl (moved from Ruicheng/moge-3-vitl)
 - Code: https://github.com/microsoft/MoGe
 - Paper: https://arxiv.org/abs/2607.17967
 - Project page: https://qft-333.github.io/moge3page/

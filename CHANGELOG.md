@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Licence fix: MoGe-3 ViT-L's weights are now labelled CC BY-NC-SA 4.0, non-commercial use only, in the catalogue, its model card and the README. Microsoft published the official weights under that licence on 11 Dec 2026 and states that MoGe's MIT licence covers only its code; the converted weights Arsenal downloads carry the same terms. Earlier versions labelled them MIT and said commercial use was allowed. Catalogue sequence 90.
+
 ## 1.0.5
 
 - New: Inworld Voice Isolator v1 takes the voice out of a noisy recording or video and returns the clean voice and the removed background as two 48 kHz files (a 256 MB download, Apache 2.0). It matches Inworld's own model to within 0.05% and runs about 22 times faster than real time on an M5 Max.

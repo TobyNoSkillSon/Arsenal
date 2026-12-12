@@ -19,10 +19,11 @@ tools = ["operation"]
 modalities_in = ["image"]
 modalities_out = ["image"]
 [licence]
-spdx = "MIT"
-name = "MIT"
-commercial = true
-url = "https://huggingface.co/mlx-community/moge-3-vitl-mlx-fp32/tree/f5ceca7512506731fb1c50307c313da76aac500f"
+spdx = "CC-BY-NC-SA-4.0"
+name = "Creative Commons Attribution-NonCommercial-ShareAlike 4.0"
+commercial = false
+conditions = "Non-commercial use only (CC BY-NC-SA 4.0): Microsoft relicensed the MoGe-3 weights on 11 Dec 2026, and the mlx-community conversion carries the same terms. Credit Microsoft, and share adapted weights under the same licence. Some training datasets (Waymo Open Dataset among them) have their own non-commercial terms. MoGe's code stays MIT, its DINOv2 code Apache-2.0."
+url = "https://huggingface.co/microsoft/moge-3-vitl/blob/cad1078e31a8f138e2d36af43f456832294eb814/README.md"
 [weights]
 repo = "mlx-community/moge-3-vitl-mlx-fp32"
 revision = "f5ceca7512506731fb1c50307c313da76aac500f"

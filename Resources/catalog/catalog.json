@@ -12058,9 +12058,9 @@
     {
       "files" : [
         {
-          "bytes" : 12826,
+          "bytes" : 13474,
           "path" : "README.md",
-          "sha256" : "1bf3d5b0306b79ad66849def49fa58ebdc268c97d1256c3b38cc9c0be6431b1d"
+          "sha256" : "d59bfcc7fdbf11820f11164ec546e325f11589d7c2278608fb98b230e875aa12"
         },
         {
           "bytes" : 186,
@@ -12083,9 +12083,9 @@
           "sha256" : "bd304be9e21982091368dead7d77729b56ead40830de1d83934c621631e811d1"
         },
         {
-          "bytes" : 1746,
+          "bytes" : 2192,
           "path" : "model.toml",
-          "sha256" : "cec7f0c4ec9b3c324364476b3712ca8a62ca17fe430a25cf50b3afecd369c373"
+          "sha256" : "92c1921ff28d1e2b290b02d0fd9b75b3a0c2093825c7c50069a3427c2d8dda32"
         },
         {
           "bytes" : 1214,
@@ -12131,10 +12131,11 @@
           "und"
         ],
         "licence" : {
-          "commercial" : true,
-          "name" : "MIT",
-          "spdx" : "MIT",
-          "url" : "https://huggingface.co/mlx-community/moge-3-vitl-mlx-fp32/tree/f5ceca7512506731fb1c50307c313da76aac500f"
+          "commercial" : false,
+          "conditions" : "Non-commercial use only (CC BY-NC-SA 4.0): Microsoft relicensed the MoGe-3 weights on 11 Dec 2026, and the mlx-community conversion carries the same terms. Credit Microsoft, and share adapted weights under the same licence. Some training datasets (Waymo Open Dataset among them) have their own non-commercial terms. MoGe's code stays MIT, its DINOv2 code Apache-2.0.",
+          "name" : "Creative Commons Attribution-NonCommercial-ShareAlike 4.0",
+          "spdx" : "CC-BY-NC-SA-4.0",
+          "url" : "https://huggingface.co/microsoft/moge-3-vitl/blob/cad1078e31a8f138e2d36af43f456832294eb814/README.md"
         },
         "limits" : [
           "Checked live at FP16 on 19 Oct: metric depth with sharp edges, near and far in the right order",
@@ -22632,7 +22633,7 @@
 
   },
   "schema" : 2,
-  "sequence" : 89,
-  "source_commit" : "063a055b4cfda249bd364ee3847e388b6528cf5e",
-  "source_date" : "2026-11-28T21:37:04+01:00"
+  "sequence" : 90,
+  "source_commit" : "28e918ee473309f70159f3d32c3233fab20b6ef9",
+  "source_date" : "2026-12-12T15:06:36+01:00"
 }

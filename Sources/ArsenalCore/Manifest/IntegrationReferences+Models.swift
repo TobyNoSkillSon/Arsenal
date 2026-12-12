@@ -71,7 +71,7 @@ extension IntegrationReferences {
         | [MiniMax Music 3](../models/minimax-music3/README.md) | Songs from lyrics and a description | 28.5 GB | [MiniMax-Music3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-Music3/blob/1b525ccb685ae809f33027c51c351eeb5833cf72/LICENSE) |
         | [Mirage](../models/mirage/README.md) | Describe an image as structured JSON | 238 MB | [Apache-2.0](https://huggingface.co/Cactus-Compute/mirage/blob/3d03cee88c0acbe4e71b94b567ab14e6e55f40c9/README.md) |
         | [Mitra-v2 Classifier](../models/mitra-classifier-2/README.md) | Classify table rows in context | 303 MB | [Apache-2.0](https://huggingface.co/autogluon/mitra-classifier-2/blob/edada0d20759c58ada8c8605c25f22f6e98ea5f0/README.md) |
-        | [MoGe-3 ViT-L](../models/moge-3-vitl/README.md) | Metric depth and 3D from one image | 1.5 GB | [MIT](https://huggingface.co/mlx-community/moge-3-vitl-mlx-fp32/tree/f5ceca7512506731fb1c50307c313da76aac500f) |
+        | [MoGe-3 ViT-L](../models/moge-3-vitl/README.md) | Metric depth and 3D from one image | 1.5 GB | [Creative Commons Attribution-NonCommercial-ShareAlike 4.0](https://huggingface.co/microsoft/moge-3-vitl/blob/cad1078e31a8f138e2d36af43f456832294eb814/README.md) |
         | [MoLFormer-XL Both 10%](../models/molformer-xl-both-10pct/README.md) | Embed molecules from SMILES | 187 MB | [Apache-2.0](https://huggingface.co/ibm-research/MoLFormer-XL-both-10pct/blob/361063d0ad524ef77cf39b08469f6be770dc550f/README.md) |
         | [MOSS-Transcribe-Diarize 0.9B](../models/moss-transcribe-diarize/README.md) | Transcribe who said what, and when | 1.8 GB | [Apache License 2.0](https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize/blob/10304d926740cf5a5cee05a268086e3265197910/README.md) |
         | [MossFormer2 SE 48K](../models/mossformer2-se-48k/README.md) | Speech denoising at 48 kHz | 222 MB | [Apache License 2.0](https://huggingface.co/alibabasglab/MossFormer2_SE_48K/blob/eff8c97925c8bec812af707814b3e5d777fd4503/README.md) |
@@ -1348,7 +1348,7 @@ extension IntegrationReferences {
         Limits: Checked live at FP16 on 19 Oct: metric depth with sharp edges, near and far in the right order; Single image only.
         Parameters: 370M.
         Languages: und.
-        Licence: [MIT](https://huggingface.co/mlx-community/moge-3-vitl-mlx-fp32/tree/f5ceca7512506731fb1c50307c313da76aac500f).
+        Licence: [Creative Commons Attribution-NonCommercial-ShareAlike 4.0](https://huggingface.co/microsoft/moge-3-vitl/blob/cad1078e31a8f138e2d36af43f456832294eb814/README.md). Non-commercial use only (CC BY-NC-SA 4.0): Microsoft relicensed the MoGe-3 weights on 11 Dec 2026, and the mlx-community conversion carries the same terms. Credit Microsoft, and share adapted weights under the same licence. Some training datasets (Waymo Open Dataset among them) have their own non-commercial terms. MoGe's code stays MIT, its DINOv2 code Apache-2.0.
         Tools: the generic window built from its operations.
 
         - `estimate_depth`: `POST /arsenal/v1/models/moge-3-vitl/ops/estimate_depth`.
